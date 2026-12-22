@@ -1369,3 +1369,112 @@ create table if not exists public.ai_meetings (
   created_at timestamptz not null default now()
 );
 alter table public.ai_meetings enable row level security;
+
+-- ============================================================
+-- AI call center — an AI voice agent (ElevenLabs Agents) that phones new
+-- leads within minutes, qualifies them, sends a checkout link, and hands
+-- hot leads to a human operator. Everything is scoped by organization_id so
+-- the same module can later serve other companies (B2B) without a schema
+-- change; Izdosh Academy is simply the first organization (seeded below).
+-- All reads/writes go through the service-role client (admin panel, API
+-- routes), so RLS is enabled with no policies.
+--
+-- Uzbekistan rules that shaped this (in force since 2026-11-01): no
+-- advertising calls 18:00–09:00, prior consent required, opt-out honoured.
+-- Hence call_window_* defaults, consent_at being required before a lead can
+-- be queued, and the 'do_not_call' status that nothing ever re-queues.
+-- ============================================================
+create table if not exists public.cc_organizations (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null,
+  name text not null,
+  -- Master switch. Nothing is ever dialled while this is false.
+  is_enabled boolean not null default false,
+  -- When true, a newly added lead with consent is queued automatically;
+  -- when false, an admin presses "Qo'ng'iroq qilish" per lead.
+  auto_call_new_leads boolean not null default false,
+  call_window_start smallint not null default 9 check (call_window_start between 0 and 23),
+  call_window_end smallint not null default 18 check (call_window_end between 1 and 24),
+  max_concurrent_calls smallint not null default 5 check (max_concurrent_calls between 1 and 100),
+  max_attempts smallint not null default 3 check (max_attempts between 1 and 10),
+  retry_after_minutes int not null default 120,
+  elevenlabs_agent_id text,
+  -- ElevenLabs id of the imported phone number (SIP trunk or Twilio).
+  elevenlabs_phone_number_id text,
+  telephony_provider text not null default 'sip_trunk' check (telephony_provider in ('sip_trunk', 'twilio')),
+  -- Shared key a lead form / ad integration sends as x-cc-key to
+  -- POST /api/call-center/leads. Rotated from the admin panel.
+  intake_key text unique default encode(gen_random_bytes(24), 'hex'),
+  created_at timestamptz not null default now()
+);
+alter table public.cc_organizations enable row level security;
+
+insert into public.cc_organizations (slug, name)
+values ('izdosh', 'Izdosh Academy')
+on conflict (slug) do nothing;
+
+create table if not exists public.cc_leads (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.cc_organizations (id) on delete cascade,
+  full_name text,
+  -- Digits only, with country code: 998901234567 (lib/call-center/phone.ts).
+  phone text not null,
+  source text not null default 'manual',
+  course_interest text,
+  -- Proof of consent to be called: when, and how it was given.
+  consent_at timestamptz,
+  consent_source text,
+  status text not null default 'new' check (status in (
+    'new', 'queued', 'calling', 'callback', 'qualified', 'payment_link_sent',
+    'handed_to_operator', 'won', 'lost', 'do_not_call', 'unreachable'
+  )),
+  temperature text check (temperature in ('hot', 'warm', 'cold')),
+  next_call_at timestamptz,
+  attempts int not null default 0,
+  last_call_at timestamptz,
+  summary text,
+  profile_id uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (organization_id, phone)
+);
+create index if not exists idx_cc_leads_queue
+  on public.cc_leads (organization_id, status, next_call_at);
+alter table public.cc_leads enable row level security;
+
+create table if not exists public.cc_calls (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.cc_organizations (id) on delete cascade,
+  lead_id uuid references public.cc_leads (id) on delete set null,
+  direction text not null check (direction in ('outbound', 'inbound')),
+  status text not null default 'initiated' check (status in ('initiated', 'done', 'failed', 'no_answer')),
+  conversation_id text unique,
+  duration_secs int,
+  outcome text,
+  summary text,
+  transcript jsonb,
+  data_collection jsonb,
+  error text,
+  created_at timestamptz not null default now(),
+  ended_at timestamptz
+);
+-- Calls made from the admin panel's simulator (a browser voice session with
+-- the very same agent). Kept so the admin can review the AI's analysis,
+-- but they never touch a lead or count in the stats.
+alter table public.cc_calls add column if not exists is_test boolean not null default false;
+create index if not exists idx_cc_calls_org_created on public.cc_calls (organization_id, created_at desc);
+create index if not exists idx_cc_calls_lead on public.cc_calls (lead_id, created_at desc);
+alter table public.cc_calls enable row level security;
+
+-- Dispatcher schedule (run once in the SQL editor after setting the URL and
+-- CRON_SECRET; pg_cron + pg_net must be enabled). Every minute it asks the
+-- app to dial whatever is due — the app itself checks the call window,
+-- concurrency and the master switch, so a tick outside hours does nothing.
+--
+-- select cron.schedule('cc_dispatch', '* * * * *', $$
+--   select net.http_post(
+--     url := 'https://izdosh.uz/api/call-center/dispatch',
+--     headers := jsonb_build_object('x-cron-secret', '<CRON_SECRET>', 'content-type', 'application/json'),
+--     body := '{}'::jsonb
+--   );
+-- $$);

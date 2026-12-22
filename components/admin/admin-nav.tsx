@@ -15,6 +15,7 @@ import {
   Star,
   MonitorSmartphone,
   Sparkles,
+  PhoneCall,
 } from "lucide-react";
 
 const NAV_GROUPS = [
@@ -33,6 +34,7 @@ const NAV_GROUPS = [
       { href: "/admin/leads", label: "Mijozlar (CRM)", icon: Users },
       { href: "/admin/payments", label: "To'lovlar", icon: Wallet },
       { href: "/admin/installments", label: "Muddatli to'lovlar", icon: CalendarClock },
+      { href: "/admin/call-center", label: "AI Call Center", icon: PhoneCall },
     ],
   },
   {

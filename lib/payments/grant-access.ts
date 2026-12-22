@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { markInstallmentPaid } from "@/lib/payments/installments";
 import { reportSofsavdoConversion, SOFSAVDO_COMMISSION_RATE } from "@/lib/payments/sofsavdo-integration";
+import { markLeadsWonForUser } from "@/lib/call-center/outcome";
 
 /**
  * Called from the Click/Payme webhook handlers once a payment is confirmed
@@ -18,6 +19,15 @@ export async function grantAccessForPayment(paymentId: string) {
     .single();
 
   if (!payment || payment.status !== "paid") return;
+
+  // AI call center conversion tracking: a lead the agent called (or sent a
+  // checkout link) who now paid counts as won. Fire-and-forget for the same
+  // reason as the Sofsavdo report below — never delay the payment provider's
+  // webhook response on a side effect.
+  const buyerId = payment.user_id;
+  void markLeadsWonForUser(buyerId).catch((err) =>
+    console.error(`call-center won-marking failed for payment ${payment.id}:`, err),
+  );
 
   if (payment.promo_code) {
     // Best-effort increment, not a strict atomic counter — a promo code is
