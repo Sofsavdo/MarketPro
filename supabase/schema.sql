@@ -1413,6 +1413,12 @@ insert into public.cc_organizations (slug, name)
 values ('izdosh', 'Izdosh Academy')
 on conflict (slug) do nothing;
 
+-- The ElevenLabs agent built for Izdosh ("Dilnoza"). Only filled while the
+-- field is still empty, so an admin's own choice is never overwritten.
+update public.cc_organizations
+  set elevenlabs_agent_id = 'agent_6501mae55xw6e9t9qgfvjnxgbvc9'
+  where slug = 'izdosh' and elevenlabs_agent_id is null;
+
 create table if not exists public.cc_leads (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.cc_organizations (id) on delete cascade,
