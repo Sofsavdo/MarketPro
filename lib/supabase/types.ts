@@ -829,6 +829,7 @@ export interface Database {
           transcript: unknown;
           data_collection: unknown;
           error: string | null;
+          is_test: boolean;
           created_at: string;
           ended_at: string | null;
         },
@@ -844,11 +845,13 @@ export interface Database {
           transcript?: unknown;
           data_collection?: unknown;
           error?: string | null;
+          is_test?: boolean;
           ended_at?: string | null;
         },
         {
           lead_id?: string | null;
           status?: CcCallStatus;
+          is_test?: boolean;
           conversation_id?: string | null;
           duration_secs?: number | null;
           outcome?: string | null;

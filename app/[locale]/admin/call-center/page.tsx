@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollFadeX } from "@/components/admin/scroll-fade-x";
+import { CallCenterSimulator } from "@/components/admin/call-center-simulator";
 import { formatDateTime, todayInTashkent } from "@/lib/utils";
 import { getDefaultOrg } from "@/lib/call-center/org";
 import { formatCcPhone } from "@/lib/call-center/phone";
@@ -77,6 +78,7 @@ export default async function AdminCallCenterPage({
       .from("cc_calls")
       .select("status, duration_secs, direction")
       .eq("organization_id", org.id)
+      .eq("is_test", false)
       .gte("created_at", startOfDay.toISOString()),
     admin
       .from("cc_calls")
@@ -141,6 +143,17 @@ export default async function AdminCallCenterPage({
           </a>
         ))}
       </div>
+
+      <section className="mt-8">
+        <h2 className="text-lg font-semibold text-white">Sinov qo&apos;ng&apos;irog&apos;i</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Dilnoza bilan mikrofon orqali xuddi telefondagidek gaplashib ko&apos;ring: qanday tushunadi, qanday javob beradi,
+          e&apos;tirozlarga nima deydi.
+        </p>
+        <div className="mt-3">
+          <CallCenterSimulator />
+        </div>
+      </section>
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold text-white">Lid qo&apos;shish</h2>
@@ -254,6 +267,7 @@ export default async function AdminCallCenterPage({
             return (
               <details key={c.id} className="rounded-lg border border-slate-800 p-3">
                 <summary className="cursor-pointer text-sm text-slate-300">
+                  {c.is_test ? "SINOV · " : ""}
                   {formatDateTime(c.created_at)} · {c.direction === "inbound" ? "kiruvchi" : "chiquvchi"} ·{" "}
                   {lead ? (lead.full_name ?? formatCcPhone(lead.phone)) : "—"} · {c.status}
                   {c.duration_secs ? ` · ${Math.round(c.duration_secs / 60)} daq.` : ""}

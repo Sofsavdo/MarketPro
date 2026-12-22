@@ -115,6 +115,34 @@ export async function applyConversationResult(data: ConversationData) {
     .eq("conversation_id", conversationId)
     .maybeSingle();
 
+  // A simulator session from the admin panel: keep the call and the AI's
+  // analysis for review, but never create or move a lead or notify anyone.
+  if (vars.is_test === "1" || vars.is_test === 1 || vars.is_test === true) {
+    const { data: testOrg } = data.agent_id
+      ? await admin.from("cc_organizations").select("id").eq("elevenlabs_agent_id", data.agent_id).maybeSingle()
+      : { data: null };
+    if (!testOrg) return { ok: false as const, reason: "unknown_organization" };
+    const testFields = {
+      status: "done" as const,
+      is_test: true,
+      duration_secs: data.metadata?.call_duration_secs ?? null,
+      outcome,
+      summary,
+      transcript: data.transcript ?? null,
+      data_collection: dc ?? null,
+      ended_at: new Date().toISOString(),
+    };
+    if (existingCall) await admin.from("cc_calls").update(testFields).eq("id", existingCall.id);
+    else
+      await admin.from("cc_calls").insert({
+        organization_id: testOrg.id,
+        direction: "inbound",
+        conversation_id: conversationId,
+        ...testFields,
+      });
+    return { ok: true as const };
+  }
+
   // Resolve organization + lead.
   let org: CcOrganization | null = null;
   let lead: CcLead | null = null;

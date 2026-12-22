@@ -50,6 +50,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ sent: false, message: "Bunday kurs topilmadi. get_courses natijasidagi slug'ni ishlating." });
   }
 
+  // Admin-panel simulator: behave exactly as on a real call, but send nothing.
+  const testVars = conversation.conversation_initiation_client_data?.dynamic_variables ?? {};
+  if (testVars.is_test === "1" || testVars.is_test === 1 || testVars.is_test === true) {
+    return NextResponse.json({
+      sent: true,
+      message: `Havola SMS orqali yuborildi. (Sinov rejimi: "${course.title_uz}" havolasi haqiqatda yuborilmadi.)`,
+    });
+  }
+
   // Who is on the line: the lead our dispatcher dialled (outbound), or the
   // caller's own number as ElevenLabs reports it (inbound).
   const { data: call } = await admin

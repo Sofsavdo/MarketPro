@@ -208,3 +208,29 @@ export async function rotateIntakeKey() {
     .eq("id", org.id);
   back("Yangi kalit yaratildi — eski kalit endi ishlamaydi");
 }
+
+/**
+ * Simulator: a short-lived signed URL for a browser voice session with the
+ * organization's real agent (same prompt, voice, tools and analysis as a
+ * phone call). Returned to the admin's own browser only; the API key never
+ * leaves the server.
+ */
+export async function getSimulatorSession(): Promise<{ ok: true; signedUrl: string } | { ok: false; error: string }> {
+  await requireAdmin();
+  const org = await getDefaultOrg();
+  if (!org) return { ok: false, error: "Tashkilot topilmadi — schema.sql'ni ishga tushiring" };
+  if (!org.elevenlabs_agent_id) return { ok: false, error: "Sozlamalarda ElevenLabs agent ID kiritilmagan" };
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  if (!apiKey) return { ok: false, error: "ELEVENLABS_API_KEY sozlanmagan" };
+
+  const url = new URL("https://api.elevenlabs.io/v1/convai/conversation/get-signed-url");
+  url.searchParams.set("agent_id", org.elevenlabs_agent_id);
+  try {
+    const res = await fetch(url, { headers: { "xi-api-key": apiKey }, signal: AbortSignal.timeout(10_000) });
+    const body = (await res.json().catch(() => null)) as { signed_url?: string } | null;
+    if (!res.ok || !body?.signed_url) return { ok: false, error: `ElevenLabs javob bermadi (HTTP ${res.status})` };
+    return { ok: true, signedUrl: body.signed_url };
+  } catch {
+    return { ok: false, error: "ElevenLabs bilan bog'lanib bo'lmadi" };
+  }
+}

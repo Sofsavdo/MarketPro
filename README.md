@@ -239,6 +239,10 @@ Ishga tushirish:
 5. Har daqiqalik dispatcher uchun `schema.sql` oxiridagi `cron.schedule` namunasini ishga tushiring.
 6. Admin panelda "Call center yoqilgan" ni belgilang.
 
+Sinov: admin paneldagi "Sinov qo'ng'irog'i" bo'limi brauzerda (mikrofon orqali) xuddi shu agent bilan
+jonli suhbat ochadi. Ovoz, ssenariy, vositalar va tahlil haqiqiy qo'ng'iroqdagidek; faqat SMS yuborilmaydi va
+lidlar o'zgarmaydi (`is_test`). Buning uchun telefon raqami kerak emas, faqat `ELEVENLABS_API_KEY` va agent ID.
+
 Agent vositalari: `GET /api/call-center/tools/courses` (narxlar), `POST /api/call-center/tools/send-payment-link`
 (qo'ng'iroq ElevenLabs'dagi suhbat ID'si orqali tasdiqlanadi). Lid qabul qilish:
 `POST /api/call-center/leads?org=izdosh` + `x-cc-key` sarlavhasi; `consent: true` bo'lmasa qo'ng'iroq qilinmaydi.

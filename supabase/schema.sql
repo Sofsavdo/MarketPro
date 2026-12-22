@@ -1458,6 +1458,10 @@ create table if not exists public.cc_calls (
   created_at timestamptz not null default now(),
   ended_at timestamptz
 );
+-- Calls made from the admin panel's simulator (a browser voice session with
+-- the very same agent). Kept so the admin can review the AI's analysis,
+-- but they never touch a lead or count in the stats.
+alter table public.cc_calls add column if not exists is_test boolean not null default false;
 create index if not exists idx_cc_calls_org_created on public.cc_calls (organization_id, created_at desc);
 create index if not exists idx_cc_calls_lead on public.cc_calls (lead_id, created_at desc);
 alter table public.cc_calls enable row level security;
