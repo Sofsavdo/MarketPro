@@ -10,6 +10,21 @@ export type AccessLevel = "start" | "standard" | "pro";
 export type PaymentProvider = "click" | "payme" | "manual";
 export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
 export type LeadStatus = "new_lead" | "vip_offered" | "downsell_subscribed";
+export type CcTelephonyProvider = "sip_trunk" | "twilio";
+export type CcLeadStatus =
+  | "new"
+  | "queued"
+  | "calling"
+  | "callback"
+  | "qualified"
+  | "payment_link_sent"
+  | "handed_to_operator"
+  | "won"
+  | "lost"
+  | "do_not_call"
+  | "unreachable";
+export type CcTemperature = "hot" | "warm" | "cold";
+export type CcCallStatus = "initiated" | "done" | "failed" | "no_answer";
 
 interface Table<Row, Insert, Update = Partial<Insert>> {
   Row: Row;
@@ -717,6 +732,131 @@ export interface Database {
           suggested_offer?: string | null;
           agent_key?: string | null;
           updated_at?: string;
+        }
+      >;
+      cc_organizations: Table<
+        {
+          id: string;
+          slug: string;
+          name: string;
+          is_enabled: boolean;
+          auto_call_new_leads: boolean;
+          call_window_start: number;
+          call_window_end: number;
+          max_concurrent_calls: number;
+          max_attempts: number;
+          retry_after_minutes: number;
+          elevenlabs_agent_id: string | null;
+          elevenlabs_phone_number_id: string | null;
+          telephony_provider: CcTelephonyProvider;
+          intake_key: string | null;
+          created_at: string;
+        },
+        { slug: string; name: string },
+        {
+          name?: string;
+          is_enabled?: boolean;
+          auto_call_new_leads?: boolean;
+          call_window_start?: number;
+          call_window_end?: number;
+          max_concurrent_calls?: number;
+          max_attempts?: number;
+          retry_after_minutes?: number;
+          elevenlabs_agent_id?: string | null;
+          elevenlabs_phone_number_id?: string | null;
+          telephony_provider?: CcTelephonyProvider;
+          intake_key?: string | null;
+        }
+      >;
+      cc_leads: Table<
+        {
+          id: string;
+          organization_id: string;
+          full_name: string | null;
+          phone: string;
+          source: string;
+          course_interest: string | null;
+          consent_at: string | null;
+          consent_source: string | null;
+          status: CcLeadStatus;
+          temperature: CcTemperature | null;
+          next_call_at: string | null;
+          attempts: number;
+          last_call_at: string | null;
+          summary: string | null;
+          profile_id: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        {
+          organization_id: string;
+          phone: string;
+          full_name?: string | null;
+          source?: string;
+          course_interest?: string | null;
+          consent_at?: string | null;
+          consent_source?: string | null;
+          status?: CcLeadStatus;
+          next_call_at?: string | null;
+          profile_id?: string | null;
+        },
+        {
+          full_name?: string | null;
+          course_interest?: string | null;
+          consent_at?: string | null;
+          consent_source?: string | null;
+          status?: CcLeadStatus;
+          temperature?: CcTemperature | null;
+          next_call_at?: string | null;
+          attempts?: number;
+          last_call_at?: string | null;
+          summary?: string | null;
+          profile_id?: string | null;
+          updated_at?: string;
+        }
+      >;
+      cc_calls: Table<
+        {
+          id: string;
+          organization_id: string;
+          lead_id: string | null;
+          direction: "outbound" | "inbound";
+          status: CcCallStatus;
+          conversation_id: string | null;
+          duration_secs: number | null;
+          outcome: string | null;
+          summary: string | null;
+          transcript: unknown;
+          data_collection: unknown;
+          error: string | null;
+          created_at: string;
+          ended_at: string | null;
+        },
+        {
+          organization_id: string;
+          lead_id?: string | null;
+          direction: "outbound" | "inbound";
+          status?: CcCallStatus;
+          conversation_id?: string | null;
+          duration_secs?: number | null;
+          outcome?: string | null;
+          summary?: string | null;
+          transcript?: unknown;
+          data_collection?: unknown;
+          error?: string | null;
+          ended_at?: string | null;
+        },
+        {
+          lead_id?: string | null;
+          status?: CcCallStatus;
+          conversation_id?: string | null;
+          duration_secs?: number | null;
+          outcome?: string | null;
+          summary?: string | null;
+          transcript?: unknown;
+          data_collection?: unknown;
+          error?: string | null;
+          ended_at?: string | null;
         }
       >;
     };

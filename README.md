@@ -218,3 +218,27 @@ va "3 bo'lakka" (40% boshlang'ich + qolgani, faqat Standard/Pro):
 4. Agar muddat o'tib ketsa-yu to'lov qilinmasa, `getLessonAccess` (`lib/lms/access.ts`)
    kursni avtomatik bloklaydi — cron kerak emas, tekshiruv har safar `due_date`ni real
    vaqtda solishtiradi.
+
+## AI Call Center (`/admin/call-center`)
+
+AI ovozli agent (ElevenLabs Agents) yangi lidlarga 09:00–18:00 orasida qo'ng'iroq qiladi,
+saralaydi, rozi bo'lganga kurs sahifasi havolasini SMS qiladi va issiq lidni operatorga
+(Telegram xabari orqali) o'tkazadi. Kiruvchi qo'ng'iroqlarga ham javob beradi. Hamma narsa
+`organization_id` bo'yicha ajratilgan, shuning uchun keyin boshqa kompaniyalarga (B2B) berish mumkin.
+
+Ishga tushirish:
+
+1. Supabase SQL Editor'da yangilangan `supabase/schema.sql` ni ishga tushiring (`cc_*` jadvallar).
+2. Railway o'zgaruvchilari: `ELEVENLABS_API_KEY`, `ELEVENLABS_WEBHOOK_SECRET`, `CRON_SECRET`
+   (allaqachon bor), SMS uchun ixtiyoriy `ESKIZ_EMAIL`, `ESKIZ_PASSWORD`, `ESKIZ_FROM`.
+3. ElevenLabs'da telefon raqamini ulang (SIP trunk — UTeL/onlinePBX/Sipuni, yoki Twilio) va uni
+   agentga biriktiring. Raqam ID va agent ID'ni admin paneldagi sozlamalarga kiriting.
+4. ElevenLabs → Agents → Settings → Post-call webhook:
+   `https://izdosh.uz/api/call-center/webhook` (HMAC). Bergan secret'ni `ELEVENLABS_WEBHOOK_SECRET` ga qo'ying.
+   "Call initiation failure" hodisasini ham yoqing.
+5. Har daqiqalik dispatcher uchun `schema.sql` oxiridagi `cron.schedule` namunasini ishga tushiring.
+6. Admin panelda "Call center yoqilgan" ni belgilang.
+
+Agent vositalari: `GET /api/call-center/tools/courses` (narxlar), `POST /api/call-center/tools/send-payment-link`
+(qo'ng'iroq ElevenLabs'dagi suhbat ID'si orqali tasdiqlanadi). Lid qabul qilish:
+`POST /api/call-center/leads?org=izdosh` + `x-cc-key` sarlavhasi; `consent: true` bo'lmasa qo'ng'iroq qilinmaydi.
