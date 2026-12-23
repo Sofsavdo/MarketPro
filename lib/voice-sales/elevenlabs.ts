@@ -1,5 +1,6 @@
 const API_ROOT = "https://api.elevenlabs.io/v1";
 import { createAdminClient } from "@/lib/supabase/server";
+import { GoogleGenAI } from "@google/genai";
 
 export type ElevenLabsStatus = {
   configured: boolean;
@@ -143,6 +144,36 @@ export async function getVoiceConversationAudio(conversationId: string) {
     throw new Error(`ElevenLabs audio HTTP ${response.status}${body ? `: ${body.slice(0, 500)}` : ""}`);
   }
   return { audio: await response.arrayBuffer(), contentType: response.headers.get("content-type") || "audio/mpeg" };
+}
+
+export async function analyzeVoiceConversationAudio(conversationId: string) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("Ovoz tahlili uchun Railway’da GEMINI_API_KEY sozlanmagan.");
+  const conversation = await getVoiceConversation(conversationId);
+  if (!conversation.has_audio) throw new Error("Bu suhbat uchun ElevenLabs audio yozuvi mavjud emas. Audio recording/retention sozlamalarini tekshiring.");
+  const { audio, contentType } = await getVoiceConversationAudio(conversationId);
+  if (audio.byteLength > 20 * 1024 * 1024) throw new Error("Audio 20 MB dan katta. Hozircha uzun yozuvni bo‘lib tahlil qilish kerak.");
+  const ai = new GoogleGenAI({ apiKey });
+  const result = await ai.models.generateContent({
+    model: process.env.GEMINI_MODEL || "gemini-3.6-flash",
+    contents: [{
+      role: "user",
+      parts: [
+        { inlineData: { data: Buffer.from(audio).toString("base64"), mimeType: contentType } },
+        { text: `Izdosh Academy sotuv qo‘ng‘irog‘ini audio va transcript asosida o‘zbek tilida QA qil. Mijoz va operator navbatlarini farqla. Tahlilni faqat eshitilgan dalil bilan asosla; talaffuz/ohang haqida transcriptdan kelib chiqib yozma. Quyidagilarni qisqa, aniq qaytar:
+1. operator ravonligi, tezligi, pauza va tinglash sifati (eshitilmasa “aniqlab bo‘lmadi”)
+2. o‘zbekcha talaffuz, urg‘u va tushunarlilik; aniq eshitilgan so‘z misoli
+3. ortiqcha takror/filler, ikki marta salomlashish, narxni vaqtidan oldin aytish, kurs/o‘qituvchi haqidagi tasdiqlanmagan da’vo
+4. mijoz qiziqishi/lead issiqligi va ishonch darajasi
+5. mijozni yo‘qotgan aniq nuqta; lead omili va operator omilini alohida ajrat
+6. aynan shu joy uchun yaxshiroq 1–2 gaplik javob
+7. agent promptiga qo‘shish mumkin bo‘lgan bitta o‘lchanadigan qoida va keyingi qo‘ng‘iroqlarda tekshiriladigan KPI
+Nutqni tibbiy yoki shaxsiy xususiyat sifatida baholama. Transcript bo‘lmasa, audio dalilidan foydalanib, aniqlik cheklovini ayt.` },
+      ],
+    }],
+    config: { maxOutputTokens: 1200 },
+  });
+  return result.text || "Gemini audio bo‘yicha tahlil qaytarmadi.";
 }
 
 export async function createAgentTestSignedUrl() {

@@ -164,7 +164,7 @@
     "termsAgreeAnd": "va",
     "termsAgreeRefund": "Qaytarish siyosati",
     "termsAgreeSuffix": "shartlariga roziman",
-    "voiceCallConsent": "Izdosh Academy’dan kurslar haqida telefon qo‘ng‘iroqlarini, jumladan qo‘ng‘iroqni yozib olish va sifat tahlilini olishga roziman. Roziligimni istalgan payt qaytarib olishim mumkin."
+    "voiceCallConsent": "Izdosh Academy’dan kurslar haqida telefon qo‘ng‘iroqlarini, jumladan yozib olish va Google Gemini AI orqali sifat tahlilini olishga roziman. Roziligimni istalgan payt qaytarib olishim mumkin."
   },
   "course": {
     "curriculum": "O'quv dasturi",

@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { createAdminClient } from "@/lib/supabase/server";
-import { applyIzdoshSalesGuidance, getConfiguredVoiceAgent, getVoiceConversation, listCampaignCalls, listCampaigns } from "@/lib/voice-sales/elevenlabs";
+import { analyzeVoiceConversationAudio, applyIzdoshSalesGuidance, getConfiguredVoiceAgent, getVoiceConversation, listCampaignCalls, listCampaigns } from "@/lib/voice-sales/elevenlabs";
 
 /**
  * Custom tools every specialist agent can call to persist its work —
@@ -188,6 +188,16 @@ export const AI_DEPARTMENT_TOOLS: Anthropic.ToolUnion[] = [
   {
     name: "get_voice_sales_call",
     description: "Bitta ElevenLabs qo‘ng‘irog‘ining transcript va metadata’sini olib beradi. Transcript mavjud bo‘lmasa aniq aytadi; audio ohangini transcriptdan xulosa qilma.",
+    input_schema: {
+      type: "object",
+      properties: { conversation_id: { type: "string" } },
+      required: ["conversation_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "analyze_voice_sales_call_audio",
+    description: "Faqat sales_rop agenti ishlatadi. Gemini audio modeliga qo‘ng‘iroq yozuvini tinglatib, talaffuz, ravonlik, ohang, pauza, mijoz signallari va sotuvdagi yo‘qotish nuqtasini dalil bilan baholatadi. GEMINI_API_KEY va saqlangan ElevenLabs audio bo‘lishi kerak.",
     input_schema: {
       type: "object",
       properties: { conversation_id: { type: "string" } },
@@ -437,6 +447,12 @@ export async function executeAiDepartmentTool(
           metadata: conversation.metadata,
           transcript: conversation.transcript,
         }) };
+      }
+
+      case "analyze_voice_sales_call_audio": {
+        if (agentKey !== "sales_rop") throw new Error("Audio tahlilni faqat Savdo ROP ishga tushirishi mumkin.");
+        const analysis = await analyzeVoiceConversationAudio(String(input.conversation_id ?? ""));
+        return { tool_use_id: toolUse.id, content: analysis };
       }
 
       case "update_voice_sales_guidance": {

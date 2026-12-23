@@ -88,7 +88,7 @@ export default async function VoiceSalesPage() {
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
           <div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-emerald-400" /><h3 className="font-semibold text-white">Rozilik va xavfsizlik</h3></div>
           <p className="mt-3 text-sm leading-6 text-slate-400">Ro‘yxatdan o‘tishda qo‘ng‘iroq roziligi alohida va ixtiyoriy saqlanadi. Profil sahifasida qaytarish mumkin; kampaniyadan oldin serverda yana tekshiriladi. “Qo‘ng‘iroq qilmang” so‘rovida Campaign Manager stop qoidasi ishlaydi.</p>
-          <p className="mt-3 text-sm leading-6 text-amber-200/80">Yozuvlar chiqishi uchun ElevenLabs’da audio recording yoqilgan va retention muddati belgilangan bo‘lishi kerak. Ro‘yxatdan o‘tish roziligi endi qo‘ng‘iroq yozuvi va sifat tahlilini ham qamrab oladi; avvalgi roziliklarni qayta tasdiqlatish uchun migration eski roziliklarni bekor qiladi.</p>
+          <p className="mt-3 text-sm leading-6 text-amber-200/80">Yozuvlar chiqishi uchun ElevenLabs’da audio recording yoqilgan va retention muddati belgilangan bo‘lishi kerak. ROP audio talaffuz/ohangni Gemini orqali, transcriptni esa matn asosida tahlil qiladi. Rozilik Google Gemini AI tahlilini ham ochiq ko‘rsatadi; avvalgi roziliklarni qayta tasdiqlatish uchun migration ularni bekor qiladi.</p>
           <p className="mt-3 text-sm text-slate-500">Rozilik bergan raqamlar: <strong className="text-white">{count ?? 0}</strong></p>
         </div>
       </section>

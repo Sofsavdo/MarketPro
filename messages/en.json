@@ -164,7 +164,7 @@
     "termsAgreeAnd": "and",
     "termsAgreeRefund": "Refund Policy",
     "termsAgreeSuffix": "",
-    "voiceCallConsent": "I agree to receive calls from Izdosh Academy about courses, including call recording and quality analysis. I can withdraw consent at any time."
+    "voiceCallConsent": "I agree to receive calls from Izdosh Academy about courses, including recording and quality analysis using Google Gemini AI. I can withdraw consent at any time."
   },
   "course": {
     "curriculum": "Curriculum",
