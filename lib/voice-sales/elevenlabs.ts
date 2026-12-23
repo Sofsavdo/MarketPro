@@ -30,16 +30,19 @@ async function elevenLabs(path: string, init?: RequestInit) {
   });
   const rawBody = await response.text();
   let body: any = {};
-  try {
-    body = rawBody ? JSON.parse(rawBody) : {};
-  } catch {
-    body = {};
+  if (rawBody) {
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      if (response.ok) throw new Error(`ElevenLabs HTTP ${response.status}: JSON bo‘lmagan javob qaytdi.`);
+    }
+  } else if (response.ok && response.status !== 204) {
+    throw new Error(`ElevenLabs HTTP ${response.status}: javob bo‘sh.`);
   }
   if (!response.ok) {
     const detail = body?.detail?.message ?? body?.detail ?? body?.message;
     throw new Error(typeof detail === "string" ? detail : `ElevenLabs HTTP ${response.status}${rawBody.startsWith("<!DOCTYPE") ? " (JSON emas javob qaytdi)" : ""}`);
   }
-  if (!rawBody || Object.keys(body).length === 0) throw new Error("ElevenLabs API bo‘sh yoki JSON bo‘lmagan javob qaytardi.");
   return body;
 }
 export async function getElevenLabsStatus(): Promise<ElevenLabsStatus> {
