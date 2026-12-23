@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/lms/admin-actions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { createClient } from "@/lib/supabase/server";
-import { createIzdoshVoiceAgent, createOutboundCampaign, getConfiguredVoiceAgent, getElevenLabsStatus, updateCampaign } from "@/lib/voice-sales/elevenlabs";
+import { applyIzdoshSalesVoice, createIzdoshVoiceAgent, createOutboundCampaign, getConfiguredVoiceAgent, getElevenLabsStatus, updateCampaign } from "@/lib/voice-sales/elevenlabs";
 
 export type VoiceCampaignActionState = { error: string | null; success: string | null };
 
@@ -15,14 +15,18 @@ export async function provisionVoiceAgent(_previous: VoiceCampaignActionState, _
     const current = await getConfiguredVoiceAgent();
     if (current.agentId) {
       const status = await getElevenLabsStatus();
-      if (status.agentReady) return { error: null, success: `Agent allaqachon tayyor: ${status.agentName || current.agentId}` };
+      if (status.agentReady) {
+        const voice = await applyIzdoshSalesVoice(current.agentId);
+        revalidatePath("/admin/ai-department/voice-sales");
+        return { error: null, success: `Agent yangilandi: ${status.agentName || current.agentId} · ${voice.voiceName} ayol ovozi (muloyim, ishonchli)` };
+      }
     }
     const created = await createIzdoshVoiceAgent();
     const admin = await createAdminClient();
     const { error } = await admin.from("voice_sales_settings").upsert({ id: "default", agent_id: created.agentId, agent_name: created.agentName, updated_at: new Date().toISOString() });
     if (error) throw new Error(`Agent ElevenLabs’da yaratildi (${created.agentId}), ammo Supabase’da saqlanmadi: ${error.message}. Migratsiyani qo‘llang va yana urinib ko‘ring.`);
     revalidatePath("/admin/ai-department/voice-sales");
-    return { error: null, success: `Agent yaratildi va ulandi: ${created.agentName} · ${created.agentId}` };
+    return { error: null, success: `Agent yaratildi va ulandi: ${created.agentName} · ${created.voiceName} ayol ovozi · ${created.agentId}` };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "ElevenLabs agentini yaratib bo‘lmadi.", success: null };
   }

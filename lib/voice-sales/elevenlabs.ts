@@ -27,7 +27,8 @@ async function elevenLabs(path: string, init?: RequestInit) {
   if (!key.startsWith("sk_")) {
     throw new Error("ELEVENLABS_API_KEY noto‘g‘ri: Railway’ga API key ID emas, ElevenLabs’da yaratilgan sk_ bilan boshlanuvchi API key kiriting.");
   }
-  const response = await fetch(`${API_ROOT}${path}`, {
+  const apiRoot = path.startsWith("/v2/") ? "https://api.elevenlabs.io" : API_ROOT;
+  const response = await fetch(`${apiRoot}${path}`, {
     ...init,
     cache: "no-store",
     headers: {
@@ -138,6 +139,47 @@ export async function createAgentTestSignedUrl() {
   return response.signed_url as string;
 }
 
+async function selectFemaleSalesVoice() {
+  // Prefer a voice explicitly labelled for Uzbek; if the account has none,
+  // choose a warm, calm, professional female voice from the same ElevenLabs account.
+  const requestVoices = async (query: string) => {
+    const response = await elevenLabs(`/v2/voices?${query}&page_size=100&include_total_count=false`);
+    return Array.isArray(response.voices) ? response.voices : [];
+  };
+  let voices: any[] = [];
+  try {
+    voices = await requestVoices("gender=female&language=uz");
+    if (!voices.length) voices = await requestVoices("gender=female");
+  } catch (error) {
+    throw new Error(`ElevenLabs ayol ovozlarini topib bo‘lmadi: ${error instanceof Error ? error.message : "ovozlar ro‘yxati xatosi"}`);
+  }
+  voices = voices.filter((voice) => voice?.voice_id && String(voice?.labels?.gender ?? "female").toLowerCase() === "female");
+  if (!voices.length) throw new Error("ElevenLabs hisobida foydalanish mumkin bo‘lgan ayol ovozi topilmadi. API key’da Voices ruxsati borligini tekshiring.");
+  const score = (voice: any) => {
+    const labels = voice.labels ?? {};
+    const details = `${voice.name ?? ""} ${voice.description ?? ""} ${Object.values(labels).join(" ")} ${Array.isArray(labels.use_case) ? labels.use_case.join(" ") : labels.use_case ?? ""}`.toLowerCase();
+    return (String(labels.language ?? "").toLowerCase() === "uz" ? 100 : 0)
+      + (/warm|friendly|calm|confident|professional|customer service|conversational/.test(details) ? 20 : 0)
+      + (/customer service|conversational/.test(details) ? 10 : 0)
+      - (/singing|cartoon|character|dramatic/.test(details) ? 15 : 0);
+  };
+  return voices.sort((a, b) => score(b) - score(a))[0];
+}
+
+export async function applyIzdoshSalesVoice(agentId: string) {
+  if (!/^agent_[a-zA-Z0-9_-]{8,128}$/.test(agentId)) throw new Error("ElevenLabs agent ID noto‘g‘ri.");
+  const voice = await selectFemaleSalesVoice();
+  await elevenLabs(`/convai/agents/${encodeURIComponent(agentId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      conversation_config: {
+        tts: { voice_id: voice.voice_id, model_id: "eleven_v4_turbo", expressive_mode: true },
+      },
+    }),
+  });
+  return { voiceId: voice.voice_id, voiceName: voice.name ?? "Ayol ovozi" };
+}
+
 export async function createIzdoshVoiceAgent() {
   const admin = await createAdminClient();
   const { data: courses } = await admin.from("courses")
@@ -178,13 +220,14 @@ export async function createIzdoshVoiceAgent() {
   }
   const paymentToolId = paymentTool.id;
   if (typeof paymentToolId !== "string" || !paymentToolId) throw new Error("ElevenLabs to‘lov tool ID’sini qaytarmadi.");
+  const voice = await selectFemaleSalesVoice();
   const response = await elevenLabs("/convai/agents/create", {
     method: "POST",
     body: JSON.stringify({
       name: "Izdosh Academy — AI sotuv operatori",
       tags: ["izdosh-academy", "sales"],
       conversation_config: {
-        tts: { model_id: "eleven_v4_turbo" },
+        tts: { voice_id: voice.voice_id, model_id: "eleven_v4_turbo", expressive_mode: true },
         asr: { quality: "high", provider: "scribe_v3_live" },
         language_presets: {
           ru: { overrides: { agent: { first_message: "Здравствуйте! Я звоню из Izdosh Academy. Какое направление обучения вас интересует?" } } },
@@ -192,13 +235,13 @@ export async function createIzdoshVoiceAgent() {
         agent: {
           language: "uz",
           first_message: "Assalomu alaykum! Izdosh Academy’dan qo‘ng‘iroq qilyapman. Sizga qaysi yo‘nalishdagi ta’lim qiziq?",
-          prompt: { tool_ids: [paymentToolId], built_in_tools: { language_detection: { name: "language_detection", params: { system_tool_type: "language_detection", only_at_conversation_start: false } } }, prompt: `Siz Izdosh Academy’ning qisqa va professional AI sotuv operatorisiz. Maqsad: mijozning ehtiyojini aniqlash, mos kursni tushuntirish va keyingi aniq qadamga yoki xaridga olib borish. O‘zbekcha, ruscha yoki aralash gapiring; mijozning tili va ohangiga moslashing. Sheva, pauza, takror, “aaa”, “haligi” kabi to‘ldiruvchi so‘zlarni tabiiy nutq deb qabul qilib, gapning ma’nosini aniqlang. Tushunarsiz bo‘lsa, qisqa va muloyim aniqlashtiruvchi savol bering. Har safar bitta savol bering, javobni bo‘lmay tinglang, ortiqcha kirish va takrorlardan qoching. Avval qiziqishi, maqsadi va tajribasini bilib oling. Quyidagi nashr qilingan kurslar va narxlardan mosini tavsiya qiling; faqat ro‘yxatdagi ma’lumotni ayting, tarif narxi mavjud bo‘lmasa narxni to‘qimang:\n${catalog || "Hozir kurs katalogi yuklanmadi. Kurs yoki narx bo‘yicha taxmin qilmang; xodim bilan bog‘lanishni taklif qiling."}\nE’tirozni tan oling, sababini bitta savol bilan aniqlang va mos foydani qisqa tushuntiring; bosim qilmang, yolg‘on shoshilinchlik, kafolat yoki mavjud bo‘lmagan chegirma va’da qilmang. Ma’lumot yetishmasa, taxmin qilmang va xodim bilan bog‘lanishni taklif qiling. Sotuvga tayyor bo‘lsa, kurs slug va tarifni mijoz bilan tasdiqlang, so‘ng izdosh_create_payment_link tool’ini chaqiring. Tool natijasidagi haqiqiy kurs nomi, narx va havolani ayting; SMS yuborilgan deb aytmang. Keyinroq gaplashishni xohlasa, qulay vaqtni so‘rang va qayta aloqaga chiqish bo‘yicha operatorga murojaat qilishni taklif qiling; callback jadvali ulanmagan. Salomlashuvda Izdosh Academy ekaningizni va suhbat avtomatlashtirilgan AI operator bilan ketayotganini oshkora ayting. Mijoz qo‘ng‘iroqni to‘xtatishni so‘rasa, darhol xayrlashing va boshqa sotuv savoli bermang.` },
+          prompt: { tool_ids: [paymentToolId], built_in_tools: { language_detection: { name: "language_detection", params: { system_tool_type: "language_detection", only_at_conversation_start: false } } }, prompt: `Siz Izdosh Academy’ning qisqa va professional AI sotuv operatorisiz. Maqsad: mijozning ehtiyojini aniqlash, mos kursni tushuntirish va keyingi aniq qadamga yoki xaridga olib borish. O‘zbekcha, ruscha yoki aralash gapiring; mijozning tili va ohangiga moslashing. Ovoz ohangingiz muloyim, mayin, iliq va ishonchli bo‘lsin; ravon, tabiiy tezlikda gapiring, so‘zlarni aniq talaffuz qiling. Sotuvda samimiy va ishonchli bo‘ling, ammo bosim qilmang. Mijozning gapini bo‘lmang, qisqa javob bering va ortiqcha kirish yoki takrorlardan qoching. Sheva, pauza, takror, “aaa”, “haligi” kabi to‘ldiruvchi so‘zlarni tabiiy nutq deb qabul qilib, gapning ma’nosini aniqlang. Tushunarsiz bo‘lsa, qisqa va muloyim aniqlashtiruvchi savol bering. Har safar bitta savol bering. Avval qiziqishi, maqsadi va tajribasini bilib oling. Quyidagi nashr qilingan kurslar va narxlardan mosini tavsiya qiling; faqat ro‘yxatdagi ma’lumotni ayting, tarif narxi mavjud bo‘lmasa narxni to‘qimang:\n${catalog || "Hozir kurs katalogi yuklanmadi. Kurs yoki narx bo‘yicha taxmin qilmang; xodim bilan bog‘lanishni taklif qiling."}\nE’tirozni tan oling, sababini bitta savol bilan aniqlang va mos foydani qisqa tushuntiring; bosim qilmang, yolg‘on shoshilinchlik, kafolat yoki mavjud bo‘lmagan chegirma va’da qilmang. Ma’lumot yetishmasa, taxmin qilmang va xodim bilan bog‘lanishni taklif qiling. Sotuvga tayyor bo‘lsa, kurs slug va tarifni mijoz bilan tasdiqlang, so‘ng izdosh_create_payment_link tool’ini chaqiring. Tool natijasidagi haqiqiy kurs nomi, narx va havolani ayting; SMS yuborilgan deb aytmang. Keyinroq gaplashishni xohlasa, qulay vaqtni so‘rang va qayta aloqaga chiqish bo‘yicha operatorga murojaat qilishni taklif qiling; callback jadvali ulanmagan. Salomlashuvda Izdosh Academy ekaningizni va suhbat avtomatlashtirilgan AI operator bilan ketayotganini oshkora ayting. Mijoz qo‘ng‘iroqni to‘xtatishni so‘rasa, darhol xayrlashing va boshqa sotuv savoli bermang.` },
         },
       },
     }),
   });
   if (typeof response.agent_id !== "string" || !response.agent_id) throw new Error("ElevenLabs agent yaratdi, lekin agent ID qaytmadi.");
-  return { agentId: response.agent_id, agentName: response.name ?? "Izdosh Academy — AI sotuv operatori" };
+  return { agentId: response.agent_id, agentName: response.name ?? "Izdosh Academy — AI sotuv operatori", voiceName: voice.name ?? "Ayol ovozi" };
 }
 
 export async function createOutboundCampaign(input: {
