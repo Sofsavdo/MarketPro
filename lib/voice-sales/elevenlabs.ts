@@ -11,6 +11,7 @@ export type ElevenLabsStatus = {
   phoneReady: boolean;
   inboundReady: boolean;
   error?: string;
+  phoneError?: string;
 };
 
 export async function getConfiguredVoiceAgent() {
@@ -67,11 +68,18 @@ export async function getElevenLabsStatus(): Promise<ElevenLabsStatus> {
   }
   if (!agentId) return { configured: true, agentId: "", agentReady: false, phoneReady: false, inboundReady: false, error: "ElevenLabs agent hali yaratilmagan. Quyidagi tugma orqali avtomatik yarating." };
   try {
-    const [agent, phoneResponse, assignedResponse] = await Promise.all([
-      elevenLabs(`/convai/agents/${agentId}`),
-      elevenLabs("/convai/phone-numbers"),
-      elevenLabs(`/convai/phone-numbers?agent_id=${encodeURIComponent(agentId)}`),
-    ]);
+    const agent = await elevenLabs(`/convai/agents/${agentId}`);
+    let phoneResponse: any = { phone_numbers: [] };
+    let assignedResponse: any = { phone_numbers: [] };
+    let phoneError: string | undefined;
+    try {
+      [phoneResponse, assignedResponse] = await Promise.all([
+        elevenLabs("/convai/phone-numbers"),
+        elevenLabs(`/convai/phone-numbers?agent_id=${encodeURIComponent(agentId)}`),
+      ]);
+    } catch (error) {
+      phoneError = error instanceof Error ? error.message : "ElevenLabs telefon liniyalarini tekshirib bo‘lmadi";
+    }
     const numbers = Array.isArray(phoneResponse) ? phoneResponse : phoneResponse.phone_numbers ?? [];
     const assigned = Array.isArray(assignedResponse) ? assignedResponse : assignedResponse.phone_numbers ?? [];
     const requestedId = process.env.ELEVENLABS_PHONE_NUMBER_ID;
@@ -88,6 +96,7 @@ export async function getElevenLabsStatus(): Promise<ElevenLabsStatus> {
       phoneNumber: phone?.phone_number,
       phoneReady: Boolean(phone),
       inboundReady,
+      phoneError,
     };
   } catch (error) {
     return {
