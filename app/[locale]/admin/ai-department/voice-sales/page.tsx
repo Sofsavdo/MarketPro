@@ -74,7 +74,7 @@ export default async function VoiceSalesPage() {
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
         <div className="mb-4"><h3 className="font-semibold text-white">Agentni mijozdek sinab ko‘ring</h3><p className="mt-1 text-sm text-slate-400">Mikrofonda o‘zbekcha, ruscha va aralash gapiring; “aaa”, “haligi” kabi to‘ldiruvchi so‘zlar, narx e’tirozi va qayta so‘rash holatlarini ham tekshiring.</p></div>
-        <VoiceAgentPlayground />
+        <VoiceAgentPlayground agentId={status.agentId} />
         <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950/40 p-4">
           <h4 className="mb-3 text-sm font-semibold text-white">Topilgan xatoni qayd qilish</h4>
           <VoiceQaFeedbackForm />

@@ -6,7 +6,7 @@ import { ExternalLink, LoaderCircle, Mic2, RotateCw } from "lucide-react";
 
 type EmbedElement = HTMLElement & { setAttribute(name: string, value: string): void };
 
-export function VoiceAgentPlayground() {
+export function VoiceAgentPlayground({ agentId }: { agentId: string }) {
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -72,7 +72,7 @@ export function VoiceAgentPlayground() {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-4 py-3 text-xs text-slate-500">
         <span>Mikrofon uchun ruxsat bering. Telefon liniyasi kerak emas.</span>
-        <a href="https://elevenlabs.io/app/talk-to?agent_id=agent_6501mae55xw6e9t9qgfvjnxgbvc9" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-slate-400 hover:text-white">ElevenLabs test oynasi <ExternalLink className="h-3 w-3" /></a>
+        {agentId && <a href={`https://elevenlabs.io/app/talk-to?agent_id=${encodeURIComponent(agentId)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-slate-400 hover:text-white">ElevenLabs test oynasi <ExternalLink className="h-3 w-3" /></a>}
       </div>
     </div>
   );
