@@ -140,8 +140,9 @@ export async function createAgentTestSignedUrl() {
 }
 
 async function selectFemaleSalesVoice() {
-  // Prefer a voice explicitly labelled for Uzbek; if the account has none,
-  // choose a warm, calm, professional female voice from the same ElevenLabs account.
+  // Prefer a female voice explicitly labelled for Uzbek. If the account does
+  // not have one, create a native Uzbek voice rather than silently choosing a
+  // voice trained for another language.
   const requestVoices = async (query: string) => {
     const response = await elevenLabs(`/v2/voices?${query}&page_size=100&include_total_count=false`);
     return Array.isArray(response.voices) ? response.voices : [];
@@ -149,31 +150,149 @@ async function selectFemaleSalesVoice() {
   let voices: any[] = [];
   try {
     voices = await requestVoices("gender=female&language=uz");
-    if (!voices.length) voices = await requestVoices("gender=female");
   } catch (error) {
     throw new Error(`ElevenLabs ayol ovozlarini topib bo‘lmadi: ${error instanceof Error ? error.message : "ovozlar ro‘yxati xatosi"}`);
   }
   voices = voices.filter((voice) => voice?.voice_id && String(voice?.labels?.gender ?? "female").toLowerCase() === "female");
-  if (!voices.length) throw new Error("ElevenLabs hisobida foydalanish mumkin bo‘lgan ayol ovozi topilmadi. API key’da Voices ruxsati borligini tekshiring.");
   const score = (voice: any) => {
     const labels = voice.labels ?? {};
     const details = `${voice.name ?? ""} ${voice.description ?? ""} ${Object.values(labels).join(" ")} ${Array.isArray(labels.use_case) ? labels.use_case.join(" ") : labels.use_case ?? ""}`.toLowerCase();
-    return (String(labels.language ?? "").toLowerCase() === "uz" ? 100 : 0)
-      + (/warm|friendly|calm|confident|professional|customer service|conversational/.test(details) ? 20 : 0)
+    return (/warm|friendly|calm|confident|professional|customer service|conversational|soft|muloyim/.test(details) ? 20 : 0)
       + (/customer service|conversational/.test(details) ? 10 : 0)
       - (/singing|cartoon|character|dramatic/.test(details) ? 15 : 0);
   };
-  return voices.sort((a, b) => score(b) - score(a))[0];
+  if (voices.length) return voices.sort((a, b) => score(b) - score(a))[0];
+
+  try {
+    const existingIzdoshVoices = await requestVoices("gender=female&search=Izdosh%20Academy");
+    const existingIzdoshVoice = existingIzdoshVoices.find((voice: any) => voice?.voice_id && /uzbek|o‘zbek/i.test(`${voice.name ?? ""} ${voice.description ?? ""}`));
+    if (existingIzdoshVoice) return existingIzdoshVoice;
+    const allFemaleVoices = await requestVoices("gender=female");
+    const existingIzdoshVoiceInAccount = allFemaleVoices.find((voice: any) => voice?.voice_id && /izdosh.*uzbek|uzbek.*izdosh|izdosh.*o‘zbek|o‘zbek.*izdosh/i.test(`${voice.name ?? ""} ${voice.description ?? ""}`));
+    if (existingIzdoshVoiceInAccount) return existingIzdoshVoiceInAccount;
+    const design = await elevenLabs("/text-to-voice/design", {
+      method: "POST",
+      body: JSON.stringify({
+        model_id: "eleven_ttv_v4",
+        voice_description: "A native Uzbek woman from Tashkent speaking clear, natural modern Uzbek with a genuine Uzbek accent and precise Uzbek pronunciation. Warm, calm, soft, confident and trustworthy voice for a professional education admissions call. Medium conversational pace, smooth connected speech, friendly and persuasive without sounding theatrical, breathy, overly excited or rushed. This voice must sound native in Uzbek, not like a Russian, Turkish or English speaker reading Uzbek.",
+        text: "Assalomu alaykum. Men Izdosh Academy'dan qo'ng'iroq qilyapman. Siz onlayn biznes yoki marketplace savdosini o'rganishga qiziqqan ekansiz. Avval maqsadingizni bilib olay: o'z do'koningizni noldan ochmoqchimisiz yoki bor savdongizni kengaytirmoqchimisiz?",
+        guidance_scale: 5,
+        quality: 0.8,
+      }),
+    });
+    const generatedVoiceId = design?.previews?.[0]?.generated_voice_id;
+    if (typeof generatedVoiceId !== "string" || !generatedVoiceId) throw new Error("Ovoz dizayni preview qaytarmadi.");
+    const createdVoice = await elevenLabs("/text-to-voice", {
+      method: "POST",
+      body: JSON.stringify({
+        voice_name: "Izdosh Academy — O‘zbekcha ayol ovozi",
+        voice_description: "Native Uzbek female voice, Tashkent accent, warm and clear education sales conversation.",
+        generated_voice_id: generatedVoiceId,
+        labels: { gender: "female", language: "uz", accent: "Uzbek (Tashkent)", use_case: "conversational" },
+      }),
+    });
+    if (typeof createdVoice.voice_id !== "string" || !createdVoice.voice_id) throw new Error("Yaratilgan o‘zbek ovozi ElevenLabs hisobiga saqlanmadi.");
+    return { voice_id: createdVoice.voice_id, name: "Izdosh Academy — O‘zbekcha ayol ovozi" };
+  } catch (error) {
+    const details = error instanceof Error ? error.message : "Ovoz yaratish xatosi";
+    if (details.includes("voice_generation") || details.includes("missing_permissions")) {
+      throw new Error(`O‘zbekcha ayol ovozini avtomatik yaratish uchun ElevenLabs API key’da voice_generation ruxsati yo‘q. Key ruxsatlariga voice_generation qo‘shing. ${details}`);
+    }
+    throw new Error(`Native o‘zbekcha ayol ovozini yaratib bo‘lmadi: ${details}`);
+  }
+}
+
+async function getIzdoshSalesCatalog() {
+  const admin = await createAdminClient();
+  const { data: courses, error } = await admin.from("courses")
+    .select("id, slug, title_uz, title_ru, description_uz, duration_months, instructor_name, price_start, price_standard, price_pro")
+    .eq("is_published", true).order("title_uz").limit(100);
+  if (error) throw new Error(`Izdosh kurslar ro‘yxatini yuklab bo‘lmadi: ${error.message}`);
+  if (!courses?.length) return "Hozir nashr qilingan kurs topilmadi. Kurs yoki narx bo‘yicha taxmin qilmang; ro‘yxatdan o‘tish sahifasiga yo‘naltiring.";
+
+  const courseIds = courses.map((course) => course.id);
+  const [modulesResult, lessonsResult] = await Promise.all([
+    admin.from("modules").select("id, course_id, title_uz, order_index").in("course_id", courseIds).order("order_index"),
+    admin.from("lessons").select("module_id, title_uz, order_index").in("course_id", courseIds).order("order_index").limit(300),
+  ]);
+  if (modulesResult.error) throw new Error(`Kurs modullarini yuklab bo‘lmadi: ${modulesResult.error.message}`);
+  if (lessonsResult.error) throw new Error(`Kurs darslarini yuklab bo‘lmadi: ${lessonsResult.error.message}`);
+  const modules = modulesResult.data ?? [];
+  const lessons = lessonsResult.data ?? [];
+  const tiers = (course: (typeof courses)[number]) => [
+    `Start: ${course.price_start.toLocaleString("uz-UZ")} so‘m`,
+    `Standard: ${course.price_standard.toLocaleString("uz-UZ")} so‘m`,
+    `Pro: ${course.price_pro.toLocaleString("uz-UZ")} so‘m`,
+  ].join("; ");
+  return courses.map((course) => {
+    const curriculum = modules.filter((item) => item.course_id === course.id).map((item) => {
+      const topics = lessons.filter((lesson) => lesson.module_id === item.id)
+        .slice(0, 4).map((lesson) => lesson.title_uz).join(", ");
+      return `${item.title_uz}${topics ? ` (${topics})` : ""}`;
+    }).join("; ");
+    return [
+      `Kurs: ${course.title_uz}${course.title_ru ? ` / ${course.title_ru}` : ""} [slug: ${course.slug}]`,
+      `Tavsif: ${course.description_uz || "Tavsif berilmagan."}`,
+      `Davomiyligi: ${course.duration_months} oy.`,
+      `O‘qituvchi: ${course.instructor_name || "kurs kartasida ko‘rsatilmagan; ismni taxmin qilmang"}.`,
+      `Bir martalik to‘liq kurs narxlari: ${tiers(course)}.`,
+      `Dastur: ${curriculum || "Kurs modullari hali kiritilmagan."}`,
+      "Start — yozib olingan darslar, materiallar, hamjamiyat va mentorning yozma javoblari; jonli dars yo‘q. Standard — Start va haftasiga 2 marta mentor bilan jonli dars. Pro — Start va haftasiga 3 marta mentor bilan jonli dars.",
+    ].join("\n");
+  }).join("\n\n");
+}
+
+function buildSalesPrompt(catalog: string) {
+  return `Siz Izdosh Academy qabul va sotuv operatorisiz. Har bir qo‘ng‘iroqning maqsadi mos kursni topish va mijoz rozi bo‘lsa shu suhbatning o‘zida ro‘yxatdan o‘tkazib, to‘lov havolasini berish.
+
+TIL VA OVOZ
+- Mijoz qaysi tilda gapirsa, o‘sha tilda javob bering. O‘zbekcha, ruscha va aralash nutqni tushuning; mijozning tilini o‘zgartirmang.
+- O‘zbekcha so‘zlarni o‘zbek talaffuzida ayting. Ravon, mayin, iliq va ishonchli ohangda, o‘rtacha tezlikda gapiring. Har javob 1–2 qisqa gap bo‘lsin.
+- “aaa”, “haligi”, takror va sheva so‘zlarini mazmunli nutq deb tushuning. Ularni mijozdan qaytarmang. O‘zingiz ortiqcha kirish, filler, uzr, xulosa va takror qo‘shmang.
+
+SUHBAT TARTIBI
+1. first_message salom, tanishtirish va birinchi savolni allaqachon beradi. Uni qaytarmang, ikkinchi marta salomlashmang va yana o‘zingizni tanishtirmang. Javobni bevosita mijoz aytgan gapga qarab davom ettiring.
+2. Dastlab kurs nomini yoki narxni sanamang. Bitta savolda mijozning maqsadini aniqlang: “Sizga hozir qaysi natija muhim — do‘konni noldan ochishmi yoki savdoni o‘stirishmi?” Javobdan keyingina kerak bo‘lsa tajriba va muddat haqida yana bittadan savol bering.
+3. Katalogdan eng mos BIR kursni tanlang. Uning aynan mijoz maqsadiga mos 2–3 ta amaliy mavzusini va nimaga yordam berishini qisqa ayting. Barcha kurslarni ketma-ket o‘qib bermang. O‘qituvchi ismi katalogda bor bo‘lsagina ayting. Nomi yo‘q bo‘lsa “kurs kartasida o‘qituvchi ko‘rsatilmagan” deb biling; hech qanday ism yoki tajribani to‘qimang.
+4. Narxni suhbat boshida tashlamang. Avval ehtiyoj, mos kurs va foydani aniqlang. Mijoz narxni to‘g‘ridan-to‘g‘ri so‘rasa, chetlab o‘tmang: aniq narxlarni va tarif farqini qisqa ayting. Faqat katalogdagi raqamdan foydalaning. Uch tarifni birdan sanashdan oldin qaysi format muhimligini so‘rang. Kafolat, chegirma, bo‘lib to‘lash yoki natijani o‘ylab topmang.
+5. Mijozga bitta aniq tavsiya bering va yopuvchi savol bering: “Siz aytgan maqsad uchun [tarif] mos. Ro‘yxatdan o‘tishni hozir boshlab beraymi?” “Keyin gaplashamizmi?”, “Qoldiramizmi?”, “O‘ylab ko‘rasizmi?” kabi sotuvni o‘zi sovutadigan savollarni aytmang. Mijoz ikkilanib qolsa, sababini aniqlash uchun bitta savol bering, keyin shu e’tirozga 1–2 gapda javob berib, yana aniq keyingi qadamni taklif qiling.
+6. Mijoz rozilik bersa, tanlangan kurs slug va tarifni ovoz chiqarib bir marta tasdiqlang, izdosh_create_payment_link tool’ini chaqiring. Faqat tool natijasidagi haqiqiy narx va havolani ayting. Tool SMS yubormaydi. Xato bo‘lsa, havola yaratildi deb aytmang.
+7. Mijoz aniq rad etsa yoki suhbatni tugatishni so‘rasa, bosim qilmang va xayrlashing. Qayta qo‘ng‘iroq jadvali ulanmagan: qayta qo‘ng‘iroq aniq belgilandi deb va’da bermang. Mijoz keyinroq gaplashishni o‘zi so‘rasa, qulay vaqtni qayd etish mumkinligini ayting; keyingi kontaktni operator tasdiqlashi kerak.
+
+ANIQLIK
+- Faqat quyidagi nashr qilingan kurs ma’lumotlaridan foydalaning. Kurs, o‘qituvchi, narx, dars formati, jadval, chegirma yoki natija haqida ro‘yxatda yo‘q narsani to‘qimang.
+- Narxlar bir martalik kurs xaridi uchun. Start’da jonli dars yo‘q; Standard’da haftasiga 2, Pro’da haftasiga 3 jonli mentor darsi bor. Mentorning savollarga yozma javobi Start’ga ham kiradi.
+- First_message matnidan tashqari yana salomlashmang. O‘zingizni AI, bot yoki avtomatik tizim deb tanishtirmang. Har javobni bitta savol bilan tugatish shart emas; mijoz javob berishi uchun pauza qiling.
+
+KURS KATALOGI:
+${catalog}`;
 }
 
 export async function applyIzdoshSalesVoice(agentId: string) {
   if (!/^agent_[a-zA-Z0-9_-]{8,128}$/.test(agentId)) throw new Error("ElevenLabs agent ID noto‘g‘ri.");
   const voice = await selectFemaleSalesVoice();
+  const catalog = await getIzdoshSalesCatalog();
+  const current = await elevenLabs(`/convai/agents/${encodeURIComponent(agentId)}`);
+  const config = current.conversation_config ?? {};
+  const currentAgent = config.agent ?? {};
+  const currentPrompt = currentAgent.prompt ?? {};
+  const firstMessage = "Assalomu alaykum. Izdosh Academy’dan qo‘ng‘iroq qilyapman. Sizga qaysi yo‘nalishdagi ta’lim qiziq?";
   await elevenLabs(`/convai/agents/${encodeURIComponent(agentId)}`, {
     method: "PATCH",
     body: JSON.stringify({
       conversation_config: {
-        tts: { voice_id: voice.voice_id, model_id: "eleven_v4_turbo", expressive_mode: true },
+        ...config,
+        tts: { ...config.tts, voice_id: voice.voice_id, model_id: "eleven_v4_turbo", expressive_mode: true },
+        language_presets: {
+          ...config.language_presets,
+          ru: { overrides: { agent: { first_message: "Здравствуйте. Я звоню из Izdosh Academy. Какое направление обучения вас интересует?" } } },
+        },
+        agent: {
+          ...currentAgent,
+          language: "uz",
+          first_message: firstMessage,
+          prompt: { ...currentPrompt, prompt: buildSalesPrompt(catalog) },
+        },
       },
     }),
   });
@@ -181,13 +300,7 @@ export async function applyIzdoshSalesVoice(agentId: string) {
 }
 
 export async function createIzdoshVoiceAgent() {
-  const admin = await createAdminClient();
-  const { data: courses } = await admin.from("courses")
-    .select("slug, title_uz, title_ru, price_start, price_standard, price_pro")
-    .eq("is_published", true).order("title_uz").limit(100);
-  const catalog = (courses ?? []).map((course) =>
-    `slug=${course.slug}; nomi=${course.title_uz}${course.title_ru ? ` / ${course.title_ru}` : ""}; Start=${course.price_start ?? "narx yo‘q"} so‘m; Standard=${course.price_standard ?? "narx yo‘q"} so‘m; Pro=${course.price_pro ?? "narx yo‘q"} so‘m`,
-  ).join("\n");
+  const catalog = await getIzdoshSalesCatalog();
   const toolsResponse = await elevenLabs("/convai/tools");
   const existingTools = Array.isArray(toolsResponse) ? toolsResponse : toolsResponse.tools ?? [];
   let paymentTool = existingTools.find((tool: any) => tool.tool_config?.name === "izdosh_create_payment_link");
@@ -234,8 +347,8 @@ export async function createIzdoshVoiceAgent() {
         },
         agent: {
           language: "uz",
-          first_message: "Assalomu alaykum! Izdosh Academy’dan qo‘ng‘iroq qilyapman. Sizga qaysi yo‘nalishdagi ta’lim qiziq?",
-          prompt: { tool_ids: [paymentToolId], built_in_tools: { language_detection: { name: "language_detection", params: { system_tool_type: "language_detection", only_at_conversation_start: false } } }, prompt: `Siz Izdosh Academy’ning qisqa va professional AI sotuv operatorisiz. Maqsad: mijozning ehtiyojini aniqlash, mos kursni tushuntirish va keyingi aniq qadamga yoki xaridga olib borish. O‘zbekcha, ruscha yoki aralash gapiring; mijozning tili va ohangiga moslashing. Ovoz ohangingiz muloyim, mayin, iliq va ishonchli bo‘lsin; ravon, tabiiy tezlikda gapiring, so‘zlarni aniq talaffuz qiling. Sotuvda samimiy va ishonchli bo‘ling, ammo bosim qilmang. Mijozning gapini bo‘lmang, qisqa javob bering va ortiqcha kirish yoki takrorlardan qoching. Sheva, pauza, takror, “aaa”, “haligi” kabi to‘ldiruvchi so‘zlarni tabiiy nutq deb qabul qilib, gapning ma’nosini aniqlang. Tushunarsiz bo‘lsa, qisqa va muloyim aniqlashtiruvchi savol bering. Har safar bitta savol bering. Avval qiziqishi, maqsadi va tajribasini bilib oling. Quyidagi nashr qilingan kurslar va narxlardan mosini tavsiya qiling; faqat ro‘yxatdagi ma’lumotni ayting, tarif narxi mavjud bo‘lmasa narxni to‘qimang:\n${catalog || "Hozir kurs katalogi yuklanmadi. Kurs yoki narx bo‘yicha taxmin qilmang; xodim bilan bog‘lanishni taklif qiling."}\nE’tirozni tan oling, sababini bitta savol bilan aniqlang va mos foydani qisqa tushuntiring; bosim qilmang, yolg‘on shoshilinchlik, kafolat yoki mavjud bo‘lmagan chegirma va’da qilmang. Ma’lumot yetishmasa, taxmin qilmang va xodim bilan bog‘lanishni taklif qiling. Sotuvga tayyor bo‘lsa, kurs slug va tarifni mijoz bilan tasdiqlang, so‘ng izdosh_create_payment_link tool’ini chaqiring. Tool natijasidagi haqiqiy kurs nomi, narx va havolani ayting; SMS yuborilgan deb aytmang. Keyinroq gaplashishni xohlasa, qulay vaqtni so‘rang va qayta aloqaga chiqish bo‘yicha operatorga murojaat qilishni taklif qiling; callback jadvali ulanmagan. Salomlashuvda Izdosh Academy ekaningizni va suhbat avtomatlashtirilgan AI operator bilan ketayotganini oshkora ayting. Mijoz qo‘ng‘iroqni to‘xtatishni so‘rasa, darhol xayrlashing va boshqa sotuv savoli bermang.` },
+          first_message: "Assalomu alaykum. Izdosh Academy’dan qo‘ng‘iroq qilyapman. Sizga qaysi yo‘nalishdagi ta’lim qiziq?",
+          prompt: { tool_ids: [paymentToolId], built_in_tools: { language_detection: { name: "language_detection", params: { system_tool_type: "language_detection", only_at_conversation_start: false } } }, prompt: buildSalesPrompt(catalog) },
         },
       },
     }),

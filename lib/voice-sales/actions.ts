@@ -18,7 +18,7 @@ export async function provisionVoiceAgent(_previous: VoiceCampaignActionState, _
       if (status.agentReady) {
         const voice = await applyIzdoshSalesVoice(current.agentId);
         revalidatePath("/admin/ai-department/voice-sales");
-        return { error: null, success: `Agent yangilandi: ${status.agentName || current.agentId} · ${voice.voiceName} ayol ovozi (muloyim, ishonchli)` };
+        return { error: null, success: `Agent yangilandi: ${status.agentName || current.agentId} · ${voice.voiceName} · kurs ma’lumotlari va sotuv ssenariysi yangilandi` };
       }
     }
     const created = await createIzdoshVoiceAgent();
