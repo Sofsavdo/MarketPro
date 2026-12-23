@@ -174,7 +174,7 @@ export default async function HomePage() {
       )}
 
       {features && visibleOrderedKeys.includes("features") && (
-        <section className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+        <section className="mx-auto max-w-6xl px-4 py-10 sm:py-16">
           <h2 className="text-center text-3xl font-bold text-slate-950">{features.title}</h2>
           <div className="mt-10 grid gap-1 overflow-hidden rounded-2xl border border-amber-200 bg-amber-200 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4">
             {features.items.map((f, i) => {
@@ -194,7 +194,7 @@ export default async function HomePage() {
       )}
 
       {coursesCarousel && visibleOrderedKeys.includes("courses_carousel") && (
-        <section id="courses" className="border-y border-amber-200 bg-white py-14 sm:py-20">
+        <section id="courses" className="border-y border-amber-200 bg-white py-10 sm:py-16">
           <div className="mx-auto max-w-6xl px-4">
             <div className="flex flex-col items-center gap-2 text-center">
               <h2 className="text-3xl font-bold text-slate-950">{coursesCarousel.title}</h2>
@@ -273,7 +273,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:py-16">
         <div className="text-center">
           <h2 className="text-3xl font-bold text-slate-950">{t("home.paths.title")}</h2>
           <p className="mx-auto mt-2 max-w-xl text-slate-600">{t("home.paths.subtitle")}</p>
@@ -297,7 +297,7 @@ export default async function HomePage() {
       </section>
 
       {testimonials && visibleOrderedKeys.includes("testimonials") && (
-        <section className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+        <section className="mx-auto max-w-6xl px-4 py-10 sm:py-16">
           <div className="text-center">
             <h2 className="text-3xl font-bold text-slate-950">{testimonials.title}</h2>
             <p className="mt-2 text-slate-600">{testimonials.subtitle}</p>
@@ -330,7 +330,7 @@ export default async function HomePage() {
       )}
 
       {(pricingTeaser || guarantee) && (
-        <section className="border-y border-amber-200 bg-white px-4 py-14 sm:py-20">
+        <section className="border-y border-amber-200 bg-white px-4 py-10 sm:py-16">
           <div className="mx-auto grid max-w-5xl gap-5 sm:grid-cols-2">
             {pricingTeaser && visibleOrderedKeys.includes("pricing_teaser") && (
               <div className="flex flex-col items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-8">
@@ -358,7 +358,7 @@ export default async function HomePage() {
       )}
 
       {faq && visibleOrderedKeys.includes("faq") && (
-        <section className="mx-auto max-w-3xl px-4 py-14 sm:py-20">
+        <section className="mx-auto max-w-3xl px-4 py-10 sm:py-16">
           {/* FAQPage structured data — the same Q&A content rendered below,
               given to search engines/AI crawlers as clean facts instead of
               copy they'd have to parse out of the <details> markup. */}
@@ -392,7 +392,7 @@ export default async function HomePage() {
       )}
 
       {gallery && gallery.items.length > 0 && visibleOrderedKeys.includes("gallery") && (
-        <section className="border-t border-amber-200 bg-white py-14 sm:py-20">
+        <section className="border-t border-amber-200 bg-white py-10 sm:py-16">
           <div className="mx-auto max-w-6xl px-4">
             <div className="text-center">
               <h2 className="text-3xl font-bold text-slate-950">{gallery.title}</h2>

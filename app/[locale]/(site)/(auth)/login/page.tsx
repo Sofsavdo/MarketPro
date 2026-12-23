@@ -16,7 +16,7 @@ export default async function LoginPage({
   const registerQuery = registerParams.toString();
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-20">
+    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-12 sm:py-20">
       <Card>
         <CardHeader>
           <CardTitle>{t("loginTitle")}</CardTitle>

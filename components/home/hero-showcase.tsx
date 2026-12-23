@@ -23,7 +23,7 @@ export function HeroShowcase({
 }) {
   return (
     <div className="hero-showcase relative mx-auto w-full max-w-[600px]">
-      <div className="hero-art-card relative overflow-hidden rounded-[28px] border border-white/10 p-4 shadow-2xl sm:p-5">
+      <div className="hero-art-card relative overflow-hidden rounded-2xl border border-white/10 p-4 shadow-2xl sm:p-5">
         <div className="relative flex items-center justify-between gap-3 px-1 pb-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 text-xs font-black text-slate-950">I</span>
@@ -42,7 +42,7 @@ export function HeroShowcase({
           {imageUrl ? (
             <Image src={imageUrl} alt="" fill sizes="(min-width: 1280px) 560px, 92vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.035]" />
           ) : (
-            <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_68%_24%,rgba(223,199,129,.30),transparent_34%),radial-gradient(ellipse_at_24%_80%,rgba(43,122,116,.32),transparent_42%),linear-gradient(135deg,#1c2e48,#0d1a2e_62%,#28334b)]">
+            <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_68%_24%,rgba(199,232,142,.28),transparent_34%),radial-gradient(ellipse_at_24%_80%,rgba(43,122,116,.32),transparent_42%),linear-gradient(135deg,#1c2e48,#0d1a2e_62%,#28334b)]">
               <div className="absolute -right-8 top-8 h-48 w-48 rounded-full border border-amber-100/10 sm:h-64 sm:w-64" />
               <div className="absolute -right-1 top-16 h-36 w-36 rounded-full border border-amber-100/10 sm:h-48 sm:w-48" />
               <div className="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-slate-950/70 to-transparent" />
