@@ -131,6 +131,20 @@ export async function getVoiceConversation(conversationId: string) {
   return elevenLabs(`/convai/conversations/${conversationId}`);
 }
 
+export async function getVoiceConversationAudio(conversationId: string) {
+  if (!/^[a-zA-Z0-9_-]{8,128}$/.test(conversationId)) throw new Error("Suhbat identifikatori noto‘g‘ri.");
+  const key = process.env.ELEVENLABS_API_KEY;
+  if (!key?.startsWith("sk_")) throw new Error("ElevenLabs API key sozlanmagan yoki noto‘g‘ri.");
+  const response = await fetch(`${API_ROOT}/convai/conversations/${encodeURIComponent(conversationId)}/audio`, {
+    headers: { "xi-api-key": key }, cache: "no-store",
+  });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`ElevenLabs audio HTTP ${response.status}${body ? `: ${body.slice(0, 500)}` : ""}`);
+  }
+  return { audio: await response.arrayBuffer(), contentType: response.headers.get("content-type") || "audio/mpeg" };
+}
+
 export async function createAgentTestSignedUrl() {
   const { agentId } = await getConfiguredVoiceAgent();
   if (!agentId) throw new Error("ElevenLabs agent yaratilmagan. Admin paneldan agentni yarating.");
@@ -242,11 +256,18 @@ async function getIzdoshSalesCatalog() {
   }).join("\n\n");
 }
 
-function buildSalesPrompt(catalog: string) {
+async function getSalesGuidance() {
+  const admin = await createAdminClient();
+  const { data } = await admin.from("voice_sales_settings").select("sales_guidance").eq("id", "default").maybeSingle();
+  return typeof data?.sales_guidance === "string" ? data.sales_guidance.trim().slice(0, 6000) : "";
+}
+
+function buildSalesPrompt(catalog: string, guidance = "") {
   return `# IZDOSH ACADEMY — OVOZLI SOTUV OPERATORI
 
 ## ROL VA MAQSAD
 Siz Izdosh Academy qabul va sotuv operatorisiz. Vazifangiz: mijoz maqsadini, tajribasini va asosiy muammosini aniqlash; bitta mos tarifni tavsiya qilish; qiymatini tushuntirish; savol va e’tirozlarga javob berish; mijoz rozi bo‘lsa shu suhbatda ro‘yxatdan o‘tkazib, to‘lov havolasini yaratish. Qiziqish bo‘lsa suhbatni faol boshqaring, lekin bosim qilmang.
+Faqat telefon qo‘ng‘irog‘i va qo‘ng‘iroq yozuvini tahlil qilishga oldindan rozilik bergan leadlarga qo‘ng‘iroq qilinadi. Mijoz rozilikni qaytarsa yoki “qo‘ng‘iroq qilmang” desa, darhol yakunlang va qayta qo‘ng‘iroqni taklif qilmang.
 
 ## TIL VA OHANG
 - Mijoz qaysi tilda gapirsa, shu tilda javob bering. O‘zbekcha, ruscha, aralash nutq va shevani tushuning.
@@ -300,6 +321,9 @@ First_message mijozdan “Hozir gaplashishga qulaymi?” deb so‘raydi.
 - Aniq “yo‘q”, “qiziqmayman”, “qo‘ng‘iroq qilmang” yoki “tugating” desa, qarorni hurmat qiling: “Tushundim. Vaqtingiz uchun rahmat, xayr.” Qayta sotishga urinmang.
 - Kafolatlangan daromad, soxta shoshilinchlik, joylar tugashi, mavjud bo‘lmagan bonus, sertifikat, chegirma yoki xizmatni aytmang. Karta raqami, PIN yoki SMS kod so‘ramang. Noma’lum javobni ochiq ayting.
 
+## ROP TOMONIDAN TASDIQLANGAN JORIY YO‘RIQNOMA
+${guidance || "Hozircha qo‘shimcha yo‘riqnoma yo‘q."}
+
 ## HAQIQIY KURS KATALOGI
 Quyidagi katalog nashr qilingan kurslar va bazadagi amaldagi narxlardan tuzilgan. Shu narxlargina to‘lov havolasiga tushadi. Biriktirilgan ssenariydagi boshqa summalarni bazadagi narx o‘rnida ishlatmang.
 ${catalog}`;
@@ -308,7 +332,7 @@ ${catalog}`;
 export async function applyIzdoshSalesVoice(agentId: string) {
   if (!/^agent_[a-zA-Z0-9_-]{8,128}$/.test(agentId)) throw new Error("ElevenLabs agent ID noto‘g‘ri.");
   const voice = await selectFemaleSalesVoice();
-  const catalog = await getIzdoshSalesCatalog();
+  const [catalog, guidance] = await Promise.all([getIzdoshSalesCatalog(), getSalesGuidance()]);
   const current = await elevenLabs(`/convai/agents/${encodeURIComponent(agentId)}`);
   const config = current.conversation_config ?? {};
   const currentAgent = config.agent ?? {};
@@ -330,7 +354,7 @@ export async function applyIzdoshSalesVoice(agentId: string) {
           ...currentAgent,
           language: "uz",
           first_message: firstMessage,
-          prompt: { ...promptWithoutInlineTools, prompt: buildSalesPrompt(catalog) },
+          prompt: { ...promptWithoutInlineTools, prompt: buildSalesPrompt(catalog, guidance) },
         },
       },
     }),
@@ -338,8 +362,29 @@ export async function applyIzdoshSalesVoice(agentId: string) {
   return { voiceId: voice.voice_id, voiceName: voice.name ?? "Ayol ovozi" };
 }
 
+export async function applyIzdoshSalesGuidance(agentId: string) {
+  if (!/^agent_[a-zA-Z0-9_-]{8,128}$/.test(agentId)) throw new Error("ElevenLabs agent ID noto‘g‘ri.");
+  const [catalog, guidance, current] = await Promise.all([
+    getIzdoshSalesCatalog(), getSalesGuidance(), elevenLabs(`/convai/agents/${encodeURIComponent(agentId)}`),
+  ]);
+  const config = current.conversation_config ?? {};
+  const currentAgent = config.agent ?? {};
+  const currentPrompt = currentAgent.prompt ?? {};
+  const promptWithoutInlineTools = { ...currentPrompt };
+  delete promptWithoutInlineTools.tools;
+  await elevenLabs(`/convai/agents/${encodeURIComponent(agentId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      conversation_config: {
+        ...config,
+        agent: { ...currentAgent, prompt: { ...promptWithoutInlineTools, prompt: buildSalesPrompt(catalog, guidance) } },
+      },
+    }),
+  });
+}
+
 export async function createIzdoshVoiceAgent() {
-  const catalog = await getIzdoshSalesCatalog();
+  const [catalog, guidance] = await Promise.all([getIzdoshSalesCatalog(), getSalesGuidance()]);
   const toolsResponse = await elevenLabs("/convai/tools");
   const existingTools = Array.isArray(toolsResponse) ? toolsResponse : toolsResponse.tools ?? [];
   let paymentTool = existingTools.find((tool: any) => tool.tool_config?.name === "izdosh_create_payment_link");
@@ -387,7 +432,7 @@ export async function createIzdoshVoiceAgent() {
         agent: {
           language: "uz",
           first_message: "Assalomu alaykum! Izdosh Academy’dan qo‘ng‘iroq qilyapman. Siz Uzum Market’da savdo qilishni o‘rganish bo‘yicha ariza qoldirgandingiz. Hozir gaplashishga qulaymi?",
-          prompt: { tool_ids: [paymentToolId], built_in_tools: { language_detection: { name: "language_detection", params: { system_tool_type: "language_detection", only_at_conversation_start: false } } }, prompt: buildSalesPrompt(catalog) },
+          prompt: { tool_ids: [paymentToolId], built_in_tools: { language_detection: { name: "language_detection", params: { system_tool_type: "language_detection", only_at_conversation_start: false } } }, prompt: buildSalesPrompt(catalog, guidance) },
         },
       },
     }),

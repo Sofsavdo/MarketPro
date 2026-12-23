@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { createAdminClient } from "@/lib/supabase/server";
+import { applyIzdoshSalesGuidance, getConfiguredVoiceAgent, getVoiceConversation, listCampaignCalls, listCampaigns } from "@/lib/voice-sales/elevenlabs";
 
 /**
  * Custom tools every specialist agent can call to persist its work —
@@ -180,6 +181,31 @@ export const AI_DEPARTMENT_TOOLS: Anthropic.ToolUnion[] = [
     },
   },
   {
+    name: "list_voice_sales_calls",
+    description: "Oxirgi ElevenLabs kampaniyalaridagi qo‘ng‘iroqlarni va mavjud conversation_id’larni olib beradi. Savdo ROP har qanday qo‘ng‘iroq tahlilidan oldin shu ro‘yxatni olishi mumkin.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "get_voice_sales_call",
+    description: "Bitta ElevenLabs qo‘ng‘irog‘ining transcript va metadata’sini olib beradi. Transcript mavjud bo‘lmasa aniq aytadi; audio ohangini transcriptdan xulosa qilma.",
+    input_schema: {
+      type: "object",
+      properties: { conversation_id: { type: "string" } },
+      required: ["conversation_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "update_voice_sales_guidance",
+    description: "Faqat sales_rop agenti ishlatadi. Adminning aniq buyrug‘i yoki qo‘ng‘iroqlar tahlilidan kelib chiqqan, faktlarni o‘zgartirmaydigan qisqa xulq/skript qoidalarini ElevenLabs sotuv agentiga darhol qo‘llaydi. To‘liq prompt emas, qo‘shimcha ko‘rsatmalar yubor.",
+    input_schema: {
+      type: "object",
+      properties: { guidance: { type: "string", description: "Agentga doimiy qo‘shiladigan qoida. Bo‘sh qiymat qo‘shimcha yo‘riqnomani tozalaydi." } },
+      required: ["guidance"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "save_competitor_note",
     description:
       "Raqobatchi haqidagi tahlil/kuzatuvni saqlaydi. Agar raqobatchi hali mavjud bo'lmasa, avval uni yaratadi.",
@@ -201,6 +227,16 @@ export const AI_DEPARTMENT_TOOLS: Anthropic.ToolUnion[] = [
 ];
 
 type ToolResult = { tool_use_id: string; content: string; is_error?: boolean };
+type VoiceCampaignRecord = { campaign_id?: string; id?: string; call_name?: string; name?: string };
+type VoiceCallRecord = {
+  conversation_id?: string | null;
+  conversationId?: string | null;
+  phone_number?: string | null;
+  call_result?: string | null;
+  status?: string | null;
+  outcome?: string | null;
+  intent_type?: string | null;
+};
 
 export async function executeAiDepartmentTool(
   toolUse: Anthropic.ToolUseBlock,
@@ -371,6 +407,47 @@ export async function executeAiDepartmentTool(
           recent_daily_plans: dailyPlans.data ?? [],
         };
         return { tool_use_id: toolUse.id, content: JSON.stringify(snapshot) };
+      }
+
+      case "list_voice_sales_calls": {
+        const campaigns = await listCampaigns() as VoiceCampaignRecord[];
+        const groups = await Promise.all(campaigns.slice(0, 6).map(async (campaign) => {
+          const campaignId = campaign.campaign_id ?? campaign.id;
+          if (!campaignId) return [];
+          try {
+            const calls = await listCampaignCalls(campaignId) as VoiceCallRecord[];
+            return calls.slice(0, 5).map((call) => ({
+              campaign: campaign.call_name ?? campaign.name ?? campaignId,
+              conversation_id: call.conversation_id ?? call.conversationId ?? null,
+              phone_number: call.phone_number ?? null,
+              result: call.call_result ?? call.status ?? call.outcome ?? null,
+              intent_type: call.intent_type ?? null,
+            }));
+          } catch { return []; }
+        }));
+        return { tool_use_id: toolUse.id, content: JSON.stringify(groups.flat().slice(0, 20)) };
+      }
+
+      case "get_voice_sales_call": {
+        const conversation = await getVoiceConversation(String(input.conversation_id ?? ""));
+        return { tool_use_id: toolUse.id, content: JSON.stringify({
+          conversation_id: conversation.conversation_id,
+          status: conversation.status,
+          has_audio: conversation.has_audio,
+          metadata: conversation.metadata,
+          transcript: conversation.transcript,
+        }) };
+      }
+
+      case "update_voice_sales_guidance": {
+        if (agentKey !== "sales_rop") throw new Error("Bu sozlamani faqat Savdo ROP agenti yangilashi mumkin.");
+        const guidance = String(input.guidance ?? "").trim().slice(0, 6000);
+        const { agentId } = await getConfiguredVoiceAgent();
+        if (!agentId) throw new Error("Avval ElevenLabs sotuv agentini yarating.");
+        const { error } = await admin.from("voice_sales_settings").upsert({ id: "default", sales_guidance: guidance, updated_at: new Date().toISOString() });
+        if (error) throw error;
+        await applyIzdoshSalesGuidance(agentId);
+        return { tool_use_id: toolUse.id, content: "Sotuv agentiga yo‘riqnoma qo‘llandi. Keyingi qo‘ng‘iroqlarda amal qiladi; joriy qo‘ng‘iroq o‘zgarmaydi." };
       }
 
       case "save_competitor_note": {

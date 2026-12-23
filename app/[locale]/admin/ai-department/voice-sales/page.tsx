@@ -7,8 +7,29 @@ import { VoiceCampaignForm } from "@/components/admin/voice-campaign-form";
 import { VoiceAgentPlayground } from "@/components/admin/voice-agent-playground";
 import { VoiceQaFeedbackForm } from "@/components/admin/voice-qa-feedback-form";
 import { VoiceAgentProvisionForm } from "@/components/admin/voice-agent-provision-form";
+import { VoiceCallReview } from "@/components/admin/voice-call-review";
 
 export const dynamic = "force-dynamic";
+
+type VoiceCampaignRow = {
+  campaign_id?: string;
+  id?: string;
+  call_name?: string;
+  name?: string;
+  status?: string;
+  campaign_status?: string;
+  counts?: { leads?: number; terminal_leads?: number };
+};
+type VoiceCallRow = {
+  intent_id?: string;
+  conversation_id?: string | null;
+  conversationId?: string | null;
+  phone_number?: string | null;
+  intent_type?: string | null;
+  call_result?: string | null;
+  status?: string | null;
+  outcome?: string | null;
+};
 
 export default async function VoiceSalesPage() {
   await requireAdmin();
@@ -18,16 +39,16 @@ export default async function VoiceSalesPage() {
     admin.from("profiles").select("id, full_name, phone", { count: "exact" })
       .eq("voice_call_consent", true).is("voice_call_opted_out_at", null)
       .not("phone", "is", null).order("created_at", { ascending: false }).limit(100),
-    status.configured ? listCampaigns().then((data) => ({ data, error: null })).catch((error) => ({ data: [], error })) : Promise.resolve({ data: [], error: null }),
+    status.configured ? listCampaigns().then((data) => ({ data: data as VoiceCampaignRow[], error: null })).catch((error) => ({ data: [] as VoiceCampaignRow[], error })) : Promise.resolve({ data: [] as VoiceCampaignRow[], error: null }),
   ]);
   const leads = leadsResult.data;
   const count = leadsResult.count;
   const campaigns = campaignsResult.data.slice(0, 12);
-  const calls = await Promise.all(campaigns.slice(0, 4).map((campaign: any) => {
+  const calls = await Promise.all(campaigns.slice(0, 4).map((campaign) => {
     const id = campaign.campaign_id ?? campaign.id;
-    return id ? listCampaignCalls(id).then((rows) => ({ id, rows, error: null })).catch((error) => ({ id, rows: [], error })) : Promise.resolve({ id: "", rows: [], error: null });
+    return id ? listCampaignCalls(id).then((rows) => ({ id, rows: rows as VoiceCallRow[], error: null })).catch((error) => ({ id, rows: [] as VoiceCallRow[], error })) : Promise.resolve({ id: "", rows: [] as VoiceCallRow[], error: null });
   }));
-  const recentCalls = calls.flatMap((group) => group.rows.map((call: any) => ({ ...call, campaignId: group.id }))).slice(0, 18);
+  const recentCalls = calls.flatMap((group) => group.rows.map((call) => ({ ...call, campaignId: group.id }))).slice(0, 18);
 
   return (
     <div className="space-y-6">
@@ -67,7 +88,7 @@ export default async function VoiceSalesPage() {
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
           <div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-emerald-400" /><h3 className="font-semibold text-white">Rozilik va xavfsizlik</h3></div>
           <p className="mt-3 text-sm leading-6 text-slate-400">Ro‘yxatdan o‘tishda qo‘ng‘iroq roziligi alohida va ixtiyoriy saqlanadi. Profil sahifasida qaytarish mumkin; kampaniyadan oldin serverda yana tekshiriladi. “Qo‘ng‘iroq qilmang” so‘rovida Campaign Manager stop qoidasi ishlaydi.</p>
-          <p className="mt-3 text-sm leading-6 text-amber-200/80">Eski agent audio yozuvini yoqib, saqlash muddatini cheksiz qilib qo‘ygan. Haqiqiy mijoz qo‘ng‘iroqlaridan oldin ElevenLabs’da muddatni belgilang va yozuv haqida mijozga aytishni agent promptiga kiriting. To‘lov havolasi API javobida qaytadi, ammo SMS provider ulangan emas.</p>
+          <p className="mt-3 text-sm leading-6 text-amber-200/80">Yozuvlar chiqishi uchun ElevenLabs’da audio recording yoqilgan va retention muddati belgilangan bo‘lishi kerak. Ro‘yxatdan o‘tish roziligi endi qo‘ng‘iroq yozuvi va sifat tahlilini ham qamrab oladi; avvalgi roziliklarni qayta tasdiqlatish uchun migration eski roziliklarni bekor qiladi.</p>
           <p className="mt-3 text-sm text-slate-500">Rozilik bergan raqamlar: <strong className="text-white">{count ?? 0}</strong></p>
         </div>
       </section>
@@ -84,7 +105,7 @@ export default async function VoiceSalesPage() {
       <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
         <h3 className="font-semibold text-white">ElevenLabs kampaniyalari</h3>
         {campaignsResult.error ? <p className="mt-3 text-sm text-rose-300">Kampaniyalarni olishda xato: {campaignsResult.error instanceof Error ? campaignsResult.error.message : "API xatosi"}</p> : campaigns.length ? (
-          <div className="mt-3 divide-y divide-slate-800">{campaigns.map((campaign: any, index: number) => {
+          <div className="mt-3 divide-y divide-slate-800">{campaigns.map((campaign, index) => {
             const campaignId = campaign.campaign_id ?? campaign.id;
             const state = campaign.status ?? campaign.campaign_status ?? "draft";
             return <div key={campaignId ?? index} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
@@ -100,11 +121,16 @@ export default async function VoiceSalesPage() {
       </section>
       {recentCalls.length > 0 && <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
         <h3 className="font-semibold text-white">So‘nggi qo‘ng‘iroqlar</h3>
-        <div className="mt-3 divide-y divide-slate-800">{recentCalls.map((call: any, index: number) => <div key={call.intent_id ?? `${call.campaignId}-${index}`} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-          <span className="text-slate-300">{call.phone_number ?? "Raqam yashirilgan"}</span>
-          <span className="text-slate-500">{call.intent_type === "initial" ? "Birinchi qo‘ng‘iroq" : call.intent_type ?? "Qo‘ng‘iroq"}</span>
-          <span className={call.call_result === "answered" ? "text-emerald-300" : "text-slate-400"}>{call.call_result ?? call.status ?? call.outcome ?? "navbatda"}</span>
-        </div>)}</div>
+        <p className="mt-1 text-xs text-slate-500">Yozuv va transkript ElevenLabs suhbat identifikatori mavjud, audio retention yoqilgan qo‘ng‘iroqlarda chiqadi.</p>
+        <div className="mt-3 divide-y divide-slate-800">{recentCalls.map((call, index) => {
+          const conversationId = call.conversation_id ?? call.conversationId;
+          return <div key={call.intent_id ?? `${call.campaignId}-${index}`} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+            <span className="text-slate-300">{call.phone_number ?? "Raqam yashirilgan"}</span>
+            <span className="text-slate-500">{call.intent_type === "initial" ? "Birinchi qo‘ng‘iroq" : call.intent_type ?? "Qo‘ng‘iroq"}</span>
+            <span className={call.call_result === "answered" ? "text-emerald-300" : "text-slate-400"}>{call.call_result ?? call.status ?? call.outcome ?? "navbatda"}</span>
+            {conversationId && <VoiceCallReview conversationId={conversationId} />}
+          </div>;
+        })}</div>
       </section>}
     </div>
   );

@@ -623,9 +623,9 @@ export interface Database {
         Record<string, never>
       >;
       voice_sales_settings: Table<
-        { id: string; agent_id: string | null; agent_name: string | null; created_at: string; updated_at: string },
-        { id?: string; agent_id?: string | null; agent_name?: string | null; created_at?: string; updated_at?: string },
-        { agent_id?: string | null; agent_name?: string | null; updated_at?: string }
+        { id: string; agent_id: string | null; agent_name: string | null; sales_guidance: string; created_at: string; updated_at: string },
+        { id?: string; agent_id?: string | null; agent_name?: string | null; sales_guidance?: string; created_at?: string; updated_at?: string },
+        { agent_id?: string | null; agent_name?: string | null; sales_guidance?: string; updated_at?: string }
       >;
       ai_daily_plans: Table<
         {
