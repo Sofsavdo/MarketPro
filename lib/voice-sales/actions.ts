@@ -4,9 +4,29 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/lms/admin-actions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { createClient } from "@/lib/supabase/server";
-import { createOutboundCampaign, getElevenLabsStatus, updateCampaign } from "@/lib/voice-sales/elevenlabs";
+import { createIzdoshVoiceAgent, createOutboundCampaign, getConfiguredVoiceAgent, getElevenLabsStatus, updateCampaign } from "@/lib/voice-sales/elevenlabs";
 
 export type VoiceCampaignActionState = { error: string | null; success: string | null };
+
+export async function provisionVoiceAgent(_previous: VoiceCampaignActionState, _formData: FormData): Promise<VoiceCampaignActionState> {
+  try {
+    await requireAdmin();
+    if (!process.env.ELEVENLABS_API_KEY) throw new Error("Avval Railway Variables’da ELEVENLABS_API_KEY (sk_ bilan boshlanuvchi maxfiy key) kiriting va deploy qiling.");
+    const current = await getConfiguredVoiceAgent();
+    if (current.agentId) {
+      const status = await getElevenLabsStatus();
+      if (status.agentReady) return { error: null, success: `Agent allaqachon tayyor: ${status.agentName || current.agentId}` };
+    }
+    const created = await createIzdoshVoiceAgent();
+    const admin = await createAdminClient();
+    const { error } = await admin.from("voice_sales_settings").upsert({ id: "default", agent_id: created.agentId, agent_name: created.agentName, updated_at: new Date().toISOString() });
+    if (error) throw new Error(`Agent ElevenLabs’da yaratildi (${created.agentId}), ammo Supabase’da saqlanmadi: ${error.message}. Migratsiyani qo‘llang va yana urinib ko‘ring.`);
+    revalidatePath("/admin/ai-department/voice-sales");
+    return { error: null, success: `Agent yaratildi va ulandi: ${created.agentName} · ${created.agentId}` };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "ElevenLabs agentini yaratib bo‘lmadi.", success: null };
+  }
+}
 
 export async function startVoiceCampaign(_previous: VoiceCampaignActionState, formData: FormData): Promise<VoiceCampaignActionState> {
   try {

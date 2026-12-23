@@ -1,5 +1,5 @@
 const API_ROOT = "https://api.elevenlabs.io/v1";
-export const DEFAULT_VOICE_AGENT_ID = "agent_6501mae55xw6e9t9qgfvjnxgbvc9";
+import { createAdminClient } from "@/lib/supabase/server";
 
 export type ElevenLabsStatus = {
   configured: boolean;
@@ -12,6 +12,13 @@ export type ElevenLabsStatus = {
   inboundReady: boolean;
   error?: string;
 };
+
+export async function getConfiguredVoiceAgent() {
+  const admin = await createAdminClient();
+  const { data, error } = await admin.from("voice_sales_settings").select("agent_id, agent_name").eq("id", "default").maybeSingle();
+  if (!error && data?.agent_id) return { agentId: data.agent_id, agentName: data.agent_name ?? undefined };
+  return { agentId: process.env.ELEVENLABS_AGENT_ID || "", agentName: undefined };
+}
 
 async function elevenLabs(path: string, init?: RequestInit) {
   const key = process.env.ELEVENLABS_API_KEY;
@@ -46,10 +53,12 @@ async function elevenLabs(path: string, init?: RequestInit) {
   return body;
 }
 export async function getElevenLabsStatus(): Promise<ElevenLabsStatus> {
-  const agentId = process.env.ELEVENLABS_AGENT_ID || DEFAULT_VOICE_AGENT_ID;
+  const saved = await getConfiguredVoiceAgent();
+  const agentId = saved.agentId;
   if (!process.env.ELEVENLABS_API_KEY) {
     return { configured: false, agentId, agentReady: false, phoneReady: false, inboundReady: false };
   }
+  if (!agentId) return { configured: true, agentId: "", agentReady: false, phoneReady: false, inboundReady: false, error: "ElevenLabs agent hali yaratilmagan. Quyidagi tugma orqali avtomatik yarating." };
   try {
     const [agent, phoneResponse, assignedResponse] = await Promise.all([
       elevenLabs(`/convai/agents/${agentId}`),
@@ -106,9 +115,71 @@ export async function getVoiceConversation(conversationId: string) {
 }
 
 export async function createAgentTestSignedUrl() {
-  const response = await elevenLabs(`/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(process.env.ELEVENLABS_AGENT_ID || DEFAULT_VOICE_AGENT_ID)}`);
+  const { agentId } = await getConfiguredVoiceAgent();
+  if (!agentId) throw new Error("ElevenLabs agent yaratilmagan. Admin paneldan agentni yarating.");
+  const response = await elevenLabs(`/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(agentId)}`);
   if (typeof response.signed_url !== "string") throw new Error("ElevenLabs signed URL qaytarmadi.");
   return response.signed_url as string;
+}
+
+export async function createIzdoshVoiceAgent() {
+  const admin = await createAdminClient();
+  const { data: courses } = await admin.from("courses")
+    .select("slug, title_uz, title_ru, price_start, price_standard, price_pro")
+    .eq("is_published", true).order("title_uz").limit(100);
+  const catalog = (courses ?? []).map((course) =>
+    `slug=${course.slug}; nomi=${course.title_uz}${course.title_ru ? ` / ${course.title_ru}` : ""}; Start=${course.price_start ?? "narx yo‘q"} so‘m; Standard=${course.price_standard ?? "narx yo‘q"} so‘m; Pro=${course.price_pro ?? "narx yo‘q"} so‘m`,
+  ).join("\n");
+  const toolsResponse = await elevenLabs("/convai/tools");
+  const existingTools = Array.isArray(toolsResponse) ? toolsResponse : toolsResponse.tools ?? [];
+  let paymentTool = existingTools.find((tool: any) => tool.tool_config?.name === "izdosh_create_payment_link");
+  if (!paymentTool) {
+    paymentTool = await elevenLabs("/convai/tools", {
+      method: "POST",
+      body: JSON.stringify({
+        tool_config: {
+          type: "webhook",
+          name: "izdosh_create_payment_link",
+          description: "Faqat mijoz kurs va Start, Standard yoki Pro tarifini tanlagach, narx/to‘lov sahifasini olish uchun chaqir. Kurs slug va tarifni mijoz bilan avval og‘zaki tasdiqla. Tool SMS yubormaydi. Javobdagi kurs nomi, narx va havolani mijozga qisqa ayt.",
+          execution_mode: "immediate",
+          response_timeout_secs: 20,
+          api_schema: {
+            url: `${(process.env.NEXT_PUBLIC_SITE_URL || "https://izdosh.uz").replace(/\/$/, "")}/api/call-center/tools/send-payment-link`,
+            method: "POST",
+            request_body_schema: {
+              type: "object",
+              required: ["conversation_id", "course_slug", "tier"],
+              properties: {
+                conversation_id: { type: "string", dynamic_variable: "system__conversation_id" },
+                course_slug: { type: "string", description: "Izdosh’da nashr qilingan kursning URL slug qiymati" },
+                tier: { type: "string", description: "Mijoz tanlagan tarif", enum: ["start", "standard", "pro"] },
+              },
+            },
+          },
+        },
+      }),
+    });
+  }
+  const paymentToolId = paymentTool.id;
+  if (typeof paymentToolId !== "string" || !paymentToolId) throw new Error("ElevenLabs to‘lov tool ID’sini qaytarmadi.");
+  const response = await elevenLabs("/convai/agents/create", {
+    method: "POST",
+    body: JSON.stringify({
+      name: "Izdosh Academy — AI sotuv operatori",
+      tags: ["izdosh-academy", "sales"],
+      conversation_config: {
+        tts: { model_id: "eleven_flash_v2_5" },
+        asr: { quality: "high", provider: "scribe_v3_live" },
+        agent: {
+          language: "uz",
+          first_message: "Assalomu alaykum! Izdosh Academy’dan qo‘ng‘iroq qilyapman. Sizga qaysi yo‘nalishdagi ta’lim qiziq?",
+          prompt: { tool_ids: [paymentToolId], prompt: `Siz Izdosh Academy’ning qisqa va professional AI sotuv operatorisiz. Maqsad: mijozning ehtiyojini aniqlash, mos kursni tushuntirish va keyingi aniq qadamga yoki xaridga olib borish. O‘zbekcha, ruscha yoki aralash gapiring; mijozning tili va ohangiga moslashing. Sheva, pauza, takror, “aaa”, “haligi” kabi to‘ldiruvchi so‘zlarni tabiiy nutq deb qabul qilib, gapning ma’nosini aniqlang. Tushunarsiz bo‘lsa, qisqa va muloyim aniqlashtiruvchi savol bering. Har safar bitta savol bering, javobni bo‘lmay tinglang, ortiqcha kirish va takrorlardan qoching. Avval qiziqishi, maqsadi va tajribasini bilib oling. Quyidagi nashr qilingan kurslar va narxlardan mosini tavsiya qiling; faqat ro‘yxatdagi ma’lumotni ayting, tarif narxi mavjud bo‘lmasa narxni to‘qimang:\n${catalog || "Hozir kurs katalogi yuklanmadi. Kurs yoki narx bo‘yicha taxmin qilmang; xodim bilan bog‘lanishni taklif qiling."}\nE’tirozni tan oling, sababini bitta savol bilan aniqlang va mos foydani qisqa tushuntiring; bosim qilmang, yolg‘on shoshilinchlik, kafolat yoki mavjud bo‘lmagan chegirma va’da qilmang. Ma’lumot yetishmasa, taxmin qilmang va xodim bilan bog‘lanishni taklif qiling. Sotuvga tayyor bo‘lsa, kurs slug va tarifni mijoz bilan tasdiqlang, so‘ng izdosh_create_payment_link tool’ini chaqiring. Tool natijasidagi haqiqiy kurs nomi, narx va havolani ayting; SMS yuborilgan deb aytmang. Keyinroq gaplashishni xohlasa, qulay vaqtni so‘rang va qayta aloqaga chiqish bo‘yicha operatorga murojaat qilishni taklif qiling; callback jadvali ulanmagan. Salomlashuvda Izdosh Academy ekaningizni va suhbat avtomatlashtirilgan AI operator bilan ketayotganini oshkora ayting. Mijoz qo‘ng‘iroqni to‘xtatishni so‘rasa, darhol xayrlashing va boshqa sotuv savoli bermang.` },
+        },
+      },
+    }),
+  });
+  if (typeof response.agent_id !== "string" || !response.agent_id) throw new Error("ElevenLabs agent yaratdi, lekin agent ID qaytmadi.");
+  return { agentId: response.agent_id, agentName: response.name ?? "Izdosh Academy — AI sotuv operatori" };
 }
 
 export async function createOutboundCampaign(input: {

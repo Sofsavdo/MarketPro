@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getVoiceConversation, DEFAULT_VOICE_AGENT_ID } from "@/lib/voice-sales/elevenlabs";
+import { getConfiguredVoiceAgent, getVoiceConversation } from "@/lib/voice-sales/elevenlabs";
 import { createAdminClient } from "@/lib/supabase/server";
 
 const TIERS = ["start", "standard", "pro"] as const;
@@ -18,7 +18,8 @@ export async function POST(request: Request) {
     // Confirm the conversation belongs to our ElevenLabs agent before returning
     // purchase data, so the route cannot be used as a public course scraper.
     const conversation = await getVoiceConversation(conversationId);
-    const agentId = process.env.ELEVENLABS_AGENT_ID || DEFAULT_VOICE_AGENT_ID;
+    const { agentId } = await getConfiguredVoiceAgent();
+    if (!agentId) return NextResponse.json({ ok: false, error: "agent sozlanmagan" }, { status: 503 });
     if (conversation.agent_id !== agentId) return NextResponse.json({ ok: false, error: "agent mos kelmadi" }, { status: 403 });
 
     const admin = await createAdminClient();
