@@ -37,6 +37,9 @@ export interface Database {
           longest_streak: number;
           last_active_date: string | null;
           terms_accepted_at: string | null;
+          voice_call_consent: boolean;
+          voice_call_consent_at: string | null;
+          voice_call_opted_out_at: string | null;
           signup_ip: string | null;
           created_at: string;
         },
@@ -46,6 +49,7 @@ export interface Database {
           phone?: string | null;
           address?: string | null;
           role?: string;
+          voice_call_consent?: boolean;
         },
         {
           full_name?: string | null;
@@ -58,6 +62,9 @@ export interface Database {
           longest_streak?: number;
           last_active_date?: string | null;
           signup_ip?: string | null;
+          voice_call_consent?: boolean;
+          voice_call_consent_at?: string | null;
+          voice_call_opted_out_at?: string | null;
         }
       >;
       courses: Table<

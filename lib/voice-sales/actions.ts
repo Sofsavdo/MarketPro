@@ -1,0 +1,68 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/lms/admin-actions";
+import { createAdminClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
+import { createOutboundCampaign, getElevenLabsStatus, updateCampaign } from "@/lib/voice-sales/elevenlabs";
+
+export type VoiceCampaignActionState = { error: string | null; success: string | null };
+
+export async function startVoiceCampaign(_previous: VoiceCampaignActionState, formData: FormData): Promise<VoiceCampaignActionState> {
+  try {
+    await requireAdmin();
+    const status = await getElevenLabsStatus();
+    if (!status.configured || !status.agentReady || !status.phoneReady || !status.phoneNumberId) throw new Error("ElevenLabs agent va unga biriktirilgan telefon liniyasi tayyor emas.");
+    const name = String(formData.get("campaignName") ?? "").trim().slice(0, 90);
+    const ids = formData.getAll("leadId").map(String).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+    if (!name || ids.length === 0 || ids.length > 100) throw new Error("Kampaniya nomi va 1–100 ta lead tanlang.");
+
+    const admin = await createAdminClient();
+    const { data: leads, error } = await admin
+      .from("profiles")
+      .select("id, full_name, phone")
+      .in("id", ids)
+      .eq("voice_call_consent", true)
+      .is("voice_call_opted_out_at", null);
+    if (error) throw error;
+    const eligible = (leads ?? []).filter((lead) => lead.phone && /^\+[1-9]\d{7,14}$/.test(lead.phone));
+    if (!eligible.length) throw new Error("Tanlangan leadlarda rozilikli, xalqaro formatdagi telefon raqam topilmadi.");
+
+    await createOutboundCampaign({
+      name,
+      agentId: status.agentId,
+      phoneNumberId: status.phoneNumberId,
+      phones: eligible.map((lead) => ({ phone: lead.phone!, name: lead.full_name || "Mijoz", userId: lead.id })),
+    });
+    revalidatePath("/admin/ai-department/voice-sales");
+    return { error: null, success: `${eligible.length} ta lead kampaniyaga yuborildi.` };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Kampaniya yaratishda xato yuz berdi.", success: null };
+  }
+}
+
+export async function updateMyVoiceCallConsent(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("unauthorized");
+  const consent = formData.get("voiceCallConsent") === "on";
+  const admin = await createAdminClient();
+  const { data: existing, error: readError } = await admin.from("profiles")
+    .select("voice_call_consent").eq("id", user.id).maybeSingle();
+  if (readError || !existing) throw new Error("Profilni yuklab bo‘lmadi.");
+  const changes = consent
+    ? { voice_call_consent: true, voice_call_consent_at: new Date().toISOString(), voice_call_opted_out_at: null }
+    : { voice_call_consent: false, voice_call_opted_out_at: new Date().toISOString() };
+  const { error } = await admin.from("profiles").update(changes).eq("id", user.id);
+  if (error) throw error;
+  revalidatePath("/profile");
+}
+
+export async function manageVoiceCampaign(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("campaignId") ?? "");
+  const action = String(formData.get("campaignAction") ?? "");
+  if (action !== "pause" && action !== "resume" && action !== "stop") throw new Error("Noma’lum kampaniya amali.");
+  await updateCampaign(id, action);
+  revalidatePath("/admin/ai-department/voice-sales");
+}

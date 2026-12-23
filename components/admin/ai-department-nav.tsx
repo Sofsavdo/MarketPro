@@ -14,10 +14,12 @@ import {
   UsersRound,
   CalendarClock,
   Send,
+  PhoneCall,
 } from "lucide-react";
 
 const TABS = [
   { href: "/admin/ai-department", label: "Chat", icon: MessageSquare },
+  { href: "/admin/ai-department/voice-sales", label: "Ovozli sotuv", icon: PhoneCall },
   { href: "/admin/ai-department/content", label: "Kontent", icon: Lightbulb },
   { href: "/admin/ai-department/competitors", label: "Raqobatchilar", icon: Users },
   { href: "/admin/ai-department/tasks", label: "Tasklar", icon: ListChecks },

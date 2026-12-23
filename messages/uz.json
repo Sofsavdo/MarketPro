@@ -163,7 +163,8 @@
     "termsAgreeTerms": "Ommaviy oferta shartnomasi",
     "termsAgreeAnd": "va",
     "termsAgreeRefund": "Qaytarish siyosati",
-    "termsAgreeSuffix": "shartlariga roziman"
+    "termsAgreeSuffix": "shartlariga roziman",
+    "voiceCallConsent": "Izdosh Academy’dan kurslar haqida qo‘ng‘iroq orqali ma’lumot olishga roziman. Roziligimni istalgan payt qaytarib olishim mumkin."
   },
   "course": {
     "curriculum": "O'quv dasturi",

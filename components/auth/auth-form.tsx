@@ -23,6 +23,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [voiceCallConsent, setVoiceCallConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -38,7 +39,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         phone: normalizedPhone,
         password,
         options: {
-          data: { full_name: fullName, terms_accepted_at: new Date().toISOString() },
+          data: {
+            full_name: fullName,
+            terms_accepted_at: new Date().toISOString(),
+            voice_call_consent: voiceCallConsent,
+          },
         },
       });
       if (error) setError(error.message);
@@ -134,6 +139,18 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             </Link>{" "}
             {t("termsAgreeSuffix")}
           </span>
+        </label>
+      )}
+
+      {mode === "register" && (
+        <label className="flex items-start gap-2 text-sm text-slate-400">
+          <input
+            type="checkbox"
+            checked={voiceCallConsent}
+            onChange={(e) => setVoiceCallConsent(e.target.checked)}
+            className="mt-0.5 accent-amber-500"
+          />
+          <span>{t("voiceCallConsent")}</span>
         </label>
       )}
 

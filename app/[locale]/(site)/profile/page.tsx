@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { updateProfile } from "@/lib/lms/profile-actions";
 import { getMyReferralStats } from "@/lib/lms/referral-actions";
 import { ReferralCard } from "@/components/profile/referral-card";
+import { updateMyVoiceCallConsent } from "@/lib/voice-sales/actions";
 
 export default async function ProfilePage() {
   const t = await getTranslations("auth");
@@ -44,6 +45,13 @@ export default async function ProfilePage() {
             <Button type="submit" className="mt-2">
               {t("save")}
             </Button>
+          </form>
+          <form action={updateMyVoiceCallConsent} className="mt-6 border-t border-slate-800 pt-5">
+            <label className="flex items-start gap-3 text-sm leading-6 text-slate-400">
+              <input type="checkbox" name="voiceCallConsent" defaultChecked={profile?.voice_call_consent ?? false} className="mt-1 accent-amber-500" />
+              <span>{t("voiceCallConsent")}</span>
+            </label>
+            <Button type="submit" variant="outline" className="mt-3">{t("save")}</Button>
           </form>
         </CardContent>
       </Card>

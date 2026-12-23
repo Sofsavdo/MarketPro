@@ -40,6 +40,9 @@ create table if not exists public.profiles (
   -- and refund policy" checkbox (see components/auth/auth-form.tsx) — proof
   -- of consent to the terms, not just a UI gate that a request could skip.
   terms_accepted_at timestamptz,
+  voice_call_consent boolean not null default false,
+  voice_call_consent_at timestamptz,
+  voice_call_opted_out_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -52,6 +55,9 @@ create table if not exists public.profiles (
 -- for the same field, is what actually applies to a table that already
 -- exists — re-editing a `create table if not exists` block never does.
 alter table public.profiles add column if not exists terms_accepted_at timestamptz;
+alter table public.profiles add column if not exists voice_call_consent boolean not null default false;
+alter table public.profiles add column if not exists voice_call_consent_at timestamptz;
+alter table public.profiles add column if not exists voice_call_opted_out_at timestamptz;
 
 -- RLS's `for update using (auth.uid() = id)` only restricts *which rows* the
 -- authenticated role can touch, not *which columns* — without this, any
@@ -68,14 +74,17 @@ grant update (full_name, phone, address, avatar_url) on public.profiles to authe
 create or replace function public.handle_new_user()
 returns trigger as $$
 begin
-  insert into public.profiles (id, full_name, phone, address, referral_code, terms_accepted_at)
+  insert into public.profiles (id, full_name, phone, address, referral_code, terms_accepted_at, voice_call_consent, voice_call_consent_at)
   values (
     new.id,
     new.raw_user_meta_data ->> 'full_name',
     new.phone,
     new.raw_user_meta_data ->> 'address',
     substr(replace(gen_random_uuid()::text, '-', ''), 1, 8),
-    (new.raw_user_meta_data ->> 'terms_accepted_at')::timestamptz
+    (new.raw_user_meta_data ->> 'terms_accepted_at')::timestamptz,
+    coalesce((new.raw_user_meta_data ->> 'voice_call_consent')::boolean, false),
+    case when coalesce((new.raw_user_meta_data ->> 'voice_call_consent')::boolean, false)
+      then now() else null end
   );
   return new;
 end;

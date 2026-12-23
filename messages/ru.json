@@ -163,7 +163,8 @@
     "termsAgreeTerms": "публичной офертой",
     "termsAgreeAnd": "и",
     "termsAgreeRefund": "политикой возврата",
-    "termsAgreeSuffix": ""
+    "termsAgreeSuffix": "",
+    "voiceCallConsent": "Согласен получать звонки от Izdosh Academy о курсах. Согласие можно отозвать в любое время."
   },
   "course": {
     "curriculum": "Учебная программа",

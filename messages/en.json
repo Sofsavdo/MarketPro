@@ -163,7 +163,8 @@
     "termsAgreeTerms": "Public Offer",
     "termsAgreeAnd": "and",
     "termsAgreeRefund": "Refund Policy",
-    "termsAgreeSuffix": ""
+    "termsAgreeSuffix": "",
+    "voiceCallConsent": "I agree to receive calls from Izdosh Academy about courses. I can withdraw consent at any time."
   },
   "course": {
     "curriculum": "Curriculum",
