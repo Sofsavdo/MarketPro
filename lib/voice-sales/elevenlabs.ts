@@ -86,6 +86,12 @@ export async function getVoiceConversation(conversationId: string) {
   return elevenLabs(`/convai/conversations/${conversationId}`);
 }
 
+export async function createAgentTestSignedUrl() {
+  const response = await elevenLabs(`/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(process.env.ELEVENLABS_AGENT_ID || DEFAULT_VOICE_AGENT_ID)}`);
+  if (typeof response.signed_url !== "string") throw new Error("ElevenLabs signed URL qaytarmadi.");
+  return response.signed_url as string;
+}
+
 export async function createOutboundCampaign(input: {
   name: string;
   phones: Array<{ phone: string; name: string; userId: string }>;

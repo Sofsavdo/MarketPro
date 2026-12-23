@@ -66,3 +66,35 @@ export async function manageVoiceCampaign(formData: FormData) {
   await updateCampaign(id, action);
   revalidatePath("/admin/ai-department/voice-sales");
 }
+
+export type VoiceQaActionState = { error: string | null; success: string | null };
+
+export async function saveVoiceQaFinding(_previous: VoiceQaActionState, formData: FormData): Promise<VoiceQaActionState> {
+  try {
+    await requireAdmin();
+    const language = String(formData.get("language") ?? "uz");
+    const area = String(formData.get("area") ?? "conversation");
+    const note = String(formData.get("note") ?? "").trim().slice(0, 4000);
+    const correction = String(formData.get("correction") ?? "").trim().slice(0, 2000);
+    if (!note) throw new Error("Topilgan holat yoki agent xatosini yozing.");
+    const languageLabel = language === "ru" ? "Ruscha" : language === "mixed" ? "Aralash" : "O‘zbekcha";
+    const areaLabels: Record<string, string> = {
+      understanding: "Tushunish", language: "Til/sheva", response: "Javob sifati",
+      sales: "Sotuv", latency: "Tezlik", tool: "Tool/harakat", other: "Boshqa",
+    };
+    const admin = await createAdminClient();
+    const { error } = await admin.from("ai_tasks").insert({
+      title: `Ovozli agent QA: ${areaLabels[area] || "Suhbat"} — ${languageLabel}`,
+      description: `Sinov qaydi:\n${note}${correction ? `\n\nTaklif etilgan tuzatish:\n${correction}` : ""}`,
+      brand: "izdosh_academy",
+      priority: area === "sales" || area === "understanding" ? "high" : "normal",
+      status: "backlog",
+    });
+    if (error) throw error;
+    revalidatePath("/admin/ai-department/tasks");
+    revalidatePath("/admin/ai-department/voice-sales");
+    return { error: null, success: "Qayd AI Department → Tasklar ro‘yxatiga qo‘shildi." };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "QA qaydini saqlab bo‘lmadi.", success: null };
+  }
+}

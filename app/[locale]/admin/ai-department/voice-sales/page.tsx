@@ -4,6 +4,8 @@ import { requireAdmin } from "@/lib/lms/admin-actions";
 import { getElevenLabsStatus, listCampaignCalls, listCampaigns } from "@/lib/voice-sales/elevenlabs";
 import { manageVoiceCampaign } from "@/lib/voice-sales/actions";
 import { VoiceCampaignForm } from "@/components/admin/voice-campaign-form";
+import { VoiceAgentPlayground } from "@/components/admin/voice-agent-playground";
+import { VoiceQaFeedbackForm } from "@/components/admin/voice-qa-feedback-form";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +64,15 @@ export default async function VoiceSalesPage() {
           <p className="mt-3 text-sm leading-6 text-slate-400">Ro‘yxatdan o‘tishda qo‘ng‘iroq roziligi alohida va ixtiyoriy saqlanadi. Profil sahifasida qaytarish mumkin; kampaniyadan oldin serverda yana tekshiriladi. “Qo‘ng‘iroq qilmang” so‘rovida Campaign Manager stop qoidasi ishlaydi.</p>
           <p className="mt-3 text-sm leading-6 text-amber-200/80">Eski agent audio yozuvini yoqib, saqlash muddatini cheksiz qilib qo‘ygan. Haqiqiy mijoz qo‘ng‘iroqlaridan oldin ElevenLabs’da muddatni belgilang va yozuv haqida mijozga aytishni agent promptiga kiriting. To‘lov havolasi API javobida qaytadi, ammo SMS provider ulangan emas.</p>
           <p className="mt-3 text-sm text-slate-500">Rozilik bergan raqamlar: <strong className="text-white">{count ?? 0}</strong></p>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+        <div className="mb-4"><h3 className="font-semibold text-white">Agentni mijozdek sinab ko‘ring</h3><p className="mt-1 text-sm text-slate-400">Mikrofonda o‘zbekcha, ruscha va aralash gapiring; “aaa”, “haligi” kabi to‘ldiruvchi so‘zlar, narx e’tirozi va qayta so‘rash holatlarini ham tekshiring.</p></div>
+        <VoiceAgentPlayground />
+        <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+          <h4 className="mb-3 text-sm font-semibold text-white">Topilgan xatoni qayd qilish</h4>
+          <VoiceQaFeedbackForm />
         </div>
       </section>
 
