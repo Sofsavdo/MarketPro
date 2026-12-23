@@ -48,7 +48,14 @@ async function elevenLabs(path: string, init?: RequestInit) {
   }
   if (!response.ok) {
     const detail = body?.detail?.message ?? body?.detail ?? body?.message;
-    throw new Error(typeof detail === "string" ? detail : `ElevenLabs HTTP ${response.status}${rawBody.startsWith("<!DOCTYPE") ? " (JSON emas javob qaytdi)" : ""}`);
+    const detailText = typeof detail === "string"
+      ? detail
+      : Array.isArray(detail)
+        ? detail.map((item: any) => `${Array.isArray(item?.loc) ? item.loc.join(".") : "field"}: ${item?.msg ?? JSON.stringify(item)}`).join("; ")
+        : detail && typeof detail === "object"
+          ? JSON.stringify(detail)
+          : typeof body?.message === "string" ? body.message : "";
+    throw new Error(`ElevenLabs ${path} HTTP ${response.status}${detailText ? `: ${detailText}` : rawBody.startsWith("<!DOCTYPE") ? " (JSON emas javob qaytdi)" : ""}`);
   }
   return body;
 }
