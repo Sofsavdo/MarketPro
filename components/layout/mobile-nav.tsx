@@ -13,12 +13,14 @@ export function MobileNav({
   isAdmin,
   labels,
   liveLabel,
+  accessibilityLabels,
 }: {
   navLinks: { href: "/courses" | "/pricing" | "/about"; label: string }[];
   isLoggedIn: boolean;
   isAdmin: boolean;
   labels: { dashboard: string; login: string; register: string; logout: string };
   liveLabel: string;
+  accessibilityLabels: { menu: string; close: string; navigation: string };
 }) {
   const [open, setOpen] = useState(false);
 
@@ -26,17 +28,25 @@ export function MobileNav({
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
     };
   }, [open]);
 
   return (
     <>
       <button
-        aria-label="Menu"
+        aria-label={open ? accessibilityLabels.close : accessibilityLabels.menu}
+        aria-expanded={open}
+        aria-controls="mobile-navigation"
+        aria-haspopup="dialog"
         onClick={() => setOpen((v) => !v)}
-        className="rounded-md p-2 text-slate-300 hover:bg-slate-800"
+        className="rounded-xl border border-white/10 p-2 text-slate-300 transition-colors hover:border-amber-300/30 hover:bg-white/[0.05] hover:text-white"
       >
         {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
       </button>
@@ -48,7 +58,7 @@ export function MobileNav({
         // inside it gets sized relative to the ~64px header box instead of
         // the viewport. Escaping to document.body sidesteps that entirely.
         createPortal(
-          <div className="fixed inset-x-0 top-16 bottom-0 z-40 overflow-y-auto bg-slate-950 px-4 py-8">
+          <div id="mobile-navigation" role="dialog" aria-modal="true" aria-label={accessibilityLabels.navigation} className="fixed inset-x-0 top-[72px] bottom-0 z-40 overflow-y-auto border-t border-white/[0.06] bg-slate-950/98 px-4 py-8 backdrop-blur-xl">
             <nav className="flex flex-col gap-5 text-lg text-slate-200">
               {navLinks.map((link) => (
                 <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>

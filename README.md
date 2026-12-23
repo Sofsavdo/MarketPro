@@ -201,7 +201,11 @@ Endi: (1) RLS `has_quiz_access()` funksiyasi orqali faqat kursga kirish huquqi b
 foydalanuvchiga ochiq, (2) `correct_index` hech qachon brauzerga yuborilmaydi — baholash
 `POST /api/lessons/quiz/submit`da serverda amalga oshadi va natija `user_progress`ga
 yoziladi, `completeLesson` esa mijozdan kelgan bayroqqa emas, shu saqlangan natijaga
-ishonadi.
+ishonadi. `user_progress` jadvaliga brauzerdan to'g'ridan-to'g'ri INSERT/UPDATE qilish
+ham bloklangan: `/api/lessons/complete` serverda kurs huquqi, lesson–course mosligi,
+oldingi dars va quiz natijasini tekshirganidan keyingina progressni service-role bilan
+yozadi. Mavjud Supabase loyihasida bu RLS o'zgarishini qo'llash uchun `supabase/schema.sql`
+ni qayta ishga tushiring.
 
 ## Muddatli to'lov (installment)
 

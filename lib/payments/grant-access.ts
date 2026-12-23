@@ -42,14 +42,34 @@ export async function grantAccessForPayment(paymentId: string) {
 
   if (payment.subscription_plan) {
     const periodDays = payment.subscription_plan === "yearly" ? 365 : 30;
-    const currentPeriodEnd = new Date(Date.now() + periodDays * 24 * 60 * 60 * 1000);
+    const { data: currentSubscription } = await supabase
+      .from("subscriptions")
+      .select("id, current_period_end")
+      .eq("user_id", payment.user_id)
+      .eq("status", "active")
+      .order("current_period_end", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const start = currentSubscription && new Date(currentSubscription.current_period_end).getTime() > Date.now()
+      ? new Date(currentSubscription.current_period_end).getTime()
+      : Date.now();
+    const currentPeriodEnd = new Date(start + periodDays * 24 * 60 * 60 * 1000);
 
-    await supabase.from("subscriptions").insert({
-      user_id: payment.user_id,
-      status: "active",
-      plan: payment.subscription_plan,
-      current_period_end: currentPeriodEnd.toISOString(),
-    });
+    if (currentSubscription) {
+      const { error } = await supabase
+        .from("subscriptions")
+        .update({ plan: payment.subscription_plan, current_period_end: currentPeriodEnd.toISOString() })
+        .eq("id", currentSubscription.id);
+      if (error) throw new Error(`subscription_access_update_failed:${error.message}`);
+    } else {
+      const { error } = await supabase.from("subscriptions").insert({
+        user_id: payment.user_id,
+        status: "active",
+        plan: payment.subscription_plan,
+        current_period_end: currentPeriodEnd.toISOString(),
+      });
+      if (error) throw new Error(`subscription_access_create_failed:${error.message}`);
+    }
     return;
   }
 
@@ -69,7 +89,7 @@ export async function grantAccessForPayment(paymentId: string) {
     const tier =
       existing && TIER_RANK[existing.tier] > TIER_RANK[newTier] ? existing.tier : newTier;
 
-    await supabase.from("enrollments").upsert(
+    const { error } = await supabase.from("enrollments").upsert(
       {
         user_id: payment.user_id,
         course_id: payment.course_id,
@@ -78,6 +98,7 @@ export async function grantAccessForPayment(paymentId: string) {
       },
       { onConflict: "user_id,course_id" },
     );
+    if (error) throw new Error(`course_access_grant_failed:${error.message}`);
 
     const courseId = payment.course_id;
     const referralClickToken = payment.referral_click_token;
@@ -130,18 +151,54 @@ export async function revokeAccessForPayment(paymentId: string) {
   if (!payment) return;
 
   if (payment.course_id) {
-    await supabase
-      .from("enrollments")
-      .delete()
+    const { data: remainingPayments } = await supabase
+      .from("payments")
+      .select("tier")
       .eq("user_id", payment.user_id)
-      .eq("course_id", payment.course_id);
+      .eq("course_id", payment.course_id)
+      .eq("status", "paid");
+    const rank = { start: 0, standard: 1, pro: 2 } as const;
+    const remainingTier = (remainingPayments ?? []).reduce<"start" | "standard" | "pro" | null>(
+      (best, row) => {
+        const candidate = row.tier ?? "start";
+        return !best || rank[candidate] > rank[best] ? candidate : best;
+      },
+      null,
+    );
+    if (remainingTier) {
+      await supabase.from("enrollments").upsert(
+        { user_id: payment.user_id, course_id: payment.course_id, source: "purchase", tier: remainingTier },
+        { onConflict: "user_id,course_id" },
+      );
+    } else {
+      await supabase
+        .from("enrollments")
+        .delete()
+        .eq("user_id", payment.user_id)
+        .eq("course_id", payment.course_id);
+    }
   }
 
   if (payment.subscription_plan) {
-    await supabase
-      .from("subscriptions")
-      .update({ status: "canceled" })
+    const { count } = await supabase
+      .from("payments")
+      .select("id", { count: "exact", head: true })
       .eq("user_id", payment.user_id)
-      .eq("status", "active");
+      .eq("status", "paid")
+      .not("subscription_plan", "is", null);
+    if (!count) {
+      await supabase
+        .from("subscriptions")
+        .update({ status: "canceled" })
+        .eq("user_id", payment.user_id)
+        .eq("status", "active");
+    }
+  }
+
+  if (payment.installment_payment_id) {
+    await supabase
+      .from("installment_payments")
+      .update({ status: "pending", paid_at: null })
+      .eq("id", payment.installment_payment_id);
   }
 }

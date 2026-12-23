@@ -15,6 +15,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const t = useTranslations("auth");
   const router = useRouter();
   const searchParams = useSearchParams();
+  const requestedNext = searchParams.get("next");
+  const nextPath = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : null;
   const supabase = createClient();
 
   const [phone, setPhone] = useState("");
@@ -47,7 +49,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         fetch("/api/auth/record-signup-ip", { method: "POST" }).catch(() => {});
         const ref = searchParams.get("ref");
         if (ref) await redeemReferral(ref);
-        router.push("/dashboard");
+        router.push(nextPath ?? "/dashboard");
         router.refresh();
       }
     } else {
@@ -67,7 +69,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           .select("role")
           .eq("id", signInData.user.id)
           .maybeSingle();
-        router.push(profile?.role === "admin" ? "/admin" : "/dashboard");
+        router.push(profile?.role === "admin" ? "/admin" : nextPath ?? "/dashboard");
         router.refresh();
       }
     }

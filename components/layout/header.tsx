@@ -17,7 +17,7 @@ export async function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
+    <header className="site-header sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2 text-xl font-bold text-white">
           <span className="text-amber-500">{t("brand.name")}</span>
@@ -70,6 +70,11 @@ export async function Header() {
             isLoggedIn={!!user}
             isAdmin={profile?.role === "admin"}
             liveLabel={t("nav.live")}
+            accessibilityLabels={{
+              menu: t("nav.openMenu"),
+              close: t("nav.closeMenu"),
+              navigation: t("nav.navigation"),
+            }}
             labels={{
               dashboard: t("nav.dashboard"),
               login: t("nav.login"),

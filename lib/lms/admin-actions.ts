@@ -73,13 +73,48 @@ export async function requireAdmin(): Promise<{ userId: string }> {
   return { userId: user.id };
 }
 
-export async function toggleCoursePublished(courseId: string, isPublished: boolean) {
+export async function toggleCoursePublished(
+  courseId: string,
+  isPublished: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireAdmin();
   const admin = await createAdminClient();
-  await admin.from("courses").update({ is_published: isPublished }).eq("id", courseId);
+
+  if (isPublished) {
+    const { data: course, error: courseError } = await admin
+      .from("courses")
+      .select("title_uz, title_ru, title_en, price_start, price_standard, price_pro")
+      .eq("id", courseId)
+      .maybeSingle();
+    if (courseError || !course) return { ok: false, error: "Kurs ma’lumotlarini yuklab bo‘lmadi. Qayta urinib ko‘ring." };
+
+    const { count: moduleCount, error: moduleError } = await admin
+      .from("modules")
+      .select("id", { count: "exact", head: true })
+      .eq("course_id", courseId);
+    const { count: lessonCount, error: lessonError } = await admin
+      .from("lessons")
+      .select("id", { count: "exact", head: true })
+      .eq("course_id", courseId);
+
+    if (moduleError || lessonError) return { ok: false, error: "O‘quv dasturini tekshirib bo‘lmadi. Qayta urinib ko‘ring." };
+    if (!course.title_uz?.trim() || !course.title_ru?.trim() || !course.title_en?.trim()) {
+      return { ok: false, error: "Chop etishdan oldin kurs nomini o‘zbek, rus va ingliz tillarida to‘ldiring." };
+    }
+    if (!moduleCount || !lessonCount) {
+      return { ok: false, error: "Chop etish uchun kamida bitta modul va bitta dars qo‘shing." };
+    }
+    if ([course.price_start, course.price_standard, course.price_pro].some((price) => price <= 0)) {
+      return { ok: false, error: "Uchala tarif narxini ham noldan katta qilib belgilang." };
+    }
+  }
+
+  const { error } = await admin.from("courses").update({ is_published: isPublished }).eq("id", courseId);
+  if (error) return { ok: false, error: "Kurs holatini saqlab bo‘lmadi. Qayta urinib ko‘ring." };
   revalidatePath("/admin");
   revalidatePath("/[locale]", "page");
   revalidatePath("/[locale]/courses", "page");
+  return { ok: true };
 }
 
 export async function updateCourse(courseId: string, formData: FormData) {
@@ -488,7 +523,15 @@ export async function refundPayment(paymentId: string) {
   const { data: payment } = await admin.from("payments").select("*").eq("id", paymentId).single();
   if (!payment || payment.status !== "paid") return;
 
-  await admin.from("payments").update({ status: "refunded" }).eq("id", paymentId);
+  const { data: refundedPayment, error } = await admin
+    .from("payments")
+    .update({ status: "refunded" })
+    .eq("id", paymentId)
+    .eq("status", "paid")
+    .select("id")
+    .maybeSingle();
+  if (error) throw new Error("payment_refund_status_update_failed");
+  if (!refundedPayment) return;
   await revokeAccessForPayment(paymentId);
 
   revalidatePath("/admin/payments");

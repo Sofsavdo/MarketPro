@@ -5,7 +5,7 @@ export async function Footer() {
   const t = await getTranslations();
 
   return (
-    <footer className="mt-auto border-t border-slate-800/80 bg-slate-950">
+    <footer className="site-footer mt-auto border-t border-slate-800/80 bg-slate-950">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 sm:flex-row">
         <p>
           © {new Date().getFullYear()} {t("brand.fullName")} — {t("footer.company")}.{" "}

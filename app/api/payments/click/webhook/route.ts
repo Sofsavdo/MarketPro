@@ -41,6 +41,15 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  if (body.action !== "0" && body.action !== "1") {
+    return NextResponse.json({
+      click_trans_id: body.click_trans_id,
+      merchant_trans_id: body.merchant_trans_id,
+      error: ClickError.ACTION_NOT_FOUND,
+      error_note: "Unknown action",
+    });
+  }
+
   const isPrepare = body.action === "0";
 
   if (isPrepare) {
@@ -53,6 +62,31 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  if (body.merchant_prepare_id !== payment.id) {
+    return NextResponse.json({
+      click_trans_id: body.click_trans_id,
+      merchant_trans_id: body.merchant_trans_id,
+      error: ClickError.TRANSACTION_NOT_FOUND,
+      error_note: "Prepared transaction not found",
+    });
+  }
+
+  const clickError = Number(body.error);
+  if (!Number.isFinite(clickError) || clickError !== ClickError.SUCCESS) {
+    await admin
+      .from("payments")
+      .update({ status: "failed", provider_transaction_id: body.click_trans_id })
+      .eq("id", payment.id)
+      .eq("status", "pending");
+    return NextResponse.json({
+      click_trans_id: body.click_trans_id,
+      merchant_trans_id: body.merchant_trans_id,
+      merchant_confirm_id: payment.id,
+      error: ClickError.TRANSACTION_CANCELLED,
+      error_note: body.error_note || "Click transaction failed",
+    });
+  }
+
   if (payment.status === "paid") {
     return NextResponse.json({
       click_trans_id: body.click_trans_id,
@@ -62,12 +96,38 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  await admin
+  const { data: transitionedPayment, error: updateError } = await admin
     .from("payments")
     .update({ status: "paid", provider_transaction_id: body.click_trans_id })
-    .eq("id", payment.id);
+    .eq("id", payment.id)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
 
-  await grantAccessForPayment(payment.id);
+  if (updateError) {
+    return NextResponse.json(
+      { error: ClickError.FAILED_TO_UPDATE, error_note: "Payment update failed" },
+      { status: 500 },
+    );
+  }
+  if (!transitionedPayment) {
+    return NextResponse.json({
+      click_trans_id: body.click_trans_id,
+      merchant_trans_id: body.merchant_trans_id,
+      error: ClickError.ALREADY_PAID,
+      error_note: "Already paid or no longer pending",
+    });
+  }
+
+  try {
+    await grantAccessForPayment(payment.id);
+  } catch (error) {
+    console.error(`Click payment access grant failed for ${payment.id}:`, error);
+    return NextResponse.json(
+      { error: ClickError.FAILED_TO_UPDATE, error_note: "Access grant failed" },
+      { status: 500 },
+    );
+  }
 
   return NextResponse.json({
     click_trans_id: body.click_trans_id,

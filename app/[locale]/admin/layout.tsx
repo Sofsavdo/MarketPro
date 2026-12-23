@@ -10,26 +10,45 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (profile?.role !== "admin") redirect("/dashboard");
 
   return (
-    <div className="min-h-screen bg-slate-950">
-      <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
-        <div className="mx-auto max-w-6xl px-4 py-3">
-          <div className="flex items-center justify-between gap-4">
-            <Link href="/admin" className="flex items-center gap-2 text-sm font-semibold text-white">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500 text-xs font-bold text-slate-950">
-                I
-              </span>
-              Admin
-            </Link>
-            <Link href="/dashboard" className="text-sm text-slate-500 hover:text-white">
-              ← Saytga qaytish
-            </Link>
-          </div>
-          <div className="mt-3">
-            <AdminNav />
-          </div>
+    <div className="admin-app min-h-screen bg-slate-950">
+      <header className="admin-topbar sticky top-0 z-30 border-b border-white/[0.07] bg-slate-950/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <Link href="/admin" className="flex min-w-0 items-center gap-3 text-sm font-semibold text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-sm font-black text-slate-950 shadow-lg shadow-amber-950/20">I</span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">Izdosh Academy</span>
+              <span className="mt-0.5 block text-[10px] font-medium tracking-[0.15em] text-slate-500 uppercase">Boshqaruv paneli</span>
+            </span>
+          </Link>
+          <Link href="/dashboard" className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-amber-400/40 hover:bg-white/[0.04] hover:text-white sm:px-4 sm:text-sm">
+            <span className="hidden sm:inline">O‘quvchi kabineti</span>
+            <span className="sm:hidden">Kabinet</span>
+            <span aria-hidden="true">↗</span>
+          </Link>
         </div>
       </header>
-      <div className="mx-auto max-w-6xl px-4 py-8">{children}</div>
+      <div className="admin-frame mx-auto grid max-w-[1500px] gap-5 px-4 py-5 sm:px-6 sm:py-7 xl:grid-cols-[224px_minmax(0,1fr)] xl:gap-8">
+        <aside className="admin-sidebar hidden xl:block">
+          <div className="sticky top-[92px] rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3">
+            <div className="mb-5 px-3 pt-2">
+              <p className="text-xs font-semibold text-white">Ish maydoni</p>
+              <p className="mt-1 text-[11px] leading-5 text-slate-500">Platforma va jamoa boshqaruvi</p>
+            </div>
+            <AdminNav />
+            <div className="mt-6 rounded-xl border border-emerald-400/10 bg-emerald-400/[0.05] px-3 py-3">
+              <span className="inline-flex items-center gap-2 text-[11px] font-medium text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
+                Platforma faol
+              </span>
+              <p className="mt-1.5 text-[10px] leading-4 text-slate-500">O‘zgarishlar saqlanganda darhol saytda ko‘rinadi.</p>
+            </div>
+          </div>
+        </aside>
+        <div className="min-w-0">
+          <div className="admin-mobile-navigation mb-5 xl:hidden"><AdminNav /></div>
+          <main className="admin-content min-w-0">{children}</main>
+        </div>
+      </div>
     </div>
   );
 }

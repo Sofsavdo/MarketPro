@@ -18,7 +18,10 @@
     "register": "Ro'yxatdan o'tish",
     "dashboard": "Kabinetim",
     "logout": "Chiqish",
-    "live": "Jonli darslar"
+    "live": "Jonli darslar",
+    "openMenu": "Menyuni ochish",
+    "closeMenu": "Menyuni yopish",
+    "navigation": "Sayt navigatsiyasi"
   },
   "home": {
     "hero": {
@@ -127,7 +130,7 @@
     "guaranteeNoteCaveat": "Boshqa holatlarda kurslar, muddatli to'lovda esa hech qanday holatda qaytarilmaydi.",
     "guaranteeNoteLink": "Batafsil",
     "compareSubscriptionTitle": "Obuna — sinab ko'rish uchun",
-    "compareSubscriptionDesc": "Barcha kurslarning video darslariga bir vaqtning o'zida kirish, oylik to'lov, istalgan payt bekor qilinadi. Live darslar kirmaydi.",
+    "compareSubscriptionDesc": "Barcha kurslarning video darslariga 1 oy kirish. Muddat tugagach, davom ettirish uchun o'zingiz qayta to'laysiz. Live darslar kirmaydi.",
     "compareCourseTitle": "Alohida kurs — jiddiy o'rganish uchun",
     "compareCourseDesc": "Bitta yo'nalishga umrbod ega bo'lasiz, bir marta to'laysiz. Standart/Pro tarifda live darslar va mentor bilan aloqa ham bor.",
     "tiersDesc": "Har bir yo'nalishda 3 ta tarif — narxi va imkoniyati farq qiladi. Bir marta to'lang, tanlagan tarifingiz umrbod sizniki bo'lib qoladi.",
@@ -212,6 +215,7 @@
     "requestInstallment": "Muddatli to'lovga yozilish",
     "installmentLeadSubmitted": "So'rovingiz qabul qilindi! Operatorimiz tez orada siz bilan bog'lanadi.",
     "afterPaymentNote": "To'lov tasdiqlangach, kursga darhol kirasiz.",
+    "paymentMethod": "To'lov usulini tanlang",
     "paymentError": "To'lovni boshlab bo'lmadi. Birozdan so'ng qayta urinib ko'ring yoki operator bilan bog'laning.",
     "guestNamePlaceholder": "Ismingiz",
     "tierStart": "Start",

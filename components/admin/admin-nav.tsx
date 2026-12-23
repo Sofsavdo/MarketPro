@@ -70,51 +70,53 @@ export function AdminNav() {
   const activeItem = FLAT_ITEMS.find((item) => isActive(pathname, item.href));
 
   return (
-    <nav>
-      {/* Mobile: a single dropdown instead of a multi-row list that would
-          eat most of the viewport while the header stays pinned (sticky). */}
-      <select
-        value={activeItem?.href ?? ""}
-        onChange={(e) => router.push(e.target.value as never)}
-        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white sm:hidden"
-      >
-        {NAV_GROUPS.map((group) => (
-          <optgroup key={group.label} label={group.label}>
-            {group.items.map((item) => (
-              <option key={item.href} value={item.href}>
-                {item.label}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
+    <nav aria-label="Admin bo‘limlari" className="admin-navigation">
+      <div className="admin-navigation-mobile">
+        <label className="sr-only" htmlFor="admin-section">Admin bo‘limiga o‘tish</label>
+        <select
+          id="admin-section"
+          value={activeItem?.href ?? ""}
+          onChange={(e) => router.push(e.target.value as never)}
+          className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white"
+        >
+          {NAV_GROUPS.map((group) => (
+            <optgroup key={group.label} label={group.label}>
+              {group.items.map((item) => (
+                <option key={item.href} value={item.href}>{item.label}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
 
-      {/* Desktop/tablet: full grouped nav, wraps to extra rows if needed —
-          fine there since the header isn't fighting for a small viewport. */}
-      <div className="hidden flex-wrap items-center gap-x-5 gap-y-2 sm:flex">
+      <div className="admin-navigation-desktop space-y-6">
         {NAV_GROUPS.map((group) => (
-          <div key={group.label} className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[10px] font-medium tracking-wide text-slate-600 uppercase">
+          <div key={group.label}>
+            <p className="px-3 text-[10px] font-semibold tracking-[0.18em] text-slate-500 uppercase">
               {group.label}
-            </span>
-            {group.items.map((item) => {
-              const active = isActive(pathname, item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors",
-                    active
-                      ? "bg-amber-500/15 text-amber-400"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-white",
-                  )}
-                >
-                  <item.icon className="h-3.5 w-3.5" />
-                  {item.label}
-                </Link>
-              );
-            })}
+            </p>
+            <div className="mt-2 space-y-1">
+              {group.items.map((item) => {
+                const active = isActive(pathname, item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
+                      active
+                        ? "bg-amber-400 text-slate-950 shadow-lg shadow-amber-950/20"
+                        : "text-slate-400 hover:bg-white/[0.06] hover:text-white",
+                    )}
+                  >
+                    <item.icon className={cn("h-4 w-4 shrink-0", active ? "text-slate-950" : "text-slate-500 group-hover:text-amber-300")} />
+                    <span className="min-w-0 flex-1">{item.label}</span>
+                    {active && <span className="h-1.5 w-1.5 rounded-full bg-slate-950" />}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         ))}
       </div>

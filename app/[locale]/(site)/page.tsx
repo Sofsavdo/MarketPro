@@ -19,6 +19,7 @@ import { formatSom } from "@/lib/utils";
 import { computeMonthlyInstallment } from "@/lib/pricing";
 import type { Locale } from "@/i18n/routing";
 import { CourseCarousel } from "@/components/home/course-carousel";
+import { HeroShowcase } from "@/components/home/hero-showcase";
 import {
   getLandingBlocks,
   localizedBlockContent,
@@ -105,73 +106,67 @@ export default async function HomePage() {
                 "radial-gradient(560px circle at 12% -10%, rgba(201,162,39,0.22), transparent 60%), radial-gradient(480px circle at 92% 10%, rgba(16,185,129,0.12), transparent 60%)",
             }}
           />
-          <div className="relative mx-auto max-w-6xl px-4 py-16 text-center sm:py-32">
-            <span className="animate-fade-up inline-flex items-center gap-2 rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-slate-950">
-              {hero.eyebrow}
-            </span>
-            <h1
-              className="animate-fade-up text-balance mt-6 text-4xl font-bold tracking-tight text-slate-950 sm:text-6xl"
-              style={{ animationDelay: "60ms" }}
-            >
-              {hero.title}
-            </h1>
-            <p
-              className="animate-fade-up mx-auto mt-6 max-w-2xl text-balance text-lg text-slate-600"
-              style={{ animationDelay: "120ms" }}
-            >
-              {hero.subtitle}
-            </p>
-            <div
-              className="animate-fade-up mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
-              style={{ animationDelay: "180ms" }}
-            >
-              <Button asChild size="lg">
-                <Link href="/courses">
-                  {hero.ctaPrimary} <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                className="border border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
-              >
-                <Link href="/pricing">{hero.ctaSecondary}</Link>
-              </Button>
-              {cheapestMonthly !== null && (
-                <span className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-100 py-2 pl-2 pr-4 text-sm font-semibold text-amber-800">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-xs text-slate-950">
-                    S
-                  </span>
-                  {t("home.hero.priceBadge", { amount: formatSom(cheapestMonthly, locale) })}
+          <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-12 sm:pb-16 sm:pt-20 lg:pb-20 lg:pt-24">
+            <div className="grid items-center gap-12 lg:grid-cols-[0.93fr_1.07fr] lg:gap-12">
+              <div className="animate-fade-up relative z-10 text-center lg:text-left">
+                <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-amber-300 bg-white/70 px-3.5 py-2 text-[11px] font-semibold tracking-wide text-amber-900 shadow-sm shadow-amber-900/5 sm:text-xs">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                  {hero.eyebrow}
                 </span>
-              )}
+                <h1
+                  className="mt-6 text-balance text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-slate-950 sm:text-5xl lg:text-[3.5rem] xl:text-6xl"
+                  style={{ animationDelay: "60ms" }}
+                >
+                  {hero.title}
+                </h1>
+                <p className="mx-auto mt-5 max-w-xl text-balance text-base leading-7 text-slate-600 sm:text-lg lg:mx-0">
+                  {hero.subtitle}
+                </p>
+                <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start">
+                  <Button asChild size="lg" className="h-12 justify-center gap-2 rounded-xl px-6 shadow-lg shadow-amber-900/10">
+                    <Link href="/courses">{hero.ctaPrimary}<ArrowRight className="h-4 w-4" /></Link>
+                  </Button>
+                  <Button asChild size="lg" variant="outline" className="h-12 justify-center rounded-xl border-amber-300 bg-white/80 px-6 text-slate-800 hover:bg-white">
+                    <Link href="/pricing">{hero.ctaSecondary}</Link>
+                  </Button>
+                </div>
+                {cheapestMonthly !== null && (
+                  <p className="mt-4 text-xs font-medium text-slate-500">
+                    {t("home.hero.priceBadge", { amount: formatSom(cheapestMonthly, locale) })}
+                  </p>
+                )}
+              </div>
+
+              <div className="animate-fade-up min-w-0" style={{ animationDelay: "120ms" }}>
+                <HeroShowcase
+                  courseTitle={courses[0] ? localizedField(courses[0], "title", locale) : hero.title}
+                  courseDescription={courses[0] ? localizedField(courses[0], "description", locale) : hero.subtitle}
+                  imageUrl={hero.imageUrl || courses[0]?.cover_url}
+                  labels={{
+                    online: t("brand.name"),
+                    course: t("home.coursesSection.title"),
+                    progress: t("course.curriculum"),
+                    video: t("pricing.featVideo"),
+                    practice: t("home.features.f1Title"),
+                    tagline: t("brand.tagline"),
+                    learning: t("home.features.f2Title"),
+                    nextStep: t("course.continueLesson"),
+                  }}
+                />
+              </div>
             </div>
 
-            {hero.imageUrl && (
-              <div
-                className="animate-fade-up relative mx-auto mt-12 aspect-[16/9] w-full max-w-3xl overflow-hidden rounded-2xl border border-amber-200 shadow-xl shadow-amber-900/10 sm:mt-16"
-                style={{ animationDelay: "210ms" }}
-              >
-                <Image src={hero.imageUrl} alt="" fill sizes="(min-width: 768px) 768px, 100vw" className="object-cover" />
-              </div>
-            )}
-
-            <div
-              className="animate-fade-up mx-auto mt-12 grid max-w-3xl grid-cols-3 gap-2 border-t border-amber-200 pt-8 sm:mt-16 sm:gap-6 sm:pt-10"
-              style={{ animationDelay: "240ms" }}
-            >
+            <div className="mt-14 grid grid-cols-3 gap-2 rounded-2xl border border-amber-200/80 bg-white/75 p-3 shadow-sm shadow-amber-900/[0.03] backdrop-blur sm:mt-16 sm:gap-5 sm:p-5 lg:mt-20">
               {(
                 [
                   [hero.stat1Value, hero.stat1Label],
                   [hero.stat2Value, hero.stat2Label],
                   [hero.stat3Value, hero.stat3Label],
                 ] as const
-              ).map(([value, label]) => (
-                <div key={label}>
-                  <p className="text-lg leading-tight font-bold text-balance text-amber-700 sm:text-3xl">
-                    {value}
-                  </p>
-                  <p className="mt-1 text-[11px] text-balance text-slate-500 sm:text-sm">{label}</p>
+              ).map(([value, label], index) => (
+                <div key={label} className={`min-w-0 px-1 text-center sm:px-3 ${index > 0 ? "border-l border-amber-200" : ""}`}>
+                  <p className="text-lg leading-tight font-bold text-balance text-amber-800 sm:text-2xl">{value}</p>
+                  <p className="mx-auto mt-1 max-w-[15rem] text-[10px] leading-tight text-balance text-slate-500 sm:text-xs">{label}</p>
                 </div>
               ))}
             </div>

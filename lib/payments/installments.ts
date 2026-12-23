@@ -83,8 +83,9 @@ export async function createInstallmentPlan(params: {
  * admin-actions.ts). */
 export async function markInstallmentPaid(installmentPaymentId: string) {
   const admin = await createAdminClient();
-  await admin
+  const { error } = await admin
     .from("installment_payments")
     .update({ status: "paid", paid_at: new Date().toISOString() })
     .eq("id", installmentPaymentId);
+  if (error) throw new Error(`installment_payment_update_failed:${error.message}`);
 }

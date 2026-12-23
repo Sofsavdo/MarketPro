@@ -10,16 +10,19 @@ import { submitInstallmentLead } from "@/lib/lms/installment-lead-actions";
 import { validatePromoCode } from "@/lib/lms/promo-actions";
 import type { Locale } from "@/i18n/routing";
 import { CheckCircle2, XCircle } from "lucide-react";
+import { PaymentProviderPicker, type PaymentProvider } from "@/components/course/payment-provider-picker";
 
 type Tier = "start" | "standard" | "pro";
 
 export function PurchaseButtons({
   courseId,
+  returnTo,
   prices,
   locale,
   isLoggedIn,
 }: {
   courseId: string;
+  returnTo: string;
   prices: { start: number; standard: number; pro: number };
   locale: Locale;
   isLoggedIn: boolean;
@@ -30,6 +33,7 @@ export function PurchaseButtons({
   const [tier, setTier] = useState<Tier>("standard");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [provider, setProvider] = useState<PaymentProvider>("click");
   const [promoCode, setPromoCode] = useState("");
   const [promoChecking, setPromoChecking] = useState(false);
   const [promoResult, setPromoResult] = useState<{
@@ -88,14 +92,14 @@ export function PurchaseButtons({
 
   async function pay() {
     if (!isLoggedIn) {
-      router.push("/login");
+      router.push(`/login?next=${encodeURIComponent(returnTo)}`);
       return;
     }
     if (!termsAccepted) return;
     setLoading(true);
     setPayError(null);
     try {
-      const res = await fetch("/api/payments/click", {
+      const res = await fetch(`/api/payments/${provider}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -180,8 +184,10 @@ export function PurchaseButtons({
       </div>
 
       <div>
+        <label className="sr-only" htmlFor="course-promo-code">{t("promoCodePlaceholder")}</label>
         <div className="flex gap-2">
           <input
+            id="course-promo-code"
             type="text"
             value={promoCode}
             onChange={(e) => {
@@ -233,15 +239,13 @@ export function PurchaseButtons({
       </label>
 
       <div className="flex flex-col gap-2">
+        <PaymentProviderPicker value={provider} onChange={setProvider} label={t("paymentMethod")} />
         <Button
-          className="w-full justify-center gap-2"
+          className="h-12 w-full justify-center rounded-xl gap-2"
           disabled={loading || !termsAccepted}
           onClick={pay}
         >
           {loading ? "..." : t("buyNow")}
-          <span className="rounded bg-[#0a5ca8] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-white">
-            CLICK
-          </span>
         </Button>
         {payError && <p className="text-center text-sm text-red-400">{payError}</p>}
         <p className="text-center text-xs text-slate-500">{t("afterPaymentNote")}</p>
@@ -260,6 +264,7 @@ export function PurchaseButtons({
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 <input
                   type="text"
+                  aria-label={t("guestNamePlaceholder")}
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
                   placeholder={t("guestNamePlaceholder")}
@@ -267,6 +272,7 @@ export function PurchaseButtons({
                 />
                 <input
                   type="tel"
+                  aria-label={tAuth("phone")}
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
                   placeholder="+998 90 123 45 67"

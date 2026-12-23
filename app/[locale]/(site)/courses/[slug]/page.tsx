@@ -283,6 +283,7 @@ export default async function CourseDetailPage({
                 <div className="mt-2">
                   <PurchaseButtons
                     courseId={course.id}
+                    returnTo={`/courses/${course.slug}`}
                     prices={{
                       start: course.price_start,
                       standard: course.price_standard,

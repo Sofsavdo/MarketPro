@@ -18,7 +18,10 @@
     "register": "Sign up",
     "dashboard": "Dashboard",
     "logout": "Log out",
-    "live": "Live classes"
+    "live": "Live classes",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "navigation": "Site navigation"
   },
   "home": {
     "hero": {
@@ -127,7 +130,7 @@
     "guaranteeNoteCaveat": "Otherwise courses are non-refundable, and installment purchases are never refundable, under any circumstance.",
     "guaranteeNoteLink": "Details",
     "compareSubscriptionTitle": "Subscription — to try it out",
-    "compareSubscriptionDesc": "Access to every course's video lessons at once, billed monthly, cancel anytime. Live sessions aren't included.",
+    "compareSubscriptionDesc": "One month of access to every course's video lessons. Renew manually when the period ends. Live sessions aren't included.",
     "compareCourseTitle": "A single course — for serious study",
     "compareCourseDesc": "Lifetime access to one track, paid once. Standard/Pro tiers also include live sessions and mentor contact.",
     "tiersDesc": "3 tariffs per track — different price, different features. Pay once, your chosen tariff is yours for life.",
@@ -212,6 +215,7 @@
     "requestInstallment": "Request installment plan",
     "installmentLeadSubmitted": "Request received! Our operator will contact you shortly.",
     "afterPaymentNote": "You'll get access to the course right after payment is confirmed.",
+    "paymentMethod": "Choose a payment method",
     "paymentError": "Couldn't start the payment. Please try again in a moment, or contact our operator.",
     "guestNamePlaceholder": "Your name",
     "tierStart": "Start",

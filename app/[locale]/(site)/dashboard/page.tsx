@@ -36,6 +36,8 @@ export default async function DashboardPage() {
     .eq("user_id", user.id)
     .eq("status", "active")
     .gt("current_period_end", new Date().toISOString())
+    .order("current_period_end", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   const { data: enrollments } = await supabase
@@ -139,18 +141,19 @@ export default async function DashboardPage() {
     : 0;
 
   return (
-    <div className="bg-amber-50 text-slate-950">
-    <div className="mx-auto max-w-5xl px-4 py-16">
+    <div className="student-dashboard bg-amber-50 text-slate-950">
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
       {daysUntilExpiry !== null && daysUntilExpiry <= 3 && (
         <ExpiryPopup daysLeft={daysUntilExpiry} />
       )}
 
-      <div className="animate-fade-up flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="student-welcome animate-fade-up flex flex-col justify-between gap-5 rounded-3xl border border-slate-800/80 p-5 shadow-xl shadow-slate-950/10 sm:flex-row sm:items-center sm:p-7 lg:p-8">
         <div>
-          <h1 className="text-3xl font-bold text-slate-950">
+          <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] text-amber-300 uppercase">Izdosh Academy · {t("nav.dashboard")}</p>
+          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
             {profile?.full_name ? `${t("dashboard.title")}, ${profile.full_name.split(" ")[0]}` : t("dashboard.title")}
           </h1>
-          <p className="mt-1 text-slate-600">{t("dashboard.subtitle")}</p>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">{t("dashboard.subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!!profile?.current_streak && (

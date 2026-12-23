@@ -19,7 +19,7 @@ export default async function AdminAnalyticsPage() {
 
   const [
     { count: totalStudents },
-    { count: activeSubscribers },
+    { data: activeSubscriptionRows },
     { data: enrollmentUsers },
     { data: paidPayments },
     { data: monthPayments },
@@ -40,7 +40,7 @@ export default async function AdminAnalyticsPage() {
     admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student"),
     admin
       .from("subscriptions")
-      .select("id", { count: "exact", head: true })
+      .select("user_id")
       .eq("status", "active")
       .gt("current_period_end", nowIso),
     admin.from("enrollments").select("user_id"),
@@ -66,6 +66,7 @@ export default async function AdminAnalyticsPage() {
   ]);
 
   const uniqueBuyers = new Set((enrollmentUsers ?? []).map((e) => e.user_id)).size;
+  const activeSubscribers = new Set((activeSubscriptionRows ?? []).map((s) => s.user_id)).size;
   const totalRevenue = (paidPayments ?? []).reduce((sum, p) => sum + p.amount, 0);
   const monthRevenue = (monthPayments ?? []).reduce((sum, p) => sum + p.amount, 0);
   const totalLeads = (newLeads ?? 0) + (vipOfferedLeads ?? 0) + (downsellSubscribed ?? 0);

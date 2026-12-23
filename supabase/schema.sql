@@ -605,12 +605,13 @@ create policy "Users see their own subscriptions" on public.subscriptions
 drop policy if exists "Users see their own progress" on public.user_progress;
 create policy "Users see their own progress" on public.user_progress
   for select using (auth.uid() = user_id);
+-- Progress is a completion credential, not user-editable profile data.
+-- Direct PostgREST writes let a student mark every lesson and quiz complete
+-- without watching the course; only authenticated server actions using the
+-- service-role client may write progress after checking access and quiz state.
 drop policy if exists "Users can upsert their own progress" on public.user_progress;
-create policy "Users can upsert their own progress" on public.user_progress
-  for insert with check (auth.uid() = user_id);
 drop policy if exists "Users can update their own progress" on public.user_progress;
-create policy "Users can update their own progress" on public.user_progress
-  for update using (auth.uid() = user_id);
+revoke insert, update on public.user_progress from authenticated;
 drop policy if exists "Users see their own payments" on public.payments;
 create policy "Users see their own payments" on public.payments
   for select using (auth.uid() = user_id);

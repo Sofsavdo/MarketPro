@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { createAdminClient } from "@/lib/supabase/server";
 import { localizedField } from "@/lib/courses";
 import type { Locale } from "@/i18n/routing";
+import { getLessonAccess } from "@/lib/lms/access";
 
 /**
  * Issues (or returns the existing) certificate row once every lesson in the
@@ -9,6 +10,9 @@ import type { Locale } from "@/i18n/routing";
  * the client. Returns null if the course isn't actually finished yet.
  */
 export async function getOrIssueCertificate(userId: string, courseId: string) {
+  const access = await getLessonAccess(userId, courseId);
+  if (!access.hasCourseAccess) return null;
+
   const admin = await createAdminClient();
 
   const { data: existing } = await admin

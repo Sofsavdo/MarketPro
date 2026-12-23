@@ -23,7 +23,10 @@ export async function POST(request: NextRequest) {
     return rpcError(0, -32504, "Insufficient privilege to perform this method");
   }
 
-  const rpc = (await request.json()) as PaymeRpcRequest;
+  const rpc = (await request.json().catch(() => null)) as PaymeRpcRequest | null;
+  if (!rpc || typeof rpc.method !== "string" || !rpc.params || typeof rpc.params !== "object") {
+    return rpcError(rpc?.id ?? 0, -32600, "Invalid request");
+  }
   const admin = await createAdminClient();
   const account = rpc.params.account as { order_id?: string } | undefined;
   const paymentId = account?.order_id;
@@ -35,6 +38,13 @@ export async function POST(request: NextRequest) {
         : { data: null };
 
       if (!payment) return rpcError(rpc.id, PaymeError.ORDER_NOT_FOUND, "Order not found");
+      if (payment.provider !== "payme" || payment.status !== "pending") {
+        return rpcError(
+          rpc.id,
+          payment.status === "paid" ? PaymeError.ALREADY_PAID : PaymeError.UNABLE_TO_PERFORM,
+          "Order is not available for payment",
+        );
+      }
       if (payment.amount * 100 !== rpc.params.amount) {
         return rpcError(rpc.id, PaymeError.INVALID_AMOUNT, "Invalid amount");
       }
@@ -46,14 +56,42 @@ export async function POST(request: NextRequest) {
         ? await admin.from("payments").select("*").eq("id", paymentId).maybeSingle()
         : { data: null };
       if (!payment) return rpcError(rpc.id, PaymeError.ORDER_NOT_FOUND, "Order not found");
+      if (payment.provider !== "payme" || payment.status !== "pending") {
+        return rpcError(rpc.id, PaymeError.UNABLE_TO_PERFORM, "Order is not available for payment");
+      }
 
-      await admin
-        .from("payments")
-        .update({ provider_transaction_id: rpc.params.id as string })
-        .eq("id", payment.id);
+      const transactionId = rpc.params.id;
+      if (typeof transactionId !== "string" || !transactionId) {
+        return rpcError(rpc.id, PaymeError.UNABLE_TO_PERFORM, "Transaction ID is invalid");
+      }
+      if (payment.provider_transaction_id && payment.provider_transaction_id !== transactionId) {
+        return rpcError(rpc.id, PaymeError.UNABLE_TO_PERFORM, "Another transaction is already attached to this order");
+      }
+
+      if (!payment.provider_transaction_id) {
+        const { data: attached, error } = await admin
+          .from("payments")
+          .update({ provider_transaction_id: transactionId })
+          .eq("id", payment.id)
+          .eq("status", "pending")
+          .is("provider_transaction_id", null)
+          .select("id")
+          .maybeSingle();
+        if (error) return rpcError(rpc.id, PaymeError.UNABLE_TO_PERFORM, "Could not attach transaction");
+        if (!attached) {
+          const { data: latest } = await admin
+            .from("payments")
+            .select("status, provider_transaction_id")
+            .eq("id", payment.id)
+            .maybeSingle();
+          if (latest?.provider_transaction_id !== transactionId || latest.status !== "pending") {
+            return rpcError(rpc.id, PaymeError.UNABLE_TO_PERFORM, "Order changed while creating transaction");
+          }
+        }
+      }
 
       return rpcResult(rpc.id, {
-        create_time: Date.now(),
+        create_time: new Date(payment.created_at).getTime(),
         transaction: payment.id,
         state: 1,
       });
@@ -66,9 +104,21 @@ export async function POST(request: NextRequest) {
         .eq("provider_transaction_id", rpc.params.id as string)
         .maybeSingle();
       if (!payment) return rpcError(rpc.id, PaymeError.TRANSACTION_NOT_FOUND, "Transaction not found");
+      if (payment.status === "refunded" || payment.status === "failed") {
+        return rpcError(rpc.id, PaymeError.UNABLE_TO_PERFORM, "Transaction is no longer payable");
+      }
 
       if (payment.status !== "paid") {
-        await admin.from("payments").update({ status: "paid" }).eq("id", payment.id);
+        const { data: transitioned, error } = await admin
+          .from("payments")
+          .update({ status: "paid" })
+          .eq("id", payment.id)
+          .eq("status", "pending")
+          .select("id")
+          .maybeSingle();
+        if (error || !transitioned) {
+          return rpcError(rpc.id, PaymeError.UNABLE_TO_PERFORM, "Could not complete payment");
+        }
         await grantAccessForPayment(payment.id);
       }
 

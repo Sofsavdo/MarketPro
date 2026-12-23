@@ -3,8 +3,14 @@ import { Link } from "@/i18n/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AuthForm } from "@/components/auth/auth-form";
 
-export default async function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; ref?: string }>;
+}) {
   const t = await getTranslations("auth");
+  const params = await searchParams;
+  const loginQuery = params.next ? new URLSearchParams({ next: params.next }).toString() : "";
 
   return (
     <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-20">
@@ -17,7 +23,7 @@ export default async function RegisterPage() {
           <AuthForm mode="register" />
           <p className="mt-6 text-center text-sm text-slate-400">
             {t("haveAccount")}{" "}
-            <Link href="/login" className="text-amber-400 hover:underline">
+            <Link href={`/login${loginQuery ? `?${loginQuery}` : ""}`} className="text-amber-400 hover:underline">
               {t("signIn")}
             </Link>
           </p>

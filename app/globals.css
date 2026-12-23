@@ -99,6 +99,247 @@ body {
   color: var(--foreground);
 }
 
+body {
+  background-image:
+    radial-gradient(ellipse at 50% -25%, rgb(34 53 82 / 34%), transparent 58%),
+    linear-gradient(180deg, #0a1628 0%, #0b1525 48%, #0a1424 100%);
+  background-attachment: fixed;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid #dfc781;
+  outline-offset: 3px;
+}
+
+.site-header {
+  box-shadow: 0 8px 24px rgb(3 10 20 / 10%);
+}
+
+.site-main {
+  min-width: 0;
+  background-image:
+    radial-gradient(ellipse at 100% 0%, rgb(201 162 39 / 3.5%), transparent 34%),
+    radial-gradient(ellipse at 0% 60%, rgb(25 73 95 / 4%), transparent 32%);
+}
+
+.site-main :is(h1, h2) {
+  text-wrap: balance;
+}
+
+.site-main :is(p, li) {
+  text-wrap: pretty;
+}
+
+.site-header > div {
+  height: 72px;
+}
+
+.site-footer {
+  background-image: radial-gradient(ellipse at 50% 100%, rgb(201 162 39 / 7%), transparent 56%);
+}
+
+.hero-showcase {
+  isolation: isolate;
+}
+
+.hero-showcase::before,
+.hero-showcase::after {
+  position: absolute;
+  z-index: -1;
+  border-radius: 999px;
+  content: "";
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+.hero-showcase::before {
+  top: -2rem;
+  right: 4%;
+  width: 11rem;
+  height: 11rem;
+  background: rgb(201 162 39 / 18%);
+}
+
+.hero-showcase::after {
+  bottom: -2rem;
+  left: 0;
+  width: 8rem;
+  height: 8rem;
+  background: rgb(23 125 110 / 15%);
+}
+
+.hero-art-card {
+  background:
+    radial-gradient(320px circle at 80% 10%, rgb(223 199 129 / 20%), transparent 52%),
+    linear-gradient(145deg, #16263f 0%, #0a1628 65%, #102235 100%);
+  box-shadow: 0 28px 75px rgb(41 30 9 / 18%);
+}
+
+.student-dashboard {
+  background-image:
+    radial-gradient(ellipse at 8% 0%, rgb(201 162 39 / 12%), transparent 32%),
+    linear-gradient(180deg, #faf5e9 0%, #f5f1e7 100%);
+}
+
+.student-welcome {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 86% 0%, rgb(201 162 39 / 19%), transparent 38%),
+    radial-gradient(ellipse at 100% 100%, rgb(24 97 105 / 26%), transparent 45%),
+    linear-gradient(125deg, #101e33 0%, #0a1628 64%, #14263c 100%);
+}
+
+.student-welcome::after {
+  position: absolute;
+  z-index: -1;
+  top: -7rem;
+  right: 18%;
+  width: 18rem;
+  height: 18rem;
+  border: 1px solid rgb(223 199 129 / 11%);
+  border-radius: 999px;
+  box-shadow: 0 0 0 2.5rem rgb(223 199 129 / 3%), 0 0 0 5rem rgb(223 199 129 / 2%);
+  content: "";
+  pointer-events: none;
+}
+
+.student-dashboard .card-lift {
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgb(32 47 77 / 5%);
+}
+
+.student-dashboard .card-lift:hover {
+  box-shadow: 0 18px 38px rgb(32 47 77 / 10%);
+}
+
+.admin-app {
+  background-image:
+    radial-gradient(ellipse at 92% 0%, rgb(201 162 39 / 7%), transparent 36%),
+    radial-gradient(ellipse at 0% 80%, rgb(31 77 103 / 9%), transparent 40%);
+}
+
+.admin-navigation-mobile {
+  display: block;
+}
+
+.admin-navigation-desktop {
+  display: none;
+}
+
+.admin-sidebar .admin-navigation-mobile {
+  display: none;
+}
+
+.admin-sidebar .admin-navigation-desktop {
+  display: block;
+}
+
+.admin-content {
+  min-width: 0;
+}
+
+.admin-content h1 {
+  color: #f8fafc;
+  font-size: clamp(1.55rem, 2.2vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.admin-content h2 {
+  letter-spacing: -0.02em;
+}
+
+.admin-content table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 7px;
+}
+
+.admin-content thead th {
+  border: 0;
+  padding: 0.65rem 0.85rem;
+  color: #758198;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.admin-content tbody tr {
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.admin-content tbody tr:hover td {
+  background-color: rgb(255 255 255 / 5%);
+}
+
+.admin-content tbody td {
+  border-top: 1px solid rgb(255 255 255 / 6%);
+  border-bottom: 1px solid rgb(255 255 255 / 6%);
+  background: rgb(255 255 255 / 2.2%);
+  padding: 0.85rem;
+  vertical-align: middle;
+}
+
+.admin-content tbody td:first-child {
+  border-left: 1px solid rgb(255 255 255 / 6%);
+  border-radius: 12px 0 0 12px;
+}
+
+.admin-content tbody td:last-child {
+  border-right: 1px solid rgb(255 255 255 / 6%);
+  border-radius: 0 12px 12px 0;
+}
+
+.admin-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.admin-content textarea,
+.admin-content select {
+  border-color: rgb(255 255 255 / 11%);
+  border-radius: 10px;
+  background-color: rgb(255 255 255 / 3%);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-content input:focus,
+.admin-content textarea:focus,
+.admin-content select:focus {
+  border-color: rgb(223 199 129 / 75%);
+  background-color: rgb(255 255 255 / 5%);
+  box-shadow: 0 0 0 3px rgb(201 162 39 / 12%);
+  outline: none;
+}
+
+.admin-content .rounded-xl.border,
+.admin-content .rounded-2xl.border {
+  border-color: rgb(255 255 255 / 8%);
+  background-image: linear-gradient(145deg, rgb(255 255 255 / 2.5%), transparent 80%);
+}
+
+.admin-content a {
+  transition: color 160ms ease;
+}
+
+@media (min-width: 1280px) {
+  .admin-navigation-mobile {
+    display: none;
+  }
+
+  .admin-navigation-desktop {
+    display: block;
+  }
+}
+
 /* A card that lifts slightly on hover reads as "clickable" without a heavy
    shadow or color shift — used on course/feature cards across the catalog,
    home page, and course detail curriculum list. */

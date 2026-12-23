@@ -55,6 +55,8 @@ export async function getLessonAccess(
     .eq("user_id", userId)
     .eq("status", "active")
     .gt("current_period_end", new Date().toISOString())
+    .order("current_period_end", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   if (subscription) {
@@ -165,6 +167,19 @@ export async function isLessonLocked(
  */
 export async function completeLesson(userId: string, courseId: string, lessonId: string) {
   const supabase = await createClient();
+  const access = await getLessonAccess(userId, courseId);
+  if (!access.hasCourseAccess) throw new Error("course_access_required");
+
+  const { data: lesson } = await supabase
+    .from("lessons")
+    .select("id, course_id, order_index")
+    .eq("id", lessonId)
+    .eq("course_id", courseId)
+    .maybeSingle();
+  if (!lesson) throw new Error("lesson_not_in_course");
+  if (await isLessonLocked(userId, courseId, lesson.order_index)) {
+    throw new Error("lesson_locked");
+  }
 
   const { count: questionCount } = await supabase
     .from("quiz_questions")
@@ -183,7 +198,8 @@ export async function completeLesson(userId: string, courseId: string, lessonId:
     throw new Error("quiz_not_passed");
   }
 
-  await supabase.from("user_progress").upsert(
+  const admin = await createAdminClient();
+  const { error } = await admin.from("user_progress").upsert(
     {
       user_id: userId,
       course_id: courseId,
@@ -194,6 +210,7 @@ export async function completeLesson(userId: string, courseId: string, lessonId:
     },
     { onConflict: "user_id,lesson_id" },
   );
+  if (error) throw new Error("progress_save_failed");
 
   await bumpStreak(userId);
 

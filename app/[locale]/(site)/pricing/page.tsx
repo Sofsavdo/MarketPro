@@ -2,7 +2,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { formatSom, cn } from "@/lib/utils";
 import { SUBSCRIPTION_PRICE } from "@/lib/pricing";
 import { SubscribeButtons } from "@/components/course/subscribe-buttons";
@@ -40,10 +40,11 @@ export default async function PricingPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-16">
-      <div className="text-center">
-        <h1 className="text-3xl font-bold text-white sm:text-4xl">{t("pricing.title")}</h1>
-        <p className="mt-2 text-slate-400">{t("pricing.subtitle")}</p>
+    <div className="pricing-page mx-auto max-w-5xl px-4 py-12 sm:py-16">
+      <div className="mx-auto max-w-2xl text-center">
+        <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/15 bg-amber-300/[0.07] px-3 py-1.5 text-[10px] font-semibold tracking-[0.15em] text-amber-200 uppercase"><Sparkles className="h-3 w-3" /> Izdosh Academy</span>
+        <h1 className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-4xl">{t("pricing.title")}</h1>
+        <p className="mx-auto mt-3 max-w-xl leading-6 text-slate-400">{t("pricing.subtitle")}</p>
       </div>
 
       {/* Subscription — "start" access to every course */}
@@ -53,17 +54,25 @@ export default async function PricingPage() {
           <Badge>{t("pricing.mostPopular")}</Badge>
         </div>
 
-        <Card className="mt-6 border-amber-500/40">
+        <Card className="mt-6 overflow-hidden rounded-3xl border-amber-400/25 bg-[radial-gradient(ellipse_at_100%_0%,rgba(201,162,39,.11),transparent_42%),linear-gradient(145deg,#101e33,#0b1729)] shadow-2xl shadow-slate-950/20">
           <CardHeader>
             <CardTitle>{t("pricing.subscriptionTitle")}</CardTitle>
             <CardDescription>{t("pricing.subscriptionDesc")}</CardDescription>
           </CardHeader>
-          <CardContent className="pt-0">
-            <div className="max-w-xs rounded-xl border border-slate-800 p-5">
+          <CardContent className="grid gap-6 pt-0 sm:grid-cols-[minmax(0,1fr)_minmax(250px,310px)] sm:items-center">
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {(["featVideo", "featMaterials", "featCommunity", "featMentorGroup"] as const).map((feature) => (
+                <li key={feature} className="flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-3 text-xs leading-5 text-slate-300">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{t(`pricing.${feature}`)}
+                </li>
+              ))}
+            </ul>
+            <div className="rounded-2xl border border-amber-300/15 bg-slate-950/35 p-4 sm:p-5">
               <p className="text-sm text-slate-400">{t("pricing.monthly")}</p>
-              <p className="mt-1 text-3xl font-bold text-white">
+              <p className="mt-1 text-3xl font-bold tracking-tight text-white">
                 {formatSom(SUBSCRIPTION_PRICE.monthly, locale)}
               </p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">{t("pricing.compareSubscriptionDesc")}</p>
               <div className="mt-4">
                 <SubscribeButtons plan="monthly" isLoggedIn={!!user} />
               </div>
@@ -102,7 +111,7 @@ export default async function PricingPage() {
 
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
           {(["start", "standard", "pro"] as const).map((tier) => (
-            <Card key={tier} className={cn(tier === "standard" && "border-amber-500/40")}>
+          <Card key={tier} className={cn("card-lift overflow-hidden rounded-2xl", tier === "standard" && "border-amber-400/35 shadow-xl shadow-amber-950/10")}>
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">{t(`course.tier${capitalize(tier)}`)}</CardTitle>
