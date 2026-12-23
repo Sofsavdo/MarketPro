@@ -35,6 +35,10 @@ export type CreateMessageParams = {
 
 function shouldFallbackToGemini(err: unknown): boolean {
   if (err instanceof Anthropic.APIError) {
+    // A bad/missing Anthropic key should not block the department when the
+    // workspace has a separately configured Gemini key. This is especially
+    // useful when Gemini is the intended provider and Anthropic is optional.
+    if (err.status === 401) return true;
     // "credit balance too low" is a 400 invalid_request_error — the one
     // case this fallback exists for in the first place.
     if (err.status === 400 && /credit balance/i.test(err.message)) return true;
