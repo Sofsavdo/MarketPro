@@ -47,6 +47,7 @@ export default async function VoiceSalesPage() {
           <StatusCard label="Outbound caller ID" value={status.phoneReady ? `${status.phoneNumber || "Raqam"} · ${status.inboundReady ? "kiruvchi + chiquvchi" : "chiquvchi only"}` : "Ulangan yoki tasdiqlangan raqam yo‘q"} ready={status.phoneReady} />
         </div>
         {!status.phoneReady && <p className="mt-4 flex gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm text-amber-200"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" /> Railway’ga API kalit kiritish telefon raqamini yaratmaydi. ElevenLabs’ga inbound + outbound SIP/Twilio raqamini ulang yoki outbound uchun shaxsiy raqamingizni Twilio’da tasdiqlab, ElevenLabs’ga import qiling. So‘ng kerak bo‘lsa <code>ELEVENLABS_PHONE_NUMBER_ID</code> ni kiriting.</p>}
+        {status.error?.toLowerCase().includes("not found") && <p className="mt-3 rounded-xl border border-rose-500/20 bg-rose-500/5 p-3 text-sm text-rose-200">Agent topilmadi. Railway Variables’dagi <code>ELEVENLABS_AGENT_ID</code> API key’ga tegishli ayni ElevenLabs account/workspace ichidagi agent ID bo‘lishi kerak. Agent sahifasidan ID’ni qayta nusxalang yoki shu workspace uchun yaratilgan API key’dan foydalaning, keyin Railway’ni redeploy qiling.</p>}
         {status.phoneReady && !status.inboundReady && <p className="mt-4 rounded-xl border border-sky-500/20 bg-sky-500/5 p-3 text-sm text-sky-200">Bu Caller ID chiquvchi qo‘ng‘iroqlarda ishlaydi. Mijoz shu raqamga qayta qo‘ng‘iroq qilsa, AI javob bermaydi; inbound uchun agentga biriktirilgan SIP yoki voice raqam kerak.</p>}
         {status.error && <p className="mt-3 text-sm text-rose-300">Ulanish xatosi: {status.error}</p>}
       </section>
@@ -57,7 +58,7 @@ export default async function VoiceSalesPage() {
             <div><h3 className="font-semibold text-white">Chiquvchi kampaniya</h3><p className="mt-1 text-sm text-slate-400">Rozilik bergan, raqami to‘g‘ri leadlargagina qo‘ng‘iroq.</p></div>
             <Radio className="h-5 w-5 text-amber-400" />
           </div>
-          {leadsResult.error && <p className="mt-4 rounded-lg border border-rose-900/60 bg-rose-500/5 p-3 text-sm text-rose-300">Ovozli rozilik jadvali topilmadi. Live Supabase’da `supabase/migrations/202612230001_voice_sales_consent.sql` migratsiyasini qo‘llang.</p>}
+          {leadsResult.error && <p className="mt-4 rounded-lg border border-rose-900/60 bg-rose-500/5 p-3 text-sm text-rose-300">Ovozli rozilik ustunlari live bazada yo‘q. Supabase Dashboard → SQL Editor’da repodagi <code>supabase/migrations/202612230001_voice_sales_consent.sql</code> faylini bir marta ishga tushiring, so‘ng sahifani yangilang.</p>}
           <div className="mt-4"><VoiceCampaignForm leads={leads ?? []} disabled={!status.phoneReady || Boolean(leadsResult.error)} /></div>
         </div>
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">

@@ -16,6 +16,8 @@ The supplied agent currently has no phone number attached. An API key does not p
 
 Apply `supabase/migrations/202612230001_voice_sales_consent.sql` to the live Supabase project before deploying this page. New registrations will have an optional, separate voice-call consent. Existing accounts stay opted out until the account holder enables it in Profile. Turning it off removes that person from future campaign eligibility.
 
+For a live deployment, run the migration once in Supabase Dashboard → SQL Editor; deploying the app does not run SQL migrations. Set `ELEVENLABS_AGENT_ID` to an agent in the same ElevenLabs account/workspace that owns `ELEVENLABS_API_KEY`. If the API reports `Document with id ... not found`, check whether the ID came from another workspace or an old/deleted agent. Browser QA only needs the agent and API key; a phone number is needed for real inbound/outbound phone calls.
+
 The initial campaign policy uses Asia/Tashkent, Monday–Saturday 10:00–18:00, one short retry, at most three calls per recipient, and up to two callbacks. Change these limits only after checking the rules and expectations for the people being called.
 
 ## Existing agent limitations
