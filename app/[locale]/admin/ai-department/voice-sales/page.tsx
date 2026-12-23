@@ -44,9 +44,10 @@ export default async function VoiceSalesPage() {
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
           <StatusCard label="API kalit" value={status.configured ? "Ulangan" : "ELEVENLABS_API_KEY yo‘q"} ready={status.configured} />
           <StatusCard label="Agent" value={status.agentReady ? `${status.agentName || "Agent"} · ${status.agentId}` : status.error || "Tekshirib bo‘lmadi"} ready={status.agentReady} />
-          <StatusCard label="Telefon liniyasi" value={status.phoneReady ? `${status.phoneNumber || "Ulangan"} · biriktirilgan` : "Agentga biriktirilgan raqam yo‘q"} ready={status.phoneReady} />
+          <StatusCard label="Outbound caller ID" value={status.phoneReady ? `${status.phoneNumber || "Raqam"} · ${status.inboundReady ? "kiruvchi + chiquvchi" : "chiquvchi only"}` : "Ulangan yoki tasdiqlangan raqam yo‘q"} ready={status.phoneReady} />
         </div>
-        {!status.phoneReady && <p className="mt-4 flex gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm text-amber-200"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" /> Railway’ga API kalit kiritish ElevenLabs telefon raqamini yaratmaydi. ElevenLabs’da raqam yoki SIP liniyasini ulang va agentga biriktiring; so‘ng kerak bo‘lsa <code>ELEVENLABS_PHONE_NUMBER_ID</code> ni kiriting. Eski agent eksportida hozircha raqam ulanmagan.</p>}
+        {!status.phoneReady && <p className="mt-4 flex gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm text-amber-200"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" /> Railway’ga API kalit kiritish telefon raqamini yaratmaydi. ElevenLabs’ga inbound + outbound SIP/Twilio raqamini ulang yoki outbound uchun shaxsiy raqamingizni Twilio’da tasdiqlab, ElevenLabs’ga import qiling. So‘ng kerak bo‘lsa <code>ELEVENLABS_PHONE_NUMBER_ID</code> ni kiriting.</p>}
+        {status.phoneReady && !status.inboundReady && <p className="mt-4 rounded-xl border border-sky-500/20 bg-sky-500/5 p-3 text-sm text-sky-200">Bu Caller ID chiquvchi qo‘ng‘iroqlarda ishlaydi. Mijoz shu raqamga qayta qo‘ng‘iroq qilsa, AI javob bermaydi; inbound uchun agentga biriktirilgan SIP yoki voice raqam kerak.</p>}
         {status.error && <p className="mt-3 text-sm text-rose-300">Ulanish xatosi: {status.error}</p>}
       </section>
 

@@ -12,7 +12,7 @@ ELEVENLABS_AGENT_ID=agent_6501mae55xw6e9t9qgfvjnxgbvc9
 ELEVENLABS_PHONE_NUMBER_ID=<optional; set when more than one number is assigned>
 ```
 
-The supplied agent currently has no phone number attached. An API key does not provide a phone line. Import a Twilio, SIP trunk, or Exotel number into ElevenLabs, assign it to this agent, then set the phone number ID in Railway when auto-selection would be ambiguous. Railway must also have the existing Supabase variables.
+The supplied agent currently has no phone number attached. An API key does not provide a phone line. For inbound and outbound, import a Twilio, SIP trunk, or Exotel number into ElevenLabs and assign it to this agent. For outbound-only tests, a verified Twilio caller ID can use your existing number; set its imported phone number ID as `ELEVENLABS_PHONE_NUMBER_ID`. Railway must also have the existing Supabase variables.
 
 Apply `supabase/migrations/202612230001_voice_sales_consent.sql` to the live Supabase project before deploying this page. New registrations will have an optional, separate voice-call consent. Existing accounts stay opted out until the account holder enables it in Profile. Turning it off removes that person from future campaign eligibility.
 

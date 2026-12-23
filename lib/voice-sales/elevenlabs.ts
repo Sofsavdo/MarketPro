@@ -9,6 +9,7 @@ export type ElevenLabsStatus = {
   phoneNumberId?: string;
   phoneNumber?: string;
   phoneReady: boolean;
+  inboundReady: boolean;
   error?: string;
 };
 
@@ -34,18 +35,21 @@ async function elevenLabs(path: string, init?: RequestInit) {
 export async function getElevenLabsStatus(): Promise<ElevenLabsStatus> {
   const agentId = process.env.ELEVENLABS_AGENT_ID || DEFAULT_VOICE_AGENT_ID;
   if (!process.env.ELEVENLABS_API_KEY) {
-    return { configured: false, agentId, agentReady: false, phoneReady: false };
+    return { configured: false, agentId, agentReady: false, phoneReady: false, inboundReady: false };
   }
   try {
-    const [agent, phoneResponse] = await Promise.all([
+    const [agent, phoneResponse, assignedResponse] = await Promise.all([
       elevenLabs(`/convai/agents/${agentId}`),
+      elevenLabs("/convai/phone-numbers"),
       elevenLabs(`/convai/phone-numbers?agent_id=${encodeURIComponent(agentId)}`),
     ]);
     const numbers = Array.isArray(phoneResponse) ? phoneResponse : phoneResponse.phone_numbers ?? [];
+    const assigned = Array.isArray(assignedResponse) ? assignedResponse : assignedResponse.phone_numbers ?? [];
     const requestedId = process.env.ELEVENLABS_PHONE_NUMBER_ID;
     const phone = requestedId
       ? numbers.find((item: any) => item.phone_number_id === requestedId)
-      : numbers[0];
+      : assigned[0] ?? numbers[0];
+    const inboundReady = Boolean(phone && assigned.some((item: any) => item.phone_number_id === phone.phone_number_id));
     return {
       configured: true,
       agentId,
@@ -54,6 +58,7 @@ export async function getElevenLabsStatus(): Promise<ElevenLabsStatus> {
       phoneNumberId: phone?.phone_number_id,
       phoneNumber: phone?.phone_number,
       phoneReady: Boolean(phone),
+      inboundReady,
     };
   } catch (error) {
     return {
@@ -61,6 +66,7 @@ export async function getElevenLabsStatus(): Promise<ElevenLabsStatus> {
       agentId,
       agentReady: false,
       phoneReady: false,
+      inboundReady: false,
       error: error instanceof Error ? error.message : "ElevenLabs ulanishida xato",
     };
   }
