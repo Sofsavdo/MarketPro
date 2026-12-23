@@ -276,6 +276,8 @@ export async function applyIzdoshSalesVoice(agentId: string) {
   const config = current.conversation_config ?? {};
   const currentAgent = config.agent ?? {};
   const currentPrompt = currentAgent.prompt ?? {};
+  const promptWithoutInlineTools = { ...currentPrompt };
+  delete promptWithoutInlineTools.tools;
   const firstMessage = "Assalomu alaykum. Izdosh Academy’dan qo‘ng‘iroq qilyapman. Sizga qaysi yo‘nalishdagi ta’lim qiziq?";
   await elevenLabs(`/convai/agents/${encodeURIComponent(agentId)}`, {
     method: "PATCH",
@@ -291,7 +293,7 @@ export async function applyIzdoshSalesVoice(agentId: string) {
           ...currentAgent,
           language: "uz",
           first_message: firstMessage,
-          prompt: { ...currentPrompt, prompt: buildSalesPrompt(catalog) },
+          prompt: { ...promptWithoutInlineTools, prompt: buildSalesPrompt(catalog) },
         },
       },
     }),
