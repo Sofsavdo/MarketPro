@@ -17,6 +17,10 @@ export function VoiceAgentPlayground() {
     setSignedUrl(null);
     try {
       const response = await fetch("/api/admin/voice-sales/signed-url", { cache: "no-store" });
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error(`Sinov API JSON qaytarmadi (HTTP ${response.status}). Sahifani yangilang; muammo qolsa Railway Deployments’da eng so‘nggi commit ishga tushganini tekshiring.`);
+      }
       const data = await response.json();
       if (!response.ok || !data.signedUrl) throw new Error(data.error || "Signed URL olinmadi.");
       setSignedUrl(data.signedUrl);

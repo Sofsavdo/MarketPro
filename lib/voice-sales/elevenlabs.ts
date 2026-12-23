@@ -16,6 +16,9 @@ export type ElevenLabsStatus = {
 async function elevenLabs(path: string, init?: RequestInit) {
   const key = process.env.ELEVENLABS_API_KEY;
   if (!key) throw new Error("ELEVENLABS_API_KEY sozlanmagan");
+  if (!key.startsWith("sk_")) {
+    throw new Error("ELEVENLABS_API_KEY noto‘g‘ri: Railway’ga API key ID emas, ElevenLabs’da yaratilgan sk_ bilan boshlanuvchi API key kiriting.");
+  }
   const response = await fetch(`${API_ROOT}${path}`, {
     ...init,
     cache: "no-store",
@@ -25,11 +28,18 @@ async function elevenLabs(path: string, init?: RequestInit) {
       ...init?.headers,
     },
   });
-  const body = await response.json().catch(() => ({}));
+  const rawBody = await response.text();
+  let body: any = {};
+  try {
+    body = rawBody ? JSON.parse(rawBody) : {};
+  } catch {
+    body = {};
+  }
   if (!response.ok) {
     const detail = body?.detail?.message ?? body?.detail ?? body?.message;
-    throw new Error(typeof detail === "string" ? detail : `ElevenLabs HTTP ${response.status}`);
+    throw new Error(typeof detail === "string" ? detail : `ElevenLabs HTTP ${response.status}${rawBody.startsWith("<!DOCTYPE") ? " (JSON emas javob qaytdi)" : ""}`);
   }
+  if (!rawBody || Object.keys(body).length === 0) throw new Error("ElevenLabs API bo‘sh yoki JSON bo‘lmagan javob qaytardi.");
   return body;
 }
 export async function getElevenLabsStatus(): Promise<ElevenLabsStatus> {
