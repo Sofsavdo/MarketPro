@@ -278,7 +278,7 @@ export async function applyIzdoshSalesVoice(agentId: string) {
   const currentPrompt = currentAgent.prompt ?? {};
   const promptWithoutInlineTools = { ...currentPrompt };
   delete promptWithoutInlineTools.tools;
-  const firstMessage = "Assalomu alaykum. Izdosh Academy’dan qo‘ng‘iroq qilyapman. Sizga qaysi yo‘nalishdagi ta’lim qiziq?";
+  const firstMessage = "Assalomu alaykum. Men Izdosh Academy operatoriman. Siz qaysi kursga qiziqyapsiz?";
   await elevenLabs(`/convai/agents/${encodeURIComponent(agentId)}`, {
     method: "PATCH",
     body: JSON.stringify({
@@ -287,7 +287,7 @@ export async function applyIzdoshSalesVoice(agentId: string) {
         tts: { ...config.tts, voice_id: voice.voice_id, model_id: "eleven_v4_turbo", expressive_mode: true },
         language_presets: {
           ...config.language_presets,
-          ru: { overrides: { agent: { first_message: "Здравствуйте. Я звоню из Izdosh Academy. Какое направление обучения вас интересует?" } } },
+          ru: { overrides: { agent: { first_message: "Здравствуйте. Я оператор Izdosh Academy. Какой курс вас интересует?" } } },
         },
         agent: {
           ...currentAgent,
@@ -349,7 +349,7 @@ export async function createIzdoshVoiceAgent() {
         },
         agent: {
           language: "uz",
-          first_message: "Assalomu alaykum. Izdosh Academy’dan qo‘ng‘iroq qilyapman. Sizga qaysi yo‘nalishdagi ta’lim qiziq?",
+          first_message: "Assalomu alaykum. Men Izdosh Academy operatoriman. Siz qaysi kursga qiziqyapsiz?",
           prompt: { tool_ids: [paymentToolId], built_in_tools: { language_detection: { name: "language_detection", params: { system_tool_type: "language_detection", only_at_conversation_start: false } } }, prompt: buildSalesPrompt(catalog) },
         },
       },
