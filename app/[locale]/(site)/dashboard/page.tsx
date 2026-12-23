@@ -24,26 +24,17 @@ export default async function DashboardPage() {
 
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, current_streak")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const { data: subscription } = await supabase
-    .from("subscriptions")
-    .select("status, current_period_end")
-    .eq("user_id", user.id)
-    .eq("status", "active")
-    .gt("current_period_end", new Date().toISOString())
-    .order("current_period_end", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const { data: enrollments } = await supabase
-    .from("enrollments")
-    .select("course_id, tier")
-    .eq("user_id", user.id);
+  const [profileResult, subscriptionResult, enrollmentsResult, plansResult] = await Promise.all([
+    supabase.from("profiles").select("full_name, current_streak").eq("id", user.id).maybeSingle(),
+    supabase.from("subscriptions").select("status, current_period_end").eq("user_id", user.id)
+      .eq("status", "active").gt("current_period_end", new Date().toISOString())
+      .order("current_period_end", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("enrollments").select("course_id, tier").eq("user_id", user.id),
+    supabase.from("installment_plans").select("id, course_id").eq("user_id", user.id),
+  ]);
+  const profile = profileResult.data;
+  const subscription = subscriptionResult.data;
+  const enrollments = enrollmentsResult.data;
   const purchasedTierByCourse = new Map((enrollments ?? []).map((e) => [e.course_id, e.tier]));
 
   // A subscription grants "start" access to every published course without
@@ -73,18 +64,28 @@ export default async function DashboardPage() {
 
   const courseIds = courseAccess.map((c) => c.courseId);
 
-  const { data: enrolledCourses } = courseIds.length
-    ? await supabase.from("courses").select("*").in("id", courseIds)
-    : { data: [] };
+  const plans = plansResult.data;
+  const planIds = plans?.map((p) => p.id) ?? [];
+  const [enrolledCoursesResult, progressResult, lessonsResult, pendingInstallmentsResult] =
+    await Promise.all([
+      courseIds.length
+        ? supabase.from("courses").select("*").in("id", courseIds)
+        : Promise.resolve({ data: [] }),
+      courseIds.length
+        ? supabase.from("user_progress").select("course_id, completed").in("course_id", courseIds)
+        : Promise.resolve({ data: [] }),
+      courseIds.length
+        ? supabase.from("lessons").select("id, course_id").in("course_id", courseIds)
+        : Promise.resolve({ data: [] }),
+      planIds.length
+        ? supabase.from("installment_payments").select("*").in("plan_id", planIds)
+            .eq("status", "pending").order("due_date", { ascending: true })
+        : Promise.resolve({ data: [] }),
+    ]);
+  const enrolledCourses = enrolledCoursesResult.data;
   const courseById = new Map((enrolledCourses ?? []).map((c) => [c.id, c]));
-
-  const { data: progressRows } = courseIds.length
-    ? await supabase.from("user_progress").select("course_id, completed").in("course_id", courseIds)
-    : { data: [] };
-
-  const { data: allLessons } = courseIds.length
-    ? await supabase.from("lessons").select("id, course_id").in("course_id", courseIds)
-    : { data: [] };
+  const progressRows = progressResult.data;
+  const allLessons = lessonsResult.data;
 
   function progressFor(courseId: string) {
     const total = (allLessons ?? []).filter((l) => l.course_id === courseId).length;
@@ -94,22 +95,7 @@ export default async function DashboardPage() {
     return total > 0 ? Math.round((done / total) * 100) : 0;
   }
 
-  const { data: plans } = await supabase
-    .from("installment_plans")
-    .select("id, course_id")
-    .eq("user_id", user.id);
-
-  const { data: pendingInstallments } = plans?.length
-    ? await supabase
-        .from("installment_payments")
-        .select("*")
-        .in(
-          "plan_id",
-          plans.map((p) => p.id),
-        )
-        .eq("status", "pending")
-        .order("due_date", { ascending: true })
-    : { data: [] };
+  const pendingInstallments = pendingInstallmentsResult.data;
 
   function nextInstallmentFor(courseId: string) {
     const plan = (plans ?? []).find((p) => p.course_id === courseId);
@@ -235,10 +221,10 @@ export default async function DashboardPage() {
             return (
               <div
                 key={courseId}
-                className="card-lift animate-fade-up overflow-hidden rounded-xl border border-amber-200 bg-white hover:border-amber-400"
+                className={`card-lift animate-fade-up overflow-hidden rounded-xl border border-amber-200 bg-white hover:border-amber-400 ${i === 0 ? "sm:col-span-2 xl:grid xl:grid-cols-[1.08fr_0.92fr]" : ""}`}
                 style={{ animationDelay: `${100 + i * 60}ms` }}
               >
-                <div className="relative aspect-[21/9] w-full overflow-hidden bg-amber-100">
+                <div className={`relative aspect-[21/9] w-full overflow-hidden bg-amber-100 ${i === 0 ? "xl:aspect-auto xl:min-h-[300px]" : ""}`}>
                   {course.cover_url ? (
                     <Image
                       src={course.cover_url}
@@ -266,7 +252,7 @@ export default async function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="space-y-3 p-5">
+                <div className={`space-y-3 p-5 ${i === 0 ? "xl:flex xl:flex-col xl:justify-center xl:p-8" : ""}`}>
                   <div className="flex items-center justify-between text-sm text-slate-600">
                     <span>{t("dashboard.progress")}</span>
                     <span className="font-mono text-slate-950">{pct}%</span>
@@ -307,8 +293,8 @@ export default async function DashboardPage() {
 
                   <Button
                     asChild
-                    variant="outline"
-                    className="w-full border-amber-300 bg-white text-slate-800 hover:bg-amber-50"
+                    variant={pct > 0 && pct < 100 ? "default" : "outline"}
+                    className={`w-full ${pct > 0 && pct < 100 ? "shadow-md shadow-amber-900/10" : "border-amber-300 bg-white text-slate-800 hover:bg-amber-50"}`}
                   >
                     <Link href={`/courses/${course.slug}`}>
                       {pct >= 100

@@ -46,14 +46,16 @@ async function renumberCourseLessons(
   if (!modules || !lessons) return;
 
   let nextIndex = 0;
+  const updates: PromiseLike<unknown>[] = [];
   for (const mod of modules) {
     for (const lesson of lessons.filter((l) => l.module_id === mod.id)) {
       if (lesson.order_index !== nextIndex) {
-        await admin.from("lessons").update({ order_index: nextIndex }).eq("id", lesson.id);
+        updates.push(admin.from("lessons").update({ order_index: nextIndex }).eq("id", lesson.id));
       }
       nextIndex += 1;
     }
   }
+  await Promise.all(updates);
 }
 
 export async function requireAdmin(): Promise<{ userId: string }> {

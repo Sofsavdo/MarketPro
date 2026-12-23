@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { MobileNav } from "@/components/layout/mobile-nav";
-import { getCurrentProfile } from "@/lib/lms/is-admin";
+import { getHeaderProfile } from "@/lib/lms/is-admin";
 
 export async function Header() {
   const t = await getTranslations();
-  const { user, profile } = await getCurrentProfile();
+  const { user, profile } = await getHeaderProfile();
 
   const navLinks = [
     { href: "/courses" as const, label: t("nav.courses") },

@@ -24,15 +24,15 @@ function StarRow({ rating }: { rating: number }) {
 export default async function AdminReviewsPage() {
   const admin = await createAdminClient();
 
-  const { data: reviews } = await admin
-    .from("course_reviews")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  const { data: courses } = await admin.from("courses").select("id, title_uz");
+  const [reviewsResult, coursesResult, profilesResult] = await Promise.all([
+    admin.from("course_reviews").select("*").order("created_at", { ascending: false }),
+    admin.from("courses").select("id, title_uz"),
+    admin.from("profiles").select("id, full_name, phone"),
+  ]);
+  const reviews = reviewsResult.data;
+  const courses = coursesResult.data;
   const courseById = new Map((courses ?? []).map((c) => [c.id, c.title_uz]));
-
-  const { data: profiles } = await admin.from("profiles").select("id, full_name, phone");
+  const profiles = profilesResult.data;
   const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
 
   const pending = (reviews ?? []).filter((r) => r.status === "pending");

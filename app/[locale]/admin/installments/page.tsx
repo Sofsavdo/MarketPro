@@ -23,21 +23,19 @@ const TIER_LABELS: Record<string, string> = {
 export default async function AdminInstallmentsPage() {
   const supabase = await createAdminClient();
 
-  const { data: leads } = await supabase
-    .from("installment_leads")
-    .select("*")
-    .in("status", ["new", "contacted"])
-    .order("created_at", { ascending: false });
-
-  const { data: plans } = await supabase
-    .from("installment_plans")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  const { data: courses } = await supabase.from("courses").select("id, title_uz");
+  const [leadsResult, plansResult, coursesResult, profilesResult] = await Promise.all([
+    supabase.from("installment_leads").select("*").in("status", ["new", "contacted"])
+      .order("created_at", { ascending: false }),
+    supabase.from("installment_plans").select("*").order("created_at", { ascending: false }),
+    supabase.from("courses").select("id, title_uz"),
+    supabase.from("profiles").select("id, full_name, phone"),
+  ]);
+  const leads = leadsResult.data;
+  const plans = plansResult.data;
+  const courses = coursesResult.data;
   const courseById = new Map((courses ?? []).map((c) => [c.id, c.title_uz]));
 
-  const { data: profiles } = await supabase.from("profiles").select("id, full_name, phone");
+  const profiles = profilesResult.data;
   const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
   // A guest lead (no user_id — see submitInstallmentLead) is auto-matched to
   // an account the moment one registers with the same phone, so the admin

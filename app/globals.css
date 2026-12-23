@@ -9,13 +9,9 @@
  * IZDOSH Academy Brand Book v1.0 — Rang palitrasi.
  * Every component in this codebase is written with Tailwind's default
  * slate/amber scale (bg-slate-950, text-amber-500, ...) rather than custom
- * "brand-*" class names. Redefining what those two scales actually render
- * as — anchored exactly at the brand book's Midnight Blue/Slate/Gold/Light
- * Gold hex values — makes every existing bg-slate-950, border-slate-800,
- * text-amber-500, etc. across the app brand-accurate without having to
- * touch each of the ~50 files that use them. Success Green (#10B981) and
- * Alert Red (#EF4444) already equal Tailwind's stock emerald-500/red-500,
- * so those two are untouched.
+ * "brand-*" class names. The slate foundation stays midnight blue while the
+ * former gold accent becomes a distinct forest and citrus system throughout
+ * the guest, student, and admin experiences.
  */
 @theme {
   --color-slate-950: #0a1628; /* Midnight Blue — exact */
@@ -30,17 +26,17 @@
   --color-slate-100: #e1e5e9;
   --color-slate-50: #f3f5f6;
 
-  --color-amber-950: #3d3009;
-  --color-amber-900: #5c4a0f;
-  --color-amber-800: #7a6316;
-  --color-amber-700: #977c1d;
-  --color-amber-600: #b39424;
-  --color-amber-500: #c9a227; /* Gold — exact */
-  --color-amber-400: #d4b454;
-  --color-amber-300: #dfc781;
-  --color-amber-200: #ead9ad;
-  --color-amber-100: #f5e6c8; /* Light Gold — exact */
-  --color-amber-50: #faf3e3;
+  --color-amber-950: #142719;
+  --color-amber-900: #213d28;
+  --color-amber-800: #315936;
+  --color-amber-700: #487b3d;
+  --color-amber-600: #659b42;
+  --color-amber-500: #94c83d; /* Izdosh citrus */
+  --color-amber-400: #addb62;
+  --color-amber-300: #c7e88e;
+  --color-amber-200: #dcefc0;
+  --color-amber-100: #eaf5d7;
+  --color-amber-50: #f5f8ee;
 
   /*
    * Brand book §15: base cards/inputs get an 8px radius (rounded-lg), large
@@ -115,7 +111,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid #dfc781;
+  outline: 2px solid #c7e88e;
   outline-offset: 3px;
 }
 
@@ -126,7 +122,7 @@ textarea {
 .site-main {
   min-width: 0;
   background-image:
-    radial-gradient(ellipse at 100% 0%, rgb(201 162 39 / 3.5%), transparent 34%),
+    radial-gradient(ellipse at 100% 0%, rgb(148 200 61 / 3.5%), transparent 34%),
     radial-gradient(ellipse at 0% 60%, rgb(25 73 95 / 4%), transparent 32%);
 }
 
@@ -143,7 +139,7 @@ textarea {
 }
 
 .site-footer {
-  background-image: radial-gradient(ellipse at 50% 100%, rgb(201 162 39 / 7%), transparent 56%);
+  background-image: radial-gradient(ellipse at 50% 100%, rgb(148 200 61 / 7%), transparent 56%);
 }
 
 .hero-showcase {
@@ -165,7 +161,7 @@ textarea {
   right: 4%;
   width: 11rem;
   height: 11rem;
-  background: rgb(201 162 39 / 18%);
+  background: rgb(148 200 61 / 18%);
 }
 
 .hero-showcase::after {
@@ -178,15 +174,15 @@ textarea {
 
 .hero-art-card {
   background:
-    radial-gradient(320px circle at 80% 10%, rgb(223 199 129 / 20%), transparent 52%),
+    radial-gradient(320px circle at 80% 10%, rgb(199 232 142 / 20%), transparent 52%),
     linear-gradient(145deg, #16263f 0%, #0a1628 65%, #102235 100%);
   box-shadow: 0 28px 75px rgb(41 30 9 / 18%);
 }
 
 .student-dashboard {
   background-image:
-    radial-gradient(ellipse at 8% 0%, rgb(201 162 39 / 12%), transparent 32%),
-    linear-gradient(180deg, #faf5e9 0%, #f5f1e7 100%);
+    radial-gradient(ellipse at 8% 0%, rgb(148 200 61 / 12%), transparent 32%),
+    linear-gradient(180deg, #f5f8ee 0%, #edf4e3 100%);
 }
 
 .student-welcome {
@@ -194,7 +190,7 @@ textarea {
   isolation: isolate;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 86% 0%, rgb(201 162 39 / 19%), transparent 38%),
+    radial-gradient(ellipse at 86% 0%, rgb(148 200 61 / 19%), transparent 38%),
     radial-gradient(ellipse at 100% 100%, rgb(24 97 105 / 26%), transparent 45%),
     linear-gradient(125deg, #101e33 0%, #0a1628 64%, #14263c 100%);
 }
@@ -206,9 +202,9 @@ textarea {
   right: 18%;
   width: 18rem;
   height: 18rem;
-  border: 1px solid rgb(223 199 129 / 11%);
+  border: 1px solid rgb(199 232 142 / 11%);
   border-radius: 999px;
-  box-shadow: 0 0 0 2.5rem rgb(223 199 129 / 3%), 0 0 0 5rem rgb(223 199 129 / 2%);
+  box-shadow: 0 0 0 2.5rem rgb(199 232 142 / 3%), 0 0 0 5rem rgb(199 232 142 / 2%);
   content: "";
   pointer-events: none;
 }
@@ -224,7 +220,7 @@ textarea {
 
 .admin-app {
   background-image:
-    radial-gradient(ellipse at 92% 0%, rgb(201 162 39 / 7%), transparent 36%),
+    radial-gradient(ellipse at 92% 0%, rgb(148 200 61 / 7%), transparent 36%),
     radial-gradient(ellipse at 0% 80%, rgb(31 77 103 / 9%), transparent 40%);
 }
 
@@ -314,9 +310,9 @@ textarea {
 .admin-content input:focus,
 .admin-content textarea:focus,
 .admin-content select:focus {
-  border-color: rgb(223 199 129 / 75%);
+  border-color: rgb(199 232 142 / 75%);
   background-color: rgb(255 255 255 / 5%);
-  box-shadow: 0 0 0 3px rgb(201 162 39 / 12%);
+  box-shadow: 0 0 0 3px rgb(148 200 61 / 12%);
   outline: none;
 }
 
@@ -365,7 +361,7 @@ textarea {
 }
 
 ::selection {
-  background: #c9a227;
+  background: #94c83d;
   color: #0a1628;
 }
 

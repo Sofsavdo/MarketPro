@@ -44,16 +44,15 @@ export const revalidate = 300;
 const FEATURE_ICONS = [Sparkles, Layers, ShieldCheck, Languages];
 
 /*
- * The landing page is intentionally light — Brand Book §15's "Light Gold"
- * (amber-100/amber-50) ground instead of the Midnight Blue used everywhere
- * else in the product (dashboard, admin, course player). The distinction is
+ * The landing page uses the light citrus surface (amber-100/amber-50) against
+ * the Midnight Blue used in product areas (dashboard, admin, course player). The distinction is
  * deliberate: a marketing page reads open and inviting, the product itself
  * (below, via Button/Badge default variants and the rest of the app) stays
- * the brand's dark "app" surface. Because of that split, this page avoids
+ * the dark app surface. Because of that split, this page avoids
  * the shared Card/Accordion primitives — their brand-book dark styling
  * (Card: Midnight Blue bg, white text) is correct for every other page but
  * would be unreadable here, so course/testimonial cards use bespoke light
- * markup instead. Button/Badge's *default* (solid gold) variant works on
+ * markup instead. Button/Badge's *default* (solid citrus) variant works on
  * any background and is reused as-is; their outline/ghost/secondary
  * variants assume a dark page and are avoided here.
  *
@@ -103,7 +102,7 @@ export default async function HomePage() {
             className="pointer-events-none absolute inset-0 opacity-70"
             style={{
               background:
-                "radial-gradient(560px circle at 12% -10%, rgba(201,162,39,0.22), transparent 60%), radial-gradient(480px circle at 92% 10%, rgba(16,185,129,0.12), transparent 60%)",
+                "radial-gradient(560px circle at 12% -10%, rgba(148,200,61,0.2), transparent 60%), radial-gradient(480px circle at 92% 10%, rgba(16,185,129,0.12), transparent 60%)",
             }}
           />
           <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-12 sm:pb-16 sm:pt-20 lg:pb-20 lg:pt-24">

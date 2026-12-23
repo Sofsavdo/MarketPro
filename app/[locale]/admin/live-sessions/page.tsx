@@ -11,16 +11,13 @@ import { formatDateTime } from "@/lib/utils";
 export default async function AdminLiveSessionsPage() {
   const supabase = await createAdminClient();
 
-  const { data: sessions } = await supabase
-    .from("live_sessions")
-    .select("*")
-    .order("scheduled_at", { ascending: false });
-
-  const { data: courses } = await supabase
-    .from("courses")
-    .select("id, title_uz")
-    .eq("is_published", true)
-    .order("order_index", { ascending: true });
+  const [sessionsResult, coursesResult] = await Promise.all([
+    supabase.from("live_sessions").select("*").order("scheduled_at", { ascending: false }),
+    supabase.from("courses").select("id, title_uz").eq("is_published", true)
+      .order("order_index", { ascending: true }),
+  ]);
+  const sessions = sessionsResult.data;
+  const courses = coursesResult.data;
 
   const courseById = new Map((courses ?? []).map((c) => [c.id, c.title_uz]));
 
