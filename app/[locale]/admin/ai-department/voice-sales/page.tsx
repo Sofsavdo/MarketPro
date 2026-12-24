@@ -1,54 +1,29 @@
 import { PhoneCall, Radio, ShieldCheck, TriangleAlert } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/lms/admin-actions";
-import { getElevenLabsStatus, listCampaignCalls, listCampaigns } from "@/lib/voice-sales/elevenlabs";
-import { manageVoiceCampaign } from "@/lib/voice-sales/actions";
+import { getElevenLabsStatus } from "@/lib/voice-sales/elevenlabs";
 import { VoiceCampaignForm } from "@/components/admin/voice-campaign-form";
 import { VoiceAgentPlayground } from "@/components/admin/voice-agent-playground";
 import { VoiceQaFeedbackForm } from "@/components/admin/voice-qa-feedback-form";
 import { VoiceAgentProvisionForm } from "@/components/admin/voice-agent-provision-form";
-import { VoiceCallReview } from "@/components/admin/voice-call-review";
+import { VoiceCampaignHistory } from "@/components/admin/voice-campaign-history";
+import { ColdLeadImportForm } from "@/components/admin/cold-lead-import-form";
 
 export const dynamic = "force-dynamic";
-
-type VoiceCampaignRow = {
-  campaign_id?: string;
-  id?: string;
-  call_name?: string;
-  name?: string;
-  status?: string;
-  campaign_status?: string;
-  counts?: { leads?: number; terminal_leads?: number };
-};
-type VoiceCallRow = {
-  intent_id?: string;
-  conversation_id?: string | null;
-  conversationId?: string | null;
-  phone_number?: string | null;
-  intent_type?: string | null;
-  call_result?: string | null;
-  status?: string | null;
-  outcome?: string | null;
-};
 
 export default async function VoiceSalesPage() {
   await requireAdmin();
   const admin = await createAdminClient();
-  const status = await getElevenLabsStatus();
-  const [leadsResult, campaignsResult] = await Promise.all([
+  const [status, leadsResult, prospectsResult] = await Promise.all([
+    getElevenLabsStatus(),
     admin.from("profiles").select("id, full_name, phone", { count: "exact" })
       .eq("voice_call_consent", true).is("voice_call_opted_out_at", null)
       .not("phone", "is", null).order("created_at", { ascending: false }).limit(100),
-    status.configured ? listCampaigns().then((data) => ({ data: data as VoiceCampaignRow[], error: null })).catch((error) => ({ data: [] as VoiceCampaignRow[], error })) : Promise.resolve({ data: [] as VoiceCampaignRow[], error: null }),
+    admin.from("voice_sales_prospects").select("id, full_name, phone, voice_call_consent_at, voice_call_consent_source")
+      .eq("voice_call_consent", true).is("voice_call_opted_out_at", null).order("created_at", { ascending: false }).limit(200),
   ]);
   const leads = leadsResult.data;
   const count = leadsResult.count;
-  const campaigns = campaignsResult.data.slice(0, 12);
-  const calls = await Promise.all(campaigns.slice(0, 4).map((campaign) => {
-    const id = campaign.campaign_id ?? campaign.id;
-    return id ? listCampaignCalls(id).then((rows) => ({ id, rows: rows as VoiceCallRow[], error: null })).catch((error) => ({ id, rows: [] as VoiceCallRow[], error })) : Promise.resolve({ id: "", rows: [] as VoiceCallRow[], error: null });
-  }));
-  const recentCalls = calls.flatMap((group) => group.rows.map((call) => ({ ...call, campaignId: group.id }))).slice(0, 18);
 
   return (
     <div className="space-y-6">
@@ -83,11 +58,17 @@ export default async function VoiceSalesPage() {
             <Radio className="h-5 w-5 text-amber-400" />
           </div>
           {leadsResult.error && <p className="mt-4 rounded-lg border border-rose-900/60 bg-rose-500/5 p-3 text-sm text-rose-300">Ovozli rozilik ustunlari live bazada yo‘q. Supabase Dashboard → SQL Editor’da repodagi <code>supabase/migrations/202612230001_voice_sales_consent.sql</code> faylini bir marta ishga tushiring, so‘ng sahifani yangilang.</p>}
-          <div className="mt-4"><VoiceCampaignForm leads={leads ?? []} disabled={!status.phoneReady || Boolean(leadsResult.error)} /></div>
+          <div className="mt-4"><VoiceCampaignForm leads={leads ?? []} prospects={prospectsResult.data ?? []} disabled={!status.phoneReady || Boolean(leadsResult.error)} /></div>
+          {prospectsResult.error && <p className="mt-3 text-xs text-amber-300">Sovuq baza migratsiyasi hali qo‘llanmagan. Import uchun `supabase/migrations/202612240003_voice_sales_prospects.sql` ni Supabase SQL Editor’da bajaring.</p>}
+          <div className="mt-5 border-t border-slate-800 pt-5">
+            <h4 className="font-semibold text-white">Sovuq baza (CSV)</h4>
+            <p className="mt-1 text-xs leading-5 text-slate-400">Faqat reklama qo‘ng‘irog‘i va audioyozuvga oldindan yozma/elektron rozilik bergan kontaktlarni import qiling. Har qatorda rozilik sanasi va manbasi bo‘lishi shart.</p>
+            <ColdLeadImportForm disabled={!status.phoneReady} />
+          </div>
         </div>
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
           <div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-emerald-400" /><h3 className="font-semibold text-white">Rozilik va xavfsizlik</h3></div>
-          <p className="mt-3 text-sm leading-6 text-slate-400">Ro‘yxatdan o‘tishda qo‘ng‘iroq roziligi alohida va ixtiyoriy saqlanadi. Profil sahifasida qaytarish mumkin; kampaniyadan oldin serverda yana tekshiriladi. “Qo‘ng‘iroq qilmang” so‘rovida Campaign Manager stop qoidasi ishlaydi.</p>
+          <p className="mt-3 text-sm leading-6 text-slate-400">Import qilingan sovuq kontakt ham faqat reklama qo‘ng‘irog‘i va yozuvga oldindan roziligi hujjatlashtirilgan bo‘lsa kampaniyaga qo‘shiladi. Rozilikni qaytarish yoki “qo‘ng‘iroq qilmang” so‘rovi kelganda raqamni darhol suppression ro‘yxatiga kiriting.</p>
           <p className="mt-3 text-sm leading-6 text-amber-200/80">Yozuvlar chiqishi uchun ElevenLabs’da audio recording yoqilgan va retention muddati belgilangan bo‘lishi kerak. ROP audio talaffuz/ohangni Gemini orqali, transcriptni esa matn asosida tahlil qiladi. Rozilik Google Gemini AI tahlilini ham ochiq ko‘rsatadi; avvalgi roziliklarni qayta tasdiqlatish uchun migration ularni bekor qiladi.</p>
           <p className="mt-3 text-sm text-slate-500">Rozilik bergan raqamlar: <strong className="text-white">{count ?? 0}</strong></p>
         </div>
@@ -102,48 +83,11 @@ export default async function VoiceSalesPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-        <h3 className="font-semibold text-white">ElevenLabs kampaniyalari</h3>
-        {campaignsResult.error ? <p className="mt-3 text-sm text-rose-300">Kampaniyalarni olishda xato: {campaignsResult.error instanceof Error ? campaignsResult.error.message : "API xatosi"}</p> : campaigns.length ? (
-          <div className="mt-3 divide-y divide-slate-800">{campaigns.map((campaign, index) => {
-            const campaignId = campaign.campaign_id ?? campaign.id;
-            const state = campaign.status ?? campaign.campaign_status ?? "draft";
-            return <div key={campaignId ?? index} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-              <div className="min-w-0"><p className="truncate text-slate-200">{campaign.call_name ?? campaign.name ?? campaignId ?? "Kampaniya"}</p><p className="mt-1 text-xs text-slate-500">{campaign.counts?.leads ?? "—"} lead · {campaign.counts?.terminal_leads ?? 0} yakunlangan</p></div>
-              <div className="flex items-center gap-2"><span className="text-slate-400">{state}</span>
-                {campaignId && (state === "active" || state === "running") && <CampaignAction id={campaignId} action="pause" label="To‘xtatib turish" />}
-                {campaignId && state === "paused" && <CampaignAction id={campaignId} action="resume" label="Davom ettirish" />}
-                {campaignId && !["completed", "stopped", "failed", "stopping"].includes(state) && <CampaignAction id={campaignId} action="stop" label="Bekor qilish" danger />}
-              </div>
-            </div>;
-          })}</div>
-        ) : <p className="mt-3 text-sm text-slate-500">Hozircha kampaniya yo‘q.</p>}
-      </section>
-      {recentCalls.length > 0 && <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-        <h3 className="font-semibold text-white">So‘nggi qo‘ng‘iroqlar</h3>
-        <p className="mt-1 text-xs text-slate-500">Yozuv va transkript ElevenLabs suhbat identifikatori mavjud, audio retention yoqilgan qo‘ng‘iroqlarda chiqadi.</p>
-        <div className="mt-3 divide-y divide-slate-800">{recentCalls.map((call, index) => {
-          const conversationId = call.conversation_id ?? call.conversationId;
-          return <div key={call.intent_id ?? `${call.campaignId}-${index}`} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-            <span className="text-slate-300">{call.phone_number ?? "Raqam yashirilgan"}</span>
-            <span className="text-slate-500">{call.intent_type === "initial" ? "Birinchi qo‘ng‘iroq" : call.intent_type ?? "Qo‘ng‘iroq"}</span>
-            <span className={call.call_result === "answered" ? "text-emerald-300" : "text-slate-400"}>{call.call_result ?? call.status ?? call.outcome ?? "navbatda"}</span>
-            {conversationId && <VoiceCallReview conversationId={conversationId} />}
-          </div>;
-        })}</div>
-      </section>}
+      <VoiceCampaignHistory configured={status.configured} />
     </div>
   );
 }
 
 function StatusCard({ label, value, ready }: { label: string; value: string; ready: boolean }) {
   return <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3"><p className="text-xs uppercase tracking-wide text-slate-500">{label}</p><p className={`mt-1 break-words text-sm ${ready ? "text-emerald-300" : "text-amber-200"}`}>{value}</p></div>;
-}
-
-function CampaignAction({ id, action, label, danger = false }: { id: string; action: "pause" | "resume" | "stop"; label: string; danger?: boolean }) {
-  return <form action={manageVoiceCampaign}>
-    <input type="hidden" name="campaignId" value={id} />
-    <input type="hidden" name="campaignAction" value={action} />
-    <button className={`rounded-md border px-2 py-1 text-xs ${danger ? "border-rose-900/60 text-rose-300 hover:bg-rose-500/10" : "border-slate-700 text-slate-300 hover:bg-slate-800"}`}>{label}</button>
-  </form>;
 }

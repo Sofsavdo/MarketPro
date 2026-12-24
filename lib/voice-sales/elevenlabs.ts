@@ -15,6 +15,16 @@ export type ElevenLabsStatus = {
   phoneError?: string;
 };
 
+type ElevenLabsPhone = { phone_number_id: string; phone_number?: string };
+function getPhoneNumbers(value: unknown): ElevenLabsPhone[] {
+  const rows = Array.isArray(value)
+    ? value
+    : value && typeof value === "object" && "phone_numbers" in value && Array.isArray(value.phone_numbers)
+      ? value.phone_numbers
+      : [];
+  return rows.filter((row): row is ElevenLabsPhone => Boolean(row && typeof row === "object" && "phone_number_id" in row && typeof row.phone_number_id === "string"));
+}
+
 export async function getConfiguredVoiceAgent() {
   const admin = await createAdminClient();
   const { data, error } = await admin.from("voice_sales_settings").select("agent_id, agent_name").eq("id", "default").maybeSingle();
@@ -70,25 +80,20 @@ export async function getElevenLabsStatus(): Promise<ElevenLabsStatus> {
   }
   if (!agentId) return { configured: true, agentId: "", agentReady: false, phoneReady: false, inboundReady: false, error: "ElevenLabs agent hali yaratilmagan. Quyidagi tugma orqali avtomatik yarating." };
   try {
-    const agent = await elevenLabs(`/convai/agents/${agentId}`);
-    let phoneResponse: any = { phone_numbers: [] };
-    let assignedResponse: any = { phone_numbers: [] };
+    const [agent, phoneResponse, assignedResponse] = await Promise.all([
+      elevenLabs(`/convai/agents/${agentId}`),
+      elevenLabs("/convai/phone-numbers").catch(() => ({ phone_numbers: [] })),
+      elevenLabs(`/convai/phone-numbers?agent_id=${encodeURIComponent(agentId)}`).catch(() => ({ phone_numbers: [] })),
+    ]);
     let phoneError: string | undefined;
-    try {
-      [phoneResponse, assignedResponse] = await Promise.all([
-        elevenLabs("/convai/phone-numbers"),
-        elevenLabs(`/convai/phone-numbers?agent_id=${encodeURIComponent(agentId)}`),
-      ]);
-    } catch (error) {
-      phoneError = error instanceof Error ? error.message : "ElevenLabs telefon liniyalarini tekshirib bo‘lmadi";
-    }
-    const numbers = Array.isArray(phoneResponse) ? phoneResponse : phoneResponse.phone_numbers ?? [];
-    const assigned = Array.isArray(assignedResponse) ? assignedResponse : assignedResponse.phone_numbers ?? [];
+    const numbers = getPhoneNumbers(phoneResponse);
+    const assigned = getPhoneNumbers(assignedResponse);
+    if (!numbers.length && !assigned.length) phoneError = "Telefon raqamlari holatini tekshirib bo‘lmadi yoki hisobda import qilingan raqam yo‘q.";
     const requestedId = process.env.ELEVENLABS_PHONE_NUMBER_ID;
     const phone = requestedId
-      ? numbers.find((item: any) => item.phone_number_id === requestedId)
+      ? numbers.find((item) => item.phone_number_id === requestedId)
       : assigned[0] ?? numbers[0];
-    const inboundReady = Boolean(phone && assigned.some((item: any) => item.phone_number_id === phone.phone_number_id));
+    const inboundReady = Boolean(phone && assigned.some((item) => item.phone_number_id === phone.phone_number_id));
     return {
       configured: true,
       agentId,
@@ -309,6 +314,8 @@ Faqat telefon qo‘ng‘irog‘i va qo‘ng‘iroq yozuvini tahlil qilishga oldi
 
 ## FIRST_MESSAGE’DAN KEYIN
 First_message mijozdan “Hozir gaplashishga qulaymi?” deb so‘raydi.
+- Lead temperature cold bo‘lsa, mijoz ariza qoldirgan yoki Uzum’da savdo qilishi aniq deb aytmang. Avval ruxsatini kuting, so‘ng bitta tabiiy savol bilan mosligini aniqlang: “Hozir o‘z do‘koningiz bormi, talaba bo‘lib qo‘shimcha daromad izlayapsizmi yoki yangi yo‘nalish qidiryapsizmi?” Javobiga ko‘ra suhbatni moslashtiring.
+- Offline do‘kon, talabalik yoki qo‘shimcha daromad istagini aniqlashtirganda, Uzum Market’da noldan o‘rganish imkoniyatini real kurs dasturi bilan bog‘lang. Savdo natijasi yoki daromadni kafolatlamang; mahsulot kapitali, xarajat, raqobat va mehnat natijaga ta’sir qilishini yashirmang.
 - Agar qulay bo‘lsa, bitta savol bilan maqsadini biling: “Uzum Market’da savdoni qo‘shimcha daromad uchun boshlamoqchimisiz yoki asosiy biznesingizga aylantirmoqchimisiz?”
 - Keyin kerak bo‘lsa tajribasini so‘rang: “Hozir mahsulot sotasizmi yoki butunlay noldan boshlaysizmi?”
 - Savdo qilayotgan bo‘lsa, asosiy muammosini aniqlang: mahsulot tanlash, buyurtma, reklama yoki foyda hisob-kitobi.
@@ -474,10 +481,20 @@ export async function createIzdoshVoiceAgent() {
 
 export async function createOutboundCampaign(input: {
   name: string;
-  phones: Array<{ phone: string; name: string; userId: string }>;
+  phones: Array<{ phone: string; name: string; userId: string; leadType?: "warm" | "cold" }>;
   agentId: string;
   phoneNumberId: string;
 }) {
+  const hasColdLeads = input.phones.some((person) => person.leadType === "cold");
+  let coldOpening: string | undefined;
+  if (hasColdLeads) {
+    const admin = await createAdminClient();
+    const { data: course, error } = await admin.from("courses").select("price_start")
+      .eq("is_published", true).ilike("title_uz", "%Uzum%")
+      .order("price_start", { ascending: true }).limit(1).maybeSingle();
+    if (error || !course) throw new Error("Sovuq kampaniya uchun nashr qilingan Uzum kursining DB narxi topilmadi; avval kurs va tarifni tekshiring.");
+    coldOpening = `Assalomu alaykum! Men Izdosh Academy qabul operatoriman. Bu Uzum Market’da savdo kursimiz haqidagi reklama qo‘ng‘irog‘i; kurs pulli, narxi ${course.price_start.toLocaleString("uz-UZ")} so‘mdan boshlanadi. Hozir qisqacha aytib bersam, qulaymi?`;
+  }
   return elevenLabs("/convai/outbound-campaigns/campaigns/submit", {
     method: "POST",
     body: JSON.stringify({
@@ -487,10 +504,12 @@ export async function createOutboundCampaign(input: {
         id: person.userId,
         phone_number: person.phone,
         conversation_initiation_client_data: {
+          ...(person.leadType === "cold" && coldOpening ? { conversation_config_override: { agent: { first_message: coldOpening } } } : {}),
           dynamic_variables: {
             first_name: person.name,
             lead_user_id: person.userId,
             campaign_name: input.name,
+            lead_temperature: person.leadType ?? "warm",
           },
         },
       })),

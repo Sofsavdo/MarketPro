@@ -39,29 +39,99 @@ export async function startVoiceCampaign(_previous: VoiceCampaignActionState, fo
     if (!status.configured || !status.agentReady || !status.phoneReady || !status.phoneNumberId) throw new Error("ElevenLabs agent va unga biriktirilgan telefon liniyasi tayyor emas.");
     const name = String(formData.get("campaignName") ?? "").trim().slice(0, 90);
     const ids = formData.getAll("leadId").map(String).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
-    if (!name || ids.length === 0 || ids.length > 100) throw new Error("Kampaniya nomi va 1–100 ta lead tanlang.");
+    const prospectIds = formData.getAll("prospectId").map(String).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+    if (!name || ids.length + prospectIds.length === 0 || ids.length + prospectIds.length > 200) throw new Error("Kampaniya nomi va 1–200 ta rozilikli kontakt tanlang.");
 
     const admin = await createAdminClient();
-    const { data: leads, error } = await admin
+    const { data: leads, error } = ids.length ? await admin
       .from("profiles")
       .select("id, full_name, phone")
       .in("id", ids)
       .eq("voice_call_consent", true)
-      .is("voice_call_opted_out_at", null);
+      .is("voice_call_opted_out_at", null) : { data: [], error: null };
     if (error) throw error;
-    const eligible = (leads ?? []).filter((lead) => lead.phone && /^\+[1-9]\d{7,14}$/.test(lead.phone));
-    if (!eligible.length) throw new Error("Tanlangan leadlarda rozilikli, xalqaro formatdagi telefon raqam topilmadi.");
+    const { data: prospects, error: prospectError } = prospectIds.length
+      ? await admin.from("voice_sales_prospects").select("id, full_name, phone").in("id", prospectIds).eq("voice_call_consent", true).is("voice_call_opted_out_at", null)
+      : { data: [], error: null };
+    if (prospectError) throw prospectError;
+    const existingPhones = (leads ?? []).filter((lead) => lead.phone && /^\+[1-9]\d{7,14}$/.test(lead.phone))
+      .map((lead) => ({ phone: lead.phone!, name: lead.full_name || "Mijoz", userId: lead.id, leadType: "warm" as const }));
+    const coldPhones = (prospects ?? []).filter((lead) => lead.phone && /^\+[1-9]\d{7,14}$/.test(lead.phone))
+      .map((lead) => ({ phone: lead.phone!, name: lead.full_name || "Mijoz", userId: lead.id, leadType: "cold" as const }));
+    const byPhone = new Map([...existingPhones, ...coldPhones].map((lead) => [lead.phone, lead]));
+    const eligible = [...byPhone.values()];
+    if (!eligible.length) throw new Error("Tanlangan kontaktlarda amaldagi rozilikli, xalqaro formatdagi telefon raqam topilmadi.");
 
     await createOutboundCampaign({
       name,
       agentId: status.agentId,
       phoneNumberId: status.phoneNumberId,
-      phones: eligible.map((lead) => ({ phone: lead.phone!, name: lead.full_name || "Mijoz", userId: lead.id })),
+      phones: eligible,
     });
     revalidatePath("/admin/ai-department/voice-sales");
     return { error: null, success: `${eligible.length} ta lead kampaniyaga yuborildi.` };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Kampaniya yaratishda xato yuz berdi.", success: null };
+  }
+}
+
+function parseCsvLine(line: string): string[] {
+  const fields: string[] = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"' && quoted && line[i + 1] === '"') { field += '"'; i++; }
+    else if (char === '"') quoted = !quoted;
+    else if (char === "," && !quoted) { fields.push(field.trim()); field = ""; }
+    else field += char;
+  }
+  fields.push(field.trim());
+  return fields;
+}
+
+function normalizePhone(value: string) {
+  let phone = value.replace(/[\s().-]/g, "");
+  if (phone.startsWith("00")) phone = `+${phone.slice(2)}`;
+  if (!phone.startsWith("+") && /^\d{9}$/.test(phone)) phone = `+998${phone}`;
+  else if (!phone.startsWith("+") && /^998\d{9}$/.test(phone)) phone = `+${phone}`;
+  return /^\+[1-9]\d{7,14}$/.test(phone) ? phone : "";
+}
+
+export async function importColdVoiceLeads(_previous: VoiceCampaignActionState, formData: FormData): Promise<VoiceCampaignActionState> {
+  try {
+    await requireAdmin();
+    const file = formData.get("csvFile");
+    if (!(file instanceof File) || file.size < 1 || file.size > 900_000) throw new Error("900 KB gacha bo‘lgan CSV fayl yuklang.");
+    const lines = (await file.text()).replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => line.trim());
+    if (lines.length < 2 || lines.length > 201) throw new Error("CSV header va 1–200 ta kontakt qatori bo‘lishi kerak.");
+    const header = parseCsvLine(lines[0]).map((value) => value.toLowerCase());
+    const index = (key: string) => header.indexOf(key);
+    const phoneIndex = index("phone");
+    const nameIndex = index("name");
+    const dateIndex = index("consent_date");
+    const sourceIndex = index("consent_source");
+    if ([phoneIndex, dateIndex, sourceIndex].some((value) => value < 0)) throw new Error("Ustunlar: phone,name,consent_date,consent_source. Rozilik sanasi va manbasi shart.");
+    const seen = new Set<string>();
+    const rows = lines.slice(1).map((line, rowIndex) => {
+      const values = parseCsvLine(line);
+      const phone = normalizePhone(values[phoneIndex] ?? "");
+      const consentAt = new Date(values[dateIndex] ?? "");
+      const source = (values[sourceIndex] ?? "").trim().slice(0, 500);
+      if (!phone) throw new Error(`${rowIndex + 2}-qator: telefon raqami xalqaro formatda emas.`);
+      if (seen.has(phone)) throw new Error(`${rowIndex + 2}-qator: takroriy telefon raqami.`);
+      if (Number.isNaN(consentAt.getTime()) || consentAt.getTime() > Date.now()) throw new Error(`${rowIndex + 2}-qator: rozilik sanasi noto‘g‘ri yoki kelajakda.`);
+      if (!source) throw new Error(`${rowIndex + 2}-qator: rozilik manbasi bo‘sh.`);
+      seen.add(phone);
+      return { phone, full_name: (values[nameIndex] ?? "").trim().slice(0, 120) || null, voice_call_consent: true, voice_call_consent_at: consentAt.toISOString(), voice_call_consent_source: source, lead_temperature: "cold" as const };
+    });
+    const admin = await createAdminClient();
+    const { data, error } = await admin.from("voice_sales_prospects").upsert(rows, { onConflict: "phone", ignoreDuplicates: true }).select("id");
+    if (error) throw error;
+    revalidatePath("/admin/ai-department/voice-sales");
+    return { error: null, success: `${data?.length ?? 0} ta sovuq kontakt import qilindi. Takroriy raqamlar qayta faollashtirilmadi.` };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Sovuq bazani import qilib bo‘lmadi.", success: null };
   }
 }
 

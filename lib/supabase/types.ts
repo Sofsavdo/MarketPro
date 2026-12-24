@@ -67,6 +67,29 @@ export interface Database {
           voice_call_opted_out_at?: string | null;
         }
       >;
+      voice_sales_prospects: Table<
+        {
+          id: string;
+          phone: string;
+          full_name: string | null;
+          voice_call_consent: boolean;
+          voice_call_consent_at: string | null;
+          voice_call_consent_source: string | null;
+          voice_call_opted_out_at: string | null;
+          lead_temperature: "cold" | "warm" | "hot";
+          created_at: string;
+          updated_at: string;
+        },
+        {
+          phone: string;
+          full_name?: string | null;
+          voice_call_consent?: boolean;
+          voice_call_consent_at?: string | null;
+          voice_call_consent_source?: string | null;
+          voice_call_opted_out_at?: string | null;
+          lead_temperature?: "cold" | "warm" | "hot";
+        }
+      >;
       courses: Table<
         {
           id: string;
