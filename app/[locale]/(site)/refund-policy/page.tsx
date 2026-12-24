@@ -1,7 +1,12 @@
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ShieldCheck } from "lucide-react";
 
-export default async function RefundPolicyPage() {
+export const dynamic = "force-static";
+export const revalidate = 3600;
+
+export default async function RefundPolicyPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations("legal.refund");
 
   return (

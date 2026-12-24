@@ -1,7 +1,12 @@
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 
-export default async function TermsPage() {
+export const dynamic = "force-static";
+export const revalidate = 3600;
+
+export default async function TermsPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations("legal.terms");
   const tFooter = await getTranslations("footer");
 
