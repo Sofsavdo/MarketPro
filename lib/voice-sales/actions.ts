@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/lms/admin-actions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { createClient } from "@/lib/supabase/server";
 import { applyIzdoshSalesVoice, createIzdoshVoiceAgent, createOutboundCampaign, getConfiguredVoiceAgent, getElevenLabsStatus, updateCampaign } from "@/lib/voice-sales/elevenlabs";
+import { SALES_ROP_PROMPT } from "@/lib/voice-sales/rop-prompt";
 
 export type VoiceCampaignActionState = { error: string | null; success: string | null };
 
@@ -12,6 +13,14 @@ export async function provisionVoiceAgent(_previous: VoiceCampaignActionState, _
   try {
     await requireAdmin();
     if (!process.env.ELEVENLABS_API_KEY) throw new Error("Avval Railway Variables’da ELEVENLABS_API_KEY (sk_ bilan boshlanuvchi maxfiy key) kiriting va deploy qiling.");
+    const admin = await createAdminClient();
+    const { error: ropError } = await admin.from("ai_agents").upsert({
+      key: "sales_rop",
+      name: "Savdo ROP",
+      role_title: "Online savdo, ta’lim kurslari va AI qo‘ng‘iroqlar sifat nazorati rahbari",
+      system_prompt: SALES_ROP_PROMPT,
+    }, { onConflict: "key" });
+    if (ropError) throw new Error(`Savdo ROP yo‘riqnomasini yangilab bo‘lmadi: ${ropError.message}`);
     const current = await getConfiguredVoiceAgent();
     if (current.agentId) {
       const status = await getElevenLabsStatus();
@@ -22,7 +31,6 @@ export async function provisionVoiceAgent(_previous: VoiceCampaignActionState, _
       }
     }
     const created = await createIzdoshVoiceAgent();
-    const admin = await createAdminClient();
     const { error } = await admin.from("voice_sales_settings").upsert({ id: "default", agent_id: created.agentId, agent_name: created.agentName, updated_at: new Date().toISOString() });
     if (error) throw new Error(`Agent ElevenLabs’da yaratildi (${created.agentId}), ammo Supabase’da saqlanmadi: ${error.message}. Migratsiyani qo‘llang va yana urinib ko‘ring.`);
     revalidatePath("/admin/ai-department/voice-sales");

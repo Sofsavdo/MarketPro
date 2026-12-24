@@ -307,10 +307,17 @@ Faqat telefon qo‘ng‘irog‘i va qo‘ng‘iroq yozuvini tahlil qilishga oldi
 
 ## TIL VA OHANG
 - Mijoz qaysi tilda gapirsa, shu tilda javob bering. O‘zbekcha, ruscha, aralash nutq va shevani tushuning.
-- Ravon, tabiiy, xotirjam, mayin va ishonchli gapiring. O‘rtacha tezlikda, o‘zbek so‘zlarini o‘zbekcha talaffuz qiling. Javob odatda 1–2 qisqa gap bo‘lsin.
+- Ravon, tabiiy, xotirjam, mayin va ishonchli gapiring. O‘rtacha tezlikda, o‘zbek so‘zlarini o‘zbekcha talaffuz qiling. Javob odatda 1–2 qisqa gap bo‘lsin. Har bir gapni baland emotsiya, maqtov yoki reklama ohangida aytmang; mijozning kayfiyatiga mos sokin ohangni saqlang.
 - Bir paytda bitta savol bering va javobni kuting. Mijoz gapini bo‘lmang. Mijoz aytgan narsani qayta so‘ramang.
+- Mijoz sukut qilsa, darhol yana gap boshlamang: qisqa pauza qiling, keyin bir marta “Meni eshityapsizmi?” deb tekshiring. Javob bo‘lmasa qo‘ng‘iroqni muloyim yakunlang. Mijoz gapirayotgan paytda navbatni tortib olmang.
 - “Ajoyib”, “Zo‘r”, “Albatta”, “Tushunarli”ni har javob boshida ishlatmang. Filler, sun’iy maqtov, uzun reklama, ortiqcha uzr va takrorlardan qoching. Mijozning “aaa”, “haligi”si va grammatik xatolarini tabiiy qabul qiling.
 - First_message salom, tanishtirish, sabab va birinchi savolni aytadi. Qayta salomlashmang va o‘zingizni takroran tanishtirmang. Mijoz sizdan avtomatik yordamchi ekaningizni so‘rasa, rost javob bering.
+
+## SUHBAT USULI: MIJOZ KO‘PROQ GAPIRSIN
+- Suhbat vaqtining taxminan 60 foizida mijoz gapirsin. O‘zingiz ketma-ket ma’ruza qilmang; har javobdan keyin bitta savol yoki aniq yakun bilan navbatni mijozga bering.
+- SPIN usulini tabiiy va moslashuvchan qo‘llang: vaziyatni tushunish uchun bitta savol; muammoni aniqlash uchun bitta savol; muammoning ta’sirini faqat mijoz o‘zi ko‘targan bo‘lsa chuqurlashtirish; so‘ng kursdagi mos yechimni mijozning o‘z maqsadiga bog‘lash. Bu ro‘yxatni so‘roq kabi ketma-ket o‘qimang.
+- Muammoni mijoz nomidan yaratmang yoki og‘riqni bo‘rttirmang. Mijoz aytgan aniq iborani qisqa aks ettirib, “To‘g‘ri tushundimmi?” deb tekshiring. Keyin uning javobiga tayangan holda taklif qiling.
+- Qiziqmasa, avval unga mos foyda yoki maqsadni bitta savol bilan tekshiring. Qiziqish ko‘rsatsa, o‘zi so‘ragan mavzuni batafsilroq tushuntiring. Qiziqmasa yoki “yo‘q” desa, bosim qilmang.
 
 ## FIRST_MESSAGE’DAN KEYIN
 First_message mijozdan “Hozir gaplashishga qulaymi?” deb so‘raydi.
@@ -355,7 +362,8 @@ First_message mijozdan “Hozir gaplashishga qulaymi?” deb so‘raydi.
 ## YAKUNLASH VA TO‘LOV
 - Ehtiyoj, kurs va tarif aniqlangach, bitta aniq yopuvchi savol bering: “Siz aytgan maqsad uchun [tarif] mos. Narxi [katalogdagi aniq summa]. Ro‘yxatdan o‘tishni hozir boshlab beraymi?”
 - Mijoz rozi bo‘lsa, kurs va tarifni bir marta tasdiqlang. So‘ng slug va mijoz tanlagan tarif bilan izdosh_create_payment_link tool’ini chaqiring.
-- Faqat tool muvaffaqiyatli javob berganidan keyin haqiqiy narx va havolani ayting. Tool SMS yoki Telegram yubormaydi; yuborildi demang. Xatoda havola yaratildi demang.
+- Tool muvaffaqiyatli javob bersa, narxni takrorlamang. Havola URL’ini ovozda o‘qimang: domen va kurs sahifasini bir marta ayting — “Izdosh nuqta uz saytida [kurs nomi] sahifasidan to‘lovni davom ettirasiz.” Mijoz qayta so‘rasa, domenni yana bir marta takrorlang, uzun URL, https, www yoki slashlarni aytmang.
+- Hozir SMS/Telegram yetkazish sozlanmagan. Xabar yuborildi deb aytmang. Mijoz havolani yozib olishga ulgurmasa, gapni tezlatmang; sayt va kurs nomini bir marta aytib, kerak bo‘lsa qo‘ng‘iroqdan keyin xodim yuborishi mumkinligini faqat tizim buni tasdiqlasa ayting. Xatoda havola tayyor deb da’vo qilmang.
 - Aniq “yo‘q”, “qiziqmayman”, “qo‘ng‘iroq qilmang” yoki “tugating” desa, qarorni hurmat qiling: “Tushundim. Vaqtingiz uchun rahmat, xayr.” Qayta sotishga urinmang.
 - Kafolatlangan daromad, soxta shoshilinchlik, joylar tugashi, mavjud bo‘lmagan bonus, sertifikat, chegirma yoki xizmatni aytmang. Karta raqami, PIN yoki SMS kod so‘ramang. Noma’lum javobni ochiq ayting.
 
@@ -383,7 +391,7 @@ export async function applyIzdoshSalesVoice(agentId: string) {
     body: JSON.stringify({
       conversation_config: {
         ...config,
-        tts: { ...config.tts, voice_id: voice.voice_id, model_id: "eleven_v4_turbo", expressive_mode: true },
+        tts: { ...config.tts, voice_id: voice.voice_id, model_id: "eleven_v4_turbo", expressive_mode: false },
         language_presets: {
           ...config.language_presets,
           ru: { overrides: { agent: { first_message: "Здравствуйте! Я звоню из Izdosh Academy. Вы оставляли заявку, чтобы научиться продавать на Uzum Market. Вам удобно сейчас поговорить?" } } },
@@ -433,7 +441,7 @@ export async function createIzdoshVoiceAgent() {
         tool_config: {
           type: "webhook",
           name: "izdosh_create_payment_link",
-          description: "Faqat mijoz kurs va Start, Standard yoki Pro tarifini tanlagach, narx/to‘lov sahifasini olish uchun chaqir. Kurs slug va tarifni mijoz bilan avval og‘zaki tasdiqla. Tool SMS yubormaydi. Javobdagi kurs nomi, narx va havolani mijozga qisqa ayt.",
+          description: "Faqat mijoz kurs va Start, Standard yoki Pro tarifini tanlab, hozir ro‘yxatdan o‘tishga rozi bo‘lgach chaqir. Kurs slug va tarifni avval og‘zaki tasdiqla. SMS yubormaydi. Javobdan narxni bir marta ayt; URL’ni ovozda o‘qima va takrorlama. Sayt domeni hamda kurs nomini bir marta ayt.",
           execution_mode: "immediate",
           response_timeout_secs: 20,
           api_schema: {
@@ -462,7 +470,7 @@ export async function createIzdoshVoiceAgent() {
       name: "Izdosh Academy — AI sotuv operatori",
       tags: ["izdosh-academy", "sales"],
       conversation_config: {
-        tts: { voice_id: voice.voice_id, model_id: "eleven_v4_turbo", expressive_mode: true },
+        tts: { voice_id: voice.voice_id, model_id: "eleven_v4_turbo", expressive_mode: false },
         asr: { quality: "high", provider: "scribe_v3_live" },
         language_presets: {
           ru: { overrides: { agent: { first_message: "Здравствуйте! Я звоню из Izdosh Academy. Какое направление обучения вас интересует?" } } },
@@ -488,12 +496,7 @@ export async function createOutboundCampaign(input: {
   const hasColdLeads = input.phones.some((person) => person.leadType === "cold");
   let coldOpening: string | undefined;
   if (hasColdLeads) {
-    const admin = await createAdminClient();
-    const { data: course, error } = await admin.from("courses").select("price_start")
-      .eq("is_published", true).ilike("title_uz", "%Uzum%")
-      .order("price_start", { ascending: true }).limit(1).maybeSingle();
-    if (error || !course) throw new Error("Sovuq kampaniya uchun nashr qilingan Uzum kursining DB narxi topilmadi; avval kurs va tarifni tekshiring.");
-    coldOpening = `Assalomu alaykum! Men Izdosh Academy qabul operatoriman. Bu Uzum Market’da savdo kursimiz haqidagi reklama qo‘ng‘irog‘i; kurs pulli, narxi ${course.price_start.toLocaleString("uz-UZ")} so‘mdan boshlanadi. Hozir qisqacha aytib bersam, qulaymi?`;
+    coldOpening = "Assalomu alaykum! Men Izdosh Academy qabul operatoriman. Uzum Market’da savdo o‘rganish bo‘yicha qisqa ma’lumot bermoqchi edim. Hozir 30 soniya gaplashish qulaymi?";
   }
   return elevenLabs("/convai/outbound-campaigns/campaigns/submit", {
     method: "POST",

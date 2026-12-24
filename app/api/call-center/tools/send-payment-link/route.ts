@@ -27,17 +27,12 @@ export async function POST(request: Request) {
       .select("slug, title_uz, title_ru, title_en, price_start, price_standard, price_pro")
       .eq("slug", slug).eq("is_published", true).maybeSingle();
     if (error || !course) return NextResponse.json({ ok: false, error: "Kurs topilmadi yoki nashr qilinmagan" }, { status: 404 });
-    const price = tier === "start" ? course.price_start : tier === "pro" ? course.price_pro : course.price_standard;
-    const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://izdosh.uz").replace(/\/$/, "");
-    const paymentUrl = `${site}/uz/courses/${course.slug}`;
     return NextResponse.json({
       ok: true,
       course_title: course.title_uz,
       selected_tier: tier,
-      price_uzs: price,
-      payment_url: paymentUrl,
       sms_delivery: "not_configured",
-      message: "Havolani mijozga ovozda ayting. SMS provayderi sozlanmagani sababli SMS yuborilmadi va yuborilgan deb aytmang.",
+      spoken_message: `To‘lov sahifasi izdosh nuqta uz saytida, ${course.title_uz} kursi sahifasida. URL’ni o‘qimang yoki narxni takrorlamang. SMS yuborilmadi.`,
     });
   } catch (error) {
     console.error("[voice-sales/payment-link]", error);

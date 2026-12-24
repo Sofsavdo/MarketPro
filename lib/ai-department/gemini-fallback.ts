@@ -179,6 +179,7 @@ function fromGeminiResponse(response: {
 }
 
 async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
+  if (!process.env.GEMINI_API_KEY) throw new Error("AI provayder sozlanmagan. Railway Variables’da GEMINI_API_KEY yoki amaldagi ANTHROPIC_API_KEY kiriting.");
   const ai = getGenAI();
   // gemini-2.5-flash was retired for new API keys (a fresh key now gets a
   // 404 telling it to use gemini-3.6-flash instead) — see GEMINI_MODEL to
@@ -186,15 +187,24 @@ async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
   const model = process.env.GEMINI_MODEL || "gemini-3.6-flash";
   const tools = toGeminiTools(params.tools);
 
-  const response = await ai.models.generateContent({
-    model,
-    contents: toGeminiContents(params.messages),
-    config: {
-      systemInstruction: params.system,
-      tools: tools.length > 0 ? tools : undefined,
-      maxOutputTokens: params.max_tokens,
-    },
-  });
+  let response;
+  try {
+    response = await ai.models.generateContent({
+      model,
+      contents: toGeminiContents(params.messages),
+      config: {
+        systemInstruction: params.system,
+        tools: tools.length > 0 ? tools : undefined,
+        maxOutputTokens: params.max_tokens,
+      },
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "noma’lum xato";
+    if (/api key|api_key|x-api-key|unauthorized|permission denied/i.test(detail)) {
+      throw new Error("Gemini API kaliti yaroqsiz yoki ruxsatsiz. Railway Variables’dagi GEMINI_API_KEY qiymatini tekshiring; kalitni chatga yubormang.");
+    }
+    throw error;
+  }
 
   return fromGeminiResponse(response);
 }
@@ -222,11 +232,22 @@ export async function createMessageWithFallback(
     } as Anthropic.MessageCreateParamsNonStreaming);
     return { content: response.content, stop_reason: response.stop_reason };
   } catch (err) {
+    if (err instanceof Anthropic.APIError && err.status === 401 && !process.env.GEMINI_API_KEY) {
+      throw new Error("Anthropic API key yaroqsiz (401). Railway Variables’da amaldagi ANTHROPIC_API_KEY yoki GEMINI_API_KEY kiriting; keyin redeploy qiling.");
+    }
     if (!process.env.GEMINI_API_KEY || !shouldFallbackToGemini(err)) throw err;
     console.error(
       "[ai-department] Anthropic call failed, falling back to Gemini:",
       err instanceof Error ? err.message : err,
     );
-    return callGemini(params);
+    try {
+      return await callGemini(params);
+    } catch (fallbackError) {
+      if (fallbackError instanceof Error && fallbackError.message.startsWith("Gemini API kaliti")) throw fallbackError;
+      if (err instanceof Anthropic.APIError && err.status === 401) {
+        throw new Error("Anthropic API key yaroqsiz (401), Gemini zaxira ulanishi ham javob bermadi. Railway Variables’da GEMINI_API_KEY’ni tekshiring yoki amaldagi ANTHROPIC_API_KEY ulang.");
+      }
+      throw fallbackError;
+    }
   }
 }
