@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations, getLocale } from "next-intl/server";
+import { getTranslations, getLocale, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { ArrowRight, ImageOff } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -11,6 +11,7 @@ import type { Locale } from "@/i18n/routing";
 
 // Same reasoning as the homepage — public catalog data, safe to cache.
 export const revalidate = 300;
+export const dynamic = "force-static";
 
 export async function generateMetadata({
   params,
@@ -46,7 +47,9 @@ export async function generateMetadata({
  * uneven rather than as one coherent price — now it's a single line, same
  * treatment as the home page's cards.
  */
-export default async function CoursesPage() {
+export default async function CoursesPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale: routeLocale } = await params;
+  setRequestLocale(routeLocale);
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
   const courses = await getPublishedCourses();

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
@@ -85,6 +86,12 @@ export default async function LocaleLayout({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
+
+  // Seed next-intl's request scoped locale store from the route param.
+  // Without this, getLocale()/getTranslations() fall back to reading the
+  // middleware header, which makes otherwise public pages dynamic and forces
+  // a server render (including Supabase reads) on every visit.
+  setRequestLocale(locale);
 
   return (
     <html lang={locale} className={`${sans.variable} ${mono.variable} h-full antialiased`}>

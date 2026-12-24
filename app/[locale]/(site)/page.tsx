@@ -1,4 +1,4 @@
-import { getTranslations, getLocale } from "next-intl/server";
+import { getTranslations, getLocale, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ import {
 // Supabase on every request. 5 minutes is plenty fresh for content that
 // changes a handful of times a week from the admin panel.
 export const revalidate = 300;
+export const dynamic = "force-static";
 
 // Features items are positional (item 0 always gets Sparkles, etc.) — see
 // lib/lms/landing-actions.ts's comment on why that block's list isn't
@@ -61,7 +62,9 @@ const FEATURE_ICONS = [Sparkles, Layers, ShieldCheck, Languages];
  * see /admin/landing. A block that's missing or hidden simply doesn't
  * render; sections render in the blocks' own order_index order.
  */
-export default async function HomePage() {
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale: routeLocale } = await params;
+  setRequestLocale(routeLocale);
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
   const [courses, blocks] = await Promise.all([getPublishedCourses(), getLandingBlocks()]);

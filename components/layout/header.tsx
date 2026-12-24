@@ -1,14 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { Button } from "@/components/ui/button";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
-import { LogoutButton } from "@/components/layout/logout-button";
-import { MobileNav } from "@/components/layout/mobile-nav";
-import { getHeaderProfile } from "@/lib/lms/is-admin";
+import { HeaderAuth, HeaderAuthProvider } from "@/components/layout/header-auth";
 
 export async function Header() {
   const t = await getTranslations();
-  const { user, profile } = await getHeaderProfile();
 
   const navLinks = [
     { href: "/courses" as const, label: t("nav.courses") },
@@ -17,6 +13,7 @@ export async function Header() {
   ];
 
   return (
+    <HeaderAuthProvider>
     <header className="site-header sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2 text-xl font-bold text-white">
@@ -30,60 +27,20 @@ export async function Header() {
               {link.label}
             </Link>
           ))}
-          {user && (
-            <Link href="/live" className="hover:text-white">
-              {t("nav.live")}
-            </Link>
-          )}
-          {profile?.role === "admin" && (
-            <Link href="/admin" className="hover:text-white">
-              Admin
-            </Link>
-          )}
+          <HeaderAuth variant="desktop" labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout") }} />
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
           <LocaleSwitcher />
-          {user ? (
-            <>
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/dashboard">{t("nav.dashboard")}</Link>
-              </Button>
-              <LogoutButton label={t("nav.logout")} />
-            </>
-          ) : (
-            <>
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/login">{t("nav.login")}</Link>
-              </Button>
-              <Button asChild size="sm">
-                <Link href="/register">{t("nav.register")}</Link>
-              </Button>
-            </>
-          )}
+          <HeaderAuth variant="actions" labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout") }} />
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
           <LocaleSwitcher />
-          <MobileNav
-            navLinks={navLinks}
-            isLoggedIn={!!user}
-            isAdmin={profile?.role === "admin"}
-            liveLabel={t("nav.live")}
-            accessibilityLabels={{
-              menu: t("nav.openMenu"),
-              close: t("nav.closeMenu"),
-              navigation: t("nav.navigation"),
-            }}
-            labels={{
-              dashboard: t("nav.dashboard"),
-              login: t("nav.login"),
-              register: t("nav.register"),
-              logout: t("nav.logout"),
-            }}
-          />
+          <HeaderAuth variant="mobile" labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout"), menu: t("nav.openMenu"), close: t("nav.closeMenu"), navigation: t("nav.navigation"), courses: t("nav.courses"), pricing: t("nav.pricing"), about: t("nav.about") }} />
         </div>
       </div>
     </header>
+    </HeaderAuthProvider>
   );
 }

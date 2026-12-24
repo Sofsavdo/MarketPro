@@ -3,6 +3,10 @@ import { getCurrentProfile } from "@/lib/lms/is-admin";
 import { Link } from "@/i18n/navigation";
 import { AdminNav } from "@/components/admin/admin-nav";
 
+// Admin pages use authenticated Supabase reads and must stay request scoped.
+// Keep them dynamic while allowing the public locale routes to use ISR.
+export const dynamic = "force-dynamic";
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, profile } = await getCurrentProfile();
 

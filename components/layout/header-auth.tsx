@@ -1,0 +1,109 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
+import { Button } from "@/components/ui/button";
+import { LogoutButton } from "@/components/layout/logout-button";
+import { MobileNav } from "@/components/layout/mobile-nav";
+import { createClient } from "@/lib/supabase/client";
+
+type Labels = {
+  live: string;
+  dashboard: string;
+  login: string;
+  register: string;
+  logout: string;
+  menu?: string;
+  close?: string;
+  navigation?: string;
+  courses?: string;
+  pricing?: string;
+  about?: string;
+};
+
+const HeaderAuthContext = createContext<{ userId: string | null; isAdmin: boolean }>({ userId: null, isAdmin: false });
+
+export function HeaderAuthProvider({ children }: { children: ReactNode }) {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      if (active) setUserId(session?.user.id ?? null);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserId(session?.user.id ?? null);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!userId) {
+      setIsAdmin(false);
+      return;
+    }
+    const supabase = createClient();
+    let active = true;
+    void supabase.from("profiles").select("role").eq("id", userId).maybeSingle().then(({ data: profile }) => {
+      if (active) setIsAdmin(profile?.role === "admin");
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  return <HeaderAuthContext.Provider value={{ userId, isAdmin }}>{children}</HeaderAuthContext.Provider>;
+}
+
+/**
+ * Auth-aware header controls are intentionally client-side. The marketing
+ * pages can then be statically rendered and served from ISR without waiting
+ * for a per-request Supabase session/profile lookup just to draw the header.
+ */
+export function HeaderAuth({ variant, labels }: { variant: "desktop" | "actions" | "mobile"; labels: Labels }) {
+  const { userId, isAdmin } = useContext(HeaderAuthContext);
+
+  if (variant === "desktop") {
+    return userId ? (
+      <>
+        <Link href="/live" className="hover:text-white">{labels.live}</Link>
+        {isAdmin && <Link href="/admin" className="hover:text-white">Admin</Link>}
+      </>
+    ) : null;
+  }
+
+  if (variant === "actions") {
+    return userId ? (
+      <>
+        <Button asChild variant="ghost" size="sm"><Link href="/dashboard">{labels.dashboard}</Link></Button>
+        <LogoutButton label={labels.logout} />
+      </>
+    ) : (
+      <>
+        <Button asChild variant="ghost" size="sm"><Link href="/login">{labels.login}</Link></Button>
+        <Button asChild size="sm"><Link href="/register">{labels.register}</Link></Button>
+      </>
+    );
+  }
+
+  return (
+    <MobileNav
+      navLinks={[
+        { href: "/courses", label: labels.courses ?? "Courses" },
+        { href: "/pricing", label: labels.pricing ?? "Pricing" },
+        { href: "/about", label: labels.about ?? "About" },
+      ]}
+      isLoggedIn={!!userId}
+      isAdmin={isAdmin}
+      liveLabel={labels.live}
+      accessibilityLabels={{ menu: labels.menu ?? "Open menu", close: labels.close ?? "Close menu", navigation: labels.navigation ?? "Navigation" }}
+      labels={{ dashboard: labels.dashboard, login: labels.login, register: labels.register, logout: labels.logout }}
+    />
+  );
+}
