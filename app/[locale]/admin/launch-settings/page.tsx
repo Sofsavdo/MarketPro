@@ -195,10 +195,10 @@ export default async function LaunchSettingsPage({
 
         <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:p-6">
           <h2 className="font-semibold text-white">Telegram yordam</h2>
-          <p className="mt-1 text-sm leading-6 text-slate-400">O‘quvchi dars sahifasidan administrator bilan bog‘lanadi. Guruh havolasi tayyor bo‘lsa shu yerga kiriting.</p>
+          <p className="mt-1 text-sm leading-6 text-slate-400">Bu havola o‘quvchi kabineti va dars sahifasida chiqadi. Yopiq guruh uchun Telegram bergan taklif havolasini kiriting.</p>
           <label className="mt-4 block text-xs font-medium text-slate-300">
             Telegram guruh yoki yordam manzili
-            <input type="url" name="support_telegram_url" defaultValue={settings.supportTelegramUrl} required placeholder="https://t.me/..." className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-white outline-none focus:border-amber-400" />
+            <input type="url" name="support_telegram_url" defaultValue={settings.supportTelegramUrl} required placeholder="https://t.me/+..." className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-white outline-none focus:border-amber-400" />
           </label>
         </section>
 

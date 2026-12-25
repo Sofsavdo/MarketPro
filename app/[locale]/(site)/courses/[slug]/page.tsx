@@ -10,9 +10,10 @@ import { getLessonAccess, getLessonLockStates, isFreePreview } from "@/lib/lms/a
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { isCourseReadyForSale } from "@/lib/lms/course-readiness";
 import { FIRST_VISIT_OFFER_SLUG } from "@/lib/offers/first-visit-config";
+import { WelcomeOfferAmount } from "@/components/offers/first-visit-offer";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { formatSom, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/routing";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://izdosh.uz";
@@ -416,7 +417,10 @@ export default async function CourseDetailPage({
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-amber-200 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] backdrop-blur sm:hidden">
         <a href="#purchase" className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-950 shadow-sm">
           <span className="truncate">{access.accessLevel ? t("course.upgradeTierTitle") : t("course.buyTitle")}</span>
-          <span className="flex shrink-0 items-center gap-2">{formatSom(course.price_start, locale)} <ArrowDown className="h-4 w-4" /></span>
+          <span className="flex shrink-0 items-center gap-2">
+            <WelcomeOfferAmount courseId={course.id} regularPrice={course.price_start} locale={locale} />
+            <ArrowDown className="h-4 w-4" />
+          </span>
         </a>
       </div>
     )}

@@ -152,6 +152,8 @@
     "fullName": "Full name",
     "phone": "Phone number",
     "loginButton": "Log in",
+    "invalidCredentials": "The phone number or password is incorrect. Check your details and try again.",
+    "loginError": "We couldn't log you in. Please try again later.",
     "registerButton": "Sign up",
     "noAccount": "Don't have an account?",
     "haveAccount": "Already have an account?",

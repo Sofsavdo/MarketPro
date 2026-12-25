@@ -146,6 +146,8 @@
     "fullName": "To'liq ism",
     "phone": "Telefon raqam",
     "loginButton": "Kirish",
+    "invalidCredentials": "Telefon raqam yoki parol noto‘g‘ri. Tekshirib, qayta urinib ko‘ring.",
+    "loginError": "Kirishda xatolik yuz berdi. Birozdan keyin qayta urinib ko‘ring.",
     "registerButton": "Ro'yxatdan o'tish",
     "noAccount": "Akkountingiz yo'qmi?",
     "haveAccount": "Akkountingiz bormi?",

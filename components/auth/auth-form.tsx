@@ -62,7 +62,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         phone: normalizedPhone,
         password,
       });
-      if (error) setError(error.message);
+      if (error) {
+        const invalidCredentials =
+          error.code === "invalid_credentials" ||
+          /invalid login credentials|invalid credentials/i.test(error.message);
+        setError(t(invalidCredentials ? "invalidCredentials" : "loginError"));
+      }
       else {
         // Admins land in the panel they actually use — /dashboard is a
         // student's course list, which for an admin account (no

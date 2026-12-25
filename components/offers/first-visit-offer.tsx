@@ -105,6 +105,27 @@ export function useFirstVisitOffer() {
   return useContext(OfferContext);
 }
 
+/** Compact price for the mobile sticky buy bar; keep it in sync with the offer card. */
+export function WelcomeOfferAmount({
+  courseId,
+  regularPrice,
+  locale,
+  className,
+}: {
+  courseId: string;
+  regularPrice: number;
+  locale: Locale;
+  className?: string;
+}) {
+  const offer = useFirstVisitOffer();
+  const isActive =
+    offer.status === "active" &&
+    offer.courseId === courseId &&
+    offer.regularPrice === regularPrice;
+
+  return <span className={className}>{formatSom(isActive ? offer.salePrice : regularPrice, locale)}</span>;
+}
+
 export function WelcomeOfferPrice({
   courseId,
   regularPrice,
