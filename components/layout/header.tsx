@@ -33,7 +33,7 @@ export async function Header() {
 
         <div className="hidden items-center gap-3 md:flex">
           <LocaleSwitcher />
-          <HeaderAuth variant="actions" showLive={launchSettings.liveSessionsEnabled} labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout") }} />
+          <HeaderAuth variant="actions" showLive={launchSettings.liveSessionsEnabled} labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout"), courses: t("nav.courses") }} />
         </div>
 
         <div className="flex items-center gap-2 md:hidden">

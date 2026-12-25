@@ -35,23 +35,28 @@ export function AiDepartmentNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-wrap gap-1.5 border-b border-slate-800 pb-3">
+    <nav aria-label="AI bo‘limlari" className="-mx-1 min-w-0 border-b border-slate-800 pb-3">
+      <div className="scrollbar-hide flex snap-x gap-1.5 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible">
       {TABS.map((tab) => {
-        const active = pathname === tab.href;
+        const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
         return (
           <Link
             key={tab.href}
             href={tab.href}
+            aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors",
-              active ? "bg-amber-500/15 text-amber-400" : "text-slate-400 hover:bg-slate-800 hover:text-white",
+              "inline-flex min-h-10 shrink-0 snap-start items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors",
+              active
+                ? "border-amber-300/25 bg-amber-400 text-slate-950"
+                : "border-transparent text-slate-400 hover:border-slate-700 hover:bg-slate-800 hover:text-white",
             )}
           >
-            <tab.icon className="h-3.5 w-3.5" />
+            <tab.icon className="h-4 w-4" />
             {tab.label}
           </Link>
         );
       })}
+      </div>
     </nav>
   );
 }

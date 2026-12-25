@@ -242,6 +242,19 @@ textarea {
 
 .admin-content {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-content :is(button, a, input, select, textarea) {
+  scroll-margin-block: 6rem;
+}
+
+.admin-content :is(table, pre, code) {
+  max-width: 100%;
+}
+
+.admin-content table {
+  overflow-wrap: normal;
 }
 
 .admin-content h1 {
@@ -324,6 +337,11 @@ textarea {
 
 .admin-content a {
   transition: color 160ms ease;
+}
+
+.admin-content :is(button, a):focus-visible,
+.admin-content :is(input, textarea, select):focus-visible {
+  outline-color: #c7e88e;
 }
 
 @media (min-width: 1280px) {
