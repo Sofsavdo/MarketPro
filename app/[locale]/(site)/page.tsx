@@ -76,7 +76,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <div className="bg-slate-50 text-slate-950">
       {hero && isVisible("hero") && (
         <section className="overflow-hidden bg-slate-950 text-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-9 px-4 pb-10 pt-10 sm:gap-12 sm:pb-14 sm:pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(20rem,0.95fr)] lg:gap-16 lg:pb-16 lg:pt-16">
+          <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 pb-10 pt-10 sm:gap-12 sm:pb-14 sm:pt-14 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-12 xl:pb-16 xl:pt-16">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-300 sm:text-sm">
                 {hero.eyebrow}
@@ -101,36 +101,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {t("home.launch.seeProgram")}
                 </Link>
               </div>
-              {firstCourse && firstCourse.price_start > 0 && (
-                <div className="mt-5 w-full max-w-lg">
-                  <WelcomeOfferPrice
-                    courseId={firstCourse.id}
-                    regularPrice={firstCourse.price_start}
-                    locale={locale}
-                    showCountdown
-                    tone="dark"
-                  />
-                </div>
-              )}
-
-              <div className="mt-8 grid max-w-xl grid-cols-3 border-t border-slate-800 pt-4 sm:mt-10 sm:pt-5">
-                {[
-                  [hero.stat1Value, hero.stat1Label],
-                  [hero.stat2Value, hero.stat2Label],
-                  [hero.stat3Value, hero.stat3Label],
-                ].map(([value, label], index) => (
-                  <div
-                    key={`${value}-${label}`}
-                    className={`min-w-0 pr-2 ${index > 0 ? "border-l border-slate-800 pl-3 sm:pl-5" : ""}`}
-                  >
-                    <p className="text-base font-semibold leading-5 text-white sm:text-lg">{value}</p>
-                    <p className="mt-1 text-[11px] leading-4 text-slate-400 sm:text-xs">{label}</p>
-                  </div>
-                ))}
-              </div>
             </div>
 
-            <div className="min-w-0 lg:pl-2">
+            <div className="grid min-w-0 items-start gap-4 md:grid-cols-2 xl:pl-2">
               <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
                 <div className="relative aspect-video overflow-hidden bg-slate-900">
                   {hero.imageUrl || firstCourse?.cover_url ? (
@@ -139,7 +112,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       alt={firstCourseTitle ?? hero.title}
                       fill
                       priority
-                      sizes="(min-width: 1024px) 520px, (min-width: 640px) 90vw, 100vw"
+                      sizes="(min-width: 1280px) 300px, (min-width: 768px) 50vw, 100vw"
                       className="object-contain"
                     />
                   ) : (
@@ -159,6 +132,32 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   </div>
                 </div>
               </div>
+
+              {firstCourse && firstCourse.price_start > 0 && (
+                <WelcomeOfferPrice
+                  courseId={firstCourse.id}
+                  regularPrice={firstCourse.price_start}
+                  locale={locale}
+                  showCountdown
+                  tone="dark"
+                />
+              )}
+            </div>
+
+            <div className="mt-2 grid grid-cols-3 border-t border-slate-800 pt-4 sm:mt-4 sm:pt-5 xl:col-span-2">
+              {[
+                [hero.stat1Value, hero.stat1Label],
+                [hero.stat2Value, hero.stat2Label],
+                [hero.stat3Value, hero.stat3Label],
+              ].map(([value, label], index) => (
+                <div
+                  key={`${value}-${label}`}
+                  className={`min-w-0 px-2 text-center sm:px-4 ${index > 0 ? "border-l border-slate-800" : ""}`}
+                >
+                  <p className="text-base font-semibold leading-5 text-white sm:text-lg">{value}</p>
+                  <p className="mt-1 text-[11px] leading-4 text-slate-400 sm:text-xs">{label}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
