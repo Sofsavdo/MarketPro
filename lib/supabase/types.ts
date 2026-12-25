@@ -21,6 +21,26 @@ interface Table<Row, Insert, Update = Partial<Insert>> {
 export interface Database {
   public: {
     Tables: {
+      academy_launch_settings: Table<
+        {
+          singleton: boolean;
+          enabled_course_tiers: string[];
+          subscriptions_enabled: boolean;
+          live_sessions_enabled: boolean;
+          support_telegram_url: string;
+          tier_benefits: Record<string, string>;
+          updated_at: string;
+        },
+        {
+          singleton?: boolean;
+          enabled_course_tiers?: string[];
+          subscriptions_enabled?: boolean;
+          live_sessions_enabled?: boolean;
+          support_telegram_url?: string;
+          tier_benefits?: Record<string, string>;
+          updated_at?: string;
+        }
+      >;
       profiles: Table<
         {
           id: string;

@@ -8,10 +8,14 @@ import { createClient } from "@/lib/supabase/server";
 import { getLiveSessionsForUser } from "@/lib/lms/live-sessions";
 import { formatDateTime } from "@/lib/utils";
 import type { Locale } from "@/i18n/routing";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
+import { notFound } from "next/navigation";
 
 const TIER_LABEL = { standard: "Standart", pro: "Pro" } as const;
 
 export default async function LiveSessionsPage() {
+  const settings = await getAcademyLaunchSettings();
+  if (!settings.liveSessionsEnabled) notFound();
   const t = await getTranslations("live");
   const locale = (await getLocale()) as Locale;
   const supabase = await createClient();

@@ -36,7 +36,7 @@
       "stat2Label": "Yo'nalish",
       "stat3Value": "3 yil",
       "stat3Label": "Marketplace amaliy tajriba",
-      "priceBadge": "{amount}dan — oyiga"
+      "priceBadge": "Boshlang‘ich narx: {amount}"
     },
     "features": {
       "title": "Nega Izdosh Academy",
@@ -89,7 +89,7 @@
       "q3": "Obuna va alohida kurs narxi orasidagi farq nima?",
       "a3": "Alohida kurs — faqat bitta yo'nalishga kirish huquqi beradi. Obuna esa barcha kurslarga bir vaqtning o'zida kirish imkonini beradi va uzoq muddatda ancha tejamli.",
       "q4": "To'lovni qanday amalga oshiraman?",
-      "a4": "Click va Payme orqali onlayn to'lov qilishingiz mumkin. To'lov tasdiqlangach, kurs darhol ochiladi.",
+      "a4": "Xarid tugmasini bosgach, xavfsiz to‘lov sahifasiga o‘tasiz. To‘lov tasdiqlangach, kurs darhol ochiladi.",
       "q5": "Video darslarni qayerda ko'raman?",
       "a5": "Barcha video darslar to'g'ridan-to'g'ri saytimizda, ichki pleer orqali ko'rsatiladi."
     },
@@ -212,12 +212,13 @@
     "promoCodeInvalid": "Promo-kod noto'g'ri yoki muddati o'tgan",
     "buyFrom": "Sotib olish —",
     "installmentHint": "To'lovni bo'lib to'lashni xohlaysizmi? Pastdagi tugmani bosing — operatorimiz siz bilan bog'lanib, shartlarni rasmiylashtiradi.",
-    "orMonthly": "yoki {amount}/oyiga",
+    "orMonthly": "{amount}",
     "requestInstallment": "Muddatli to'lovga yozilish",
     "installmentLeadSubmitted": "So'rovingiz qabul qilindi! Operatorimiz tez orada siz bilan bog'lanadi.",
     "afterPaymentNote": "To'lov tasdiqlangach, kursga darhol kirasiz.",
-    "paymentMethod": "To'lov usulini tanlang",
+    "paymentMethod": "",
     "paymentError": "To'lovni boshlab bo'lmadi. Birozdan so'ng qayta urinib ko'ring yoki operator bilan bog'laning.",
+    "supportPhoneNote": "Savol yoki to‘lovda yordam kerakmi?",
     "guestNamePlaceholder": "Ismingiz",
     "tierStart": "Start",
     "tierStandard": "Standart",
@@ -246,7 +247,10 @@
     "nextLockedSequence": "Ochish uchun joriy darsni yakunlang",
     "nextLockedPurchase": "Davom etish uchun kursni sotib oling",
     "actionError": "Xatolik yuz berdi, natija saqlanmadi. Qayta urinib ko'ring.",
-    "lessonNotReady": "Bu dars hali tayyor emas — administrator video yoki material qo'shguncha yakunlab bo'lmaydi."
+    "lessonNotReady": "Bu dars hali tayyor emas — administrator video yoki material qo'shguncha yakunlab bo'lmaydi.",
+    "supportTitle": "Savolingiz bormi?",
+    "supportDescription": "Telegram orqali administratorga yozing.",
+    "supportAction": "Yordam olish"
   },
   "dashboard": {
     "title": "Mening kurslarim",
@@ -257,6 +261,7 @@
     "subscriptionActive": "Faol obuna",
     "subscriptionNone": "Obuna yo'q",
     "profile": "Profil",
+    "telegramSupport": "Telegram yordam",
     "nextInstallment": "Keyingi to'lov",
     "accessStart": "Start (video)",
     "startAccessNote": "Bu kursda faqat video + community bor.",

@@ -5,7 +5,6 @@ import { ArrowRight, ImageOff } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { getPublishedCourses, localizedField } from "@/lib/courses";
 import { formatSom } from "@/lib/utils";
-import { computeMonthlyInstallment } from "@/lib/pricing";
 import { routing } from "@/i18n/routing";
 import type { Locale } from "@/i18n/routing";
 
@@ -111,9 +110,7 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
                   <div>
                     {course.price_start > 0 && (
                       <p className="text-sm font-semibold text-amber-800">
-                        {t("course.orMonthly", {
-                          amount: formatSom(computeMonthlyInstallment(course.price_start), locale),
-                        })}
+                        {formatSom(course.price_start, locale)}
                       </p>
                     )}
                   </div>

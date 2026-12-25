@@ -41,7 +41,7 @@ export function TezCheckPaymentReturn() {
   }, []);
 
   const message = {
-    checking: "TezCheck to‘lovi tekshirilmoqda…",
+    checking: "To‘lov holati tekshirilmoqda…",
     paid: "To‘lov tasdiqlandi. Kursga kirish faollashtirildi.",
     pending: "To‘lov hali tasdiqlanmadi. Bank tasdig‘i biroz kechikishi mumkin; sahifani yangilab ko‘ring.",
     error: "To‘lov holatini hozir tekshirib bo‘lmadi. To‘lovlar bo‘limidan qayta tekshiring yoki admin bilan bog‘laning.",

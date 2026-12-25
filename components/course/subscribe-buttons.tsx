@@ -4,24 +4,20 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
-import { PaymentProviderPicker, type PaymentProvider } from "@/components/course/payment-provider-picker";
 
 export function SubscribeButtons({
   plan,
   returnTo = "/pricing",
   isLoggedIn,
-  tezcheckAvailable,
 }: {
   plan: "monthly" | "yearly";
   returnTo?: string;
   isLoggedIn: boolean;
-  tezcheckAvailable: boolean;
 }) {
   const t = useTranslations("course");
   const tAuth = useTranslations("auth");
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [provider, setProvider] = useState<PaymentProvider>(tezcheckAvailable ? "tezcheck" : "click");
   const [paymentRequestId, setPaymentRequestId] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -36,9 +32,9 @@ export function SubscribeButtons({
     setLoading(true);
     setPayError(null);
     const requestId = paymentRequestId ?? crypto.randomUUID();
-    if (provider === "tezcheck") setPaymentRequestId(requestId);
+    setPaymentRequestId(requestId);
     try {
-      const res = await fetch(`/api/payments/${provider}`, {
+      const res = await fetch("/api/payments/tezcheck", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -53,9 +49,7 @@ export function SubscribeButtons({
         window.location.href = data.checkoutUrl;
         return;
       }
-      setPayError(data?.error === "tezcheck_not_ready"
-        ? "TezCheck hali tayyor emas. Admin panelda API ulanishi va webhook sozlamasini to‘liq bajaring."
-        : t("paymentError"));
+      setPayError(t("paymentError"));
     } catch {
       setPayError(t("paymentError"));
     } finally {
@@ -96,15 +90,6 @@ export function SubscribeButtons({
           {tAuth("termsAgreeSuffix")}
         </span>
       </label>
-      <PaymentProviderPicker
-        value={provider}
-        onChange={(nextProvider) => {
-          setProvider(nextProvider);
-          setPaymentRequestId(null);
-        }}
-        label={t("paymentMethod")}
-        tezcheckAvailable={tezcheckAvailable}
-      />
       <Button
         className="h-12 w-full justify-center rounded-xl gap-2"
         disabled={loading || !termsAccepted}

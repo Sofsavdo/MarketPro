@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { SUBSCRIPTION_PRICE } from "@/lib/pricing";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 
 /**
  * The client only tells us *what* the user wants to buy (a course, or a
@@ -61,8 +62,10 @@ export async function resolvePurchase(params: {
   }
 
   const promo = params.promoCode ? await resolvePromoCode(admin, params.promoCode) : null;
+  const launchSettings = await getAcademyLaunchSettings();
 
   if (params.subscriptionPlan) {
+    if (!launchSettings.subscriptionsEnabled) return null;
     const amount = SUBSCRIPTION_PRICE[params.subscriptionPlan] ?? null;
     if (amount === null) return null;
     const discountAmount = promo ? Math.round((amount * promo.discount_percent) / 100) : 0;
@@ -76,6 +79,7 @@ export async function resolvePurchase(params: {
   }
 
   if (params.courseId && params.tier) {
+    if (!launchSettings.enabledCourseTiers.includes(params.tier)) return null;
     const { data: course } = await admin
       .from("courses")
       .select("price_start, price_standard, price_pro, is_published")

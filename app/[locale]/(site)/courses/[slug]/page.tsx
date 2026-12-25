@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Lock, PlayCircle, Clock, Layers, BookOpen, ShoppingBag } from "lucide-react";
 import { getCourseBySlug, getCourseModulesWithLessons, localizedField } from "@/lib/courses";
 import { getLessonAccess, getLessonLockStates, isFreePreview } from "@/lib/lms/access";
-import { isTezCheckReady } from "@/lib/payments/tezcheck";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
+import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { formatSom, cn } from "@/lib/utils";
 import { routing } from "@/i18n/routing";
@@ -122,7 +123,7 @@ export default async function CourseDetailPage({
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
   const course = await getCourseBySlug(slug);
-  if (!course) notFound();
+  if (!course?.is_published) notFound();
 
   const supabase = await createClient();
   const {
@@ -131,7 +132,7 @@ export default async function CourseDetailPage({
 
   const modules = course.is_published ? await getCourseModulesWithLessons(course.id) : [];
   const access = await getLessonAccess(user?.id ?? null, course.id);
-  const tezcheckAvailable = isTezCheckReady();
+  const launchSettings = await getAcademyLaunchSettings();
 
   const allLessons = modules.flatMap((m) => m.lessons);
   // Lock state only affects the curriculum when the learner already has
@@ -261,11 +262,12 @@ export default async function CourseDetailPage({
         </div>
       ) : (
         access.accessLevel !== "pro" && (
+          <>
           <div
             id="purchase"
-            className="animate-fade-up mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-100/60 px-5 py-4 scroll-mt-24"
+            className="animate-fade-up mt-6 flex flex-col items-stretch justify-between gap-3 rounded-xl border border-amber-300 bg-amber-100/60 px-4 py-4 scroll-mt-24 sm:flex-row sm:items-center sm:px-5"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20">
                 <ShoppingBag className="h-4 w-4 text-amber-700" />
               </span>
@@ -275,7 +277,7 @@ export default async function CourseDetailPage({
             </div>
             <Dialog>
               <DialogTrigger asChild>
-                <Button size="sm">
+                <Button size="lg" className="w-full sm:w-auto">
                   {t("course.buyFrom")} {formatSom(course.price_start, locale)}
                 </Button>
               </DialogTrigger>
@@ -296,12 +298,18 @@ export default async function CourseDetailPage({
                     }}
                     locale={locale}
                     isLoggedIn={!!user}
-                    tezcheckAvailable={tezcheckAvailable}
+                    enabledTiers={launchSettings.enabledCourseTiers}
+                    tierBenefits={launchSettings.tierBenefits}
                   />
                 </div>
               </DialogContent>
             </Dialog>
           </div>
+          <p className="mt-2 px-1 text-xs text-slate-600">
+            {t("course.supportPhoneNote")} {" "}
+            <a href={`tel:${OPERATOR_SUPPORT_PHONE}`} className="font-semibold text-amber-800 underline underline-offset-2">+998 33 445 36 36</a>
+          </p>
+          </>
         )
       )}
 

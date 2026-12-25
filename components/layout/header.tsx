@@ -2,9 +2,10 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { HeaderAuth, HeaderAuthProvider } from "@/components/layout/header-auth";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 
 export async function Header() {
-  const t = await getTranslations();
+  const [t, launchSettings] = await Promise.all([getTranslations(), getAcademyLaunchSettings()]);
 
   const navLinks = [
     { href: "/courses" as const, label: t("nav.courses") },
@@ -27,17 +28,17 @@ export async function Header() {
               {link.label}
             </Link>
           ))}
-          <HeaderAuth variant="desktop" labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout") }} />
+          <HeaderAuth variant="desktop" showLive={launchSettings.liveSessionsEnabled} labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout") }} />
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
           <LocaleSwitcher />
-          <HeaderAuth variant="actions" labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout") }} />
+          <HeaderAuth variant="actions" showLive={launchSettings.liveSessionsEnabled} labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout") }} />
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
           <LocaleSwitcher />
-          <HeaderAuth variant="mobile" labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout"), menu: t("nav.openMenu"), close: t("nav.closeMenu"), navigation: t("nav.navigation"), courses: t("nav.courses"), pricing: t("nav.pricing"), about: t("nav.about") }} />
+          <HeaderAuth variant="mobile" showLive={launchSettings.liveSessionsEnabled} labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout"), menu: t("nav.openMenu"), close: t("nav.closeMenu"), navigation: t("nav.navigation"), courses: t("nav.courses"), pricing: t("nav.pricing"), about: t("nav.about") }} />
         </div>
       </div>
     </header>

@@ -11,6 +11,7 @@ export function MobileNav({
   navLinks,
   isLoggedIn,
   isAdmin,
+  showLive,
   labels,
   liveLabel,
   accessibilityLabels,
@@ -18,6 +19,7 @@ export function MobileNav({
   navLinks: { href: "/courses" | "/pricing" | "/about"; label: string }[];
   isLoggedIn: boolean;
   isAdmin: boolean;
+  showLive: boolean;
   labels: { dashboard: string; login: string; register: string; logout: string };
   liveLabel: string;
   accessibilityLabels: { menu: string; close: string; navigation: string };
@@ -65,7 +67,7 @@ export function MobileNav({
                   {link.label}
                 </Link>
               ))}
-              {isLoggedIn && (
+              {isLoggedIn && showLive && (
                 <Link href="/live" onClick={() => setOpen(false)}>
                   {liveLabel}
                 </Link>

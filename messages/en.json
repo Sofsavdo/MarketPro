@@ -36,7 +36,7 @@
       "stat2Label": "Tracks",
       "stat3Value": "3 years",
       "stat3Label": "Hands-on marketplace experience",
-      "priceBadge": "from {amount} / mo"
+      "priceBadge": "Starting price: {amount}"
     },
     "features": {
       "title": "Why Izdosh Academy",
@@ -89,7 +89,7 @@
       "q3": "What's the difference between a subscription and buying a single course?",
       "a3": "A single course gives access to just that one track. A subscription gives access to every course at once, and is far more cost-effective long-term.",
       "q4": "How do I pay?",
-      "a4": "You can pay online via Click or Payme. The course unlocks immediately once payment is confirmed.",
+      "a4": "After you select the purchase button, you will continue to a secure payment page. The course unlocks once payment is confirmed.",
       "q5": "Where do I watch the video lessons?",
       "a5": "All video lessons play directly on our site through the built-in player."
     },
@@ -212,12 +212,13 @@
     "promoCodeInvalid": "Invalid or expired promo code",
     "buyFrom": "Buy from",
     "installmentHint": "Want to pay in parts? Tap below — our operator will call you to arrange it.",
-    "orMonthly": "{amount}/mo",
+    "orMonthly": "{amount}",
     "requestInstallment": "Request installment plan",
     "installmentLeadSubmitted": "Request received! Our operator will contact you shortly.",
     "afterPaymentNote": "You'll get access to the course right after payment is confirmed.",
-    "paymentMethod": "Choose a payment method",
+    "paymentMethod": "",
     "paymentError": "Couldn't start the payment. Please try again in a moment, or contact our operator.",
+    "supportPhoneNote": "Question about the course or payment?",
     "guestNamePlaceholder": "Your name",
     "tierStart": "Start",
     "tierStandard": "Standard",
@@ -246,7 +247,10 @@
     "nextLockedSequence": "Finish the current lesson to unlock it",
     "nextLockedPurchase": "Purchase the course to continue",
     "actionError": "Something went wrong, your result wasn't saved. Please try again.",
-    "lessonNotReady": "This lesson isn't ready yet — it can't be finished until an admin adds a video or material."
+    "lessonNotReady": "This lesson isn't ready yet — it can't be finished until an admin adds a video or material.",
+    "supportTitle": "Need help?",
+    "supportDescription": "Message an administrator on Telegram.",
+    "supportAction": "Get support"
   },
   "dashboard": {
     "title": "My courses",
@@ -257,6 +261,7 @@
     "subscriptionActive": "Active subscription",
     "subscriptionNone": "No subscription",
     "profile": "Profile",
+    "telegramSupport": "Telegram support",
     "nextInstallment": "Next payment",
     "accessStart": "Start (video)",
     "startAccessNote": "This course only includes video + community.",

@@ -63,13 +63,13 @@ export function HeaderAuthProvider({ children }: { children: ReactNode }) {
  * pages can then be statically rendered and served from ISR without waiting
  * for a per-request Supabase session/profile lookup just to draw the header.
  */
-export function HeaderAuth({ variant, labels }: { variant: "desktop" | "actions" | "mobile"; labels: Labels }) {
+export function HeaderAuth({ variant, labels, showLive = true }: { variant: "desktop" | "actions" | "mobile"; labels: Labels; showLive?: boolean }) {
   const { userId, isAdmin } = useContext(HeaderAuthContext);
 
   if (variant === "desktop") {
     return userId ? (
       <>
-        <Link href="/live" className="hover:text-white">{labels.live}</Link>
+        {showLive && <Link href="/live" className="hover:text-white">{labels.live}</Link>}
         {isAdmin && <Link href="/admin" className="hover:text-white">Admin</Link>}
       </>
     ) : null;
@@ -98,6 +98,7 @@ export function HeaderAuth({ variant, labels }: { variant: "desktop" | "actions"
       ]}
       isLoggedIn={!!userId}
       isAdmin={isAdmin}
+      showLive={showLive}
       liveLabel={labels.live}
       accessibilityLabels={{ menu: labels.menu ?? "Open menu", close: labels.close ?? "Close menu", navigation: labels.navigation ?? "Navigation" }}
       labels={{ dashboard: labels.dashboard, login: labels.login, register: labels.register, logout: labels.logout }}

@@ -4,6 +4,7 @@
  * the real operator handle before launch.
  */
 export const OPERATOR_TELEGRAM_URL = "https://t.me/izdosh_operator";
+export const OPERATOR_SUPPORT_PHONE = "+998334453636";
 
 /**
  * Cookie name for a Sofsavdo blogger-referral click token (set in proxy.ts

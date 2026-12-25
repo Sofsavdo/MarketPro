@@ -9,6 +9,8 @@ import { SessionQA } from "@/components/live/session-qa";
 import { localizedField } from "@/lib/courses";
 import { formatDateTime } from "@/lib/utils";
 import type { Locale } from "@/i18n/routing";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
+import { notFound } from "next/navigation";
 
 export default async function LiveSessionDetailPage({
   params,
@@ -16,6 +18,8 @@ export default async function LiveSessionDetailPage({
   params: Promise<{ sessionId: string }>;
 }) {
   const { sessionId } = await params;
+  const settings = await getAcademyLaunchSettings();
+  if (!settings.liveSessionsEnabled) notFound();
   const t = await getTranslations("live");
   const locale = (await getLocale()) as Locale;
   const supabase = await createClient();

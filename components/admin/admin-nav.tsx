@@ -15,6 +15,7 @@ import {
   Star,
   MonitorSmartphone,
   Sparkles,
+  SlidersHorizontal,
 } from "lucide-react";
 
 const NAV_GROUPS = [
@@ -24,6 +25,7 @@ const NAV_GROUPS = [
       { href: "/admin", label: "Kurslar", icon: LayoutGrid },
       { href: "/admin/landing", label: "Landing", icon: MonitorSmartphone },
       { href: "/admin/live-sessions", label: "Jonli darslar", icon: Radio },
+      { href: "/admin/launch-settings", label: "Sotuv sozlamalari", icon: SlidersHorizontal },
     ],
   },
   {

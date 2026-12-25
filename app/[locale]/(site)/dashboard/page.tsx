@@ -10,10 +10,10 @@ import { localizedField } from "@/lib/courses";
 import type { Locale } from "@/i18n/routing";
 import { formatSom, formatDate } from "@/lib/utils";
 import { PayInstallmentButton } from "@/components/course/pay-installment-button";
-import { isTezCheckReady } from "@/lib/payments/tezcheck";
 import { DownsellBanner } from "@/components/profile/downsell-banner";
 import { ExpiryPopup } from "@/components/profile/expiry-popup";
 import { TezCheckPaymentReturn } from "@/components/course/tezcheck-payment-return";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { AlertTriangle, Flame, Award, ImageOff, BookOpen, TrendingUp, Sparkles } from "lucide-react";
 
 export default async function DashboardPage({
@@ -30,7 +30,7 @@ export default async function DashboardPage({
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
-  const tezcheckAvailable = isTezCheckReady();
+  const launchSettings = await getAcademyLaunchSettings();
 
   const [profileResult, subscriptionResult, enrollmentsResult, plansResult] = await Promise.all([
     supabase.from("profiles").select("full_name, current_streak").eq("id", user.id).maybeSingle(),
@@ -163,9 +163,12 @@ export default async function DashboardPage({
           >
             {subscription ? t("dashboard.subscriptionActive") : t("dashboard.subscriptionNone")}
           </Badge>
-          <Button asChild variant="outline" size="sm" className="border-amber-300 bg-white text-slate-800 hover:bg-amber-50">
-            <Link href="/live">{t("nav.live")}</Link>
-          </Button>
+          {launchSettings.liveSessionsEnabled && (
+            <Button asChild variant="outline" size="sm" className="border-amber-300 bg-white text-slate-800 hover:bg-amber-50">
+              <Link href="/live">{t("nav.live")}</Link>
+            </Button>
+          )}
+          <a href={launchSettings.supportTelegramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center justify-center rounded-md border border-amber-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-amber-50">{t("dashboard.telegramSupport")}</a>
           <Button asChild variant="outline" size="sm" className="border-amber-300 bg-white text-slate-800 hover:bg-amber-50">
             <Link href="/profile">{t("dashboard.profile")}</Link>
           </Button>
@@ -288,7 +291,6 @@ export default async function DashboardPage({
                       <div className="mt-2">
                         <PayInstallmentButton
                           installmentPaymentId={nextInstallment.id}
-                          tezcheckAvailable={tezcheckAvailable}
                         />
                       </div>
                     </div>

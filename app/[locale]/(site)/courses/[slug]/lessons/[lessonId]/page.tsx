@@ -10,6 +10,7 @@ import { LessonPlayer } from "@/components/course/lesson-player";
 import { getBunnyEmbedUrlSafe } from "@/lib/video/bunny";
 import { LessonComments } from "@/components/course/lesson-comments";
 import { submitLessonComment } from "@/lib/lms/reviews-actions";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 
 export default async function LessonPage({
   params,
@@ -21,7 +22,8 @@ export default async function LessonPage({
   const locale = (await getLocale()) as Locale;
 
   const course = await getCourseBySlug(slug);
-  if (!course) notFound();
+  if (!course?.is_published) notFound();
+  const launchSettings = await getAcademyLaunchSettings();
 
   const supabase = await createClient();
   const {
@@ -156,6 +158,13 @@ export default async function LessonPage({
           nextLocked={nextLocked}
           hasCourseAccess={access.hasCourseAccess}
         />
+      )}
+
+      {!locked && (
+        <a href={launchSettings.supportTelegramUrl} target="_blank" rel="noopener noreferrer" className="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/50 p-4 transition hover:border-amber-400/40">
+          <span><span className="block text-sm font-semibold text-white">{t("lesson.supportTitle")}</span><span className="mt-1 block text-xs text-slate-400">{t("lesson.supportDescription")}</span></span>
+          <span className="shrink-0 text-sm font-semibold text-amber-400">{t("lesson.supportAction")}</span>
+        </a>
       )}
 
       {!locked && (

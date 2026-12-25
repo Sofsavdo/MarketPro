@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { getPublishedCourses, localizedField } from "@/lib/courses";
 import { formatSom } from "@/lib/utils";
-import { computeMonthlyInstallment } from "@/lib/pricing";
 import type { Locale } from "@/i18n/routing";
 import { CourseCarousel } from "@/components/home/course-carousel";
 import { HeroShowcase } from "@/components/home/hero-showcase";
@@ -69,11 +68,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const locale = (await getLocale()) as Locale;
   const [courses, blocks] = await Promise.all([getPublishedCourses(), getLandingBlocks()]);
 
-  const cheapestMonthly = courses
+  const cheapestStartPrice = courses
     .filter((c) => c.price_start > 0)
     .reduce<number | null>((min, c) => {
-      const monthly = computeMonthlyInstallment(c.price_start);
-      return min === null ? monthly : Math.min(min, monthly);
+      return min === null ? c.price_start : Math.min(min, c.price_start);
     }, null);
 
   const blockByKey = new Map(blocks.map((b) => [b.key, b]));
@@ -132,9 +130,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     <Link href="/pricing">{hero.ctaSecondary}</Link>
                   </Button>
                 </div>
-                {cheapestMonthly !== null && (
+                {cheapestStartPrice !== null && (
                   <p className="mt-4 text-xs font-medium text-slate-500">
-                    {t("home.hero.priceBadge", { amount: formatSom(cheapestMonthly, locale) })}
+                    {t("home.hero.priceBadge", { amount: formatSom(cheapestStartPrice, locale) })}
                   </p>
                 )}
               </div>
@@ -247,9 +245,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                         <div>
                           {course.price_start > 0 && (
                             <p className="text-sm font-semibold text-amber-800">
-                              {t("course.orMonthly", {
-                                amount: formatSom(computeMonthlyInstallment(course.price_start), locale),
-                              })}
+                              {formatSom(course.price_start, locale)}
                             </p>
                           )}
                         </div>
