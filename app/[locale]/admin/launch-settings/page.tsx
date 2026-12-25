@@ -57,7 +57,7 @@ export default async function LaunchSettingsPage({
           <div>
             <h2 className="font-semibold text-white">Birinchi tashrif taklifi</h2>
             <p className="mt-1 text-sm leading-6 text-slate-400">
-              2 soat ichida {FIRST_VISIT_OFFER_SALE_PRICE.toLocaleString("uz-UZ")} so‘m, keyin {FIRST_VISIT_OFFER_REGULAR_PRICE.toLocaleString("uz-UZ")} so‘m. Taklif faqat xaridga tayyor kursga chiqadi.
+              Nashr qilingan Uzum Market kursiga: birinchi tashrifdan 2 soat ichida {FIRST_VISIT_OFFER_SALE_PRICE.toLocaleString("uz-UZ")} so‘m, keyin {FIRST_VISIT_OFFER_REGULAR_PRICE.toLocaleString("uz-UZ")} so‘m. Dars auditi holati sotuvni to‘smaydi.
             </p>
           </div>
           {offerCourse && (
@@ -85,12 +85,12 @@ export default async function LaunchSettingsPage({
           </p>
         ) : readiness?.ready ? (
           <p role="status" className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3 text-sm text-emerald-200">
-            Taklif tayyor: {readiness.readyLessons} ta darsning barchasida video, matn yoki material bor. Mehmonlar birinchi tashrifida timer ko‘radi.
+            Kurs nashr qilingan va narxi to‘g‘ri. Taklif mehmonlar uchun ochiq: birinchi tashrifda 2 soatlik timer ko‘rinadi.
           </p>
         ) : (
           <div role="status" className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100">
             <p>
-              Timer hozircha o‘chiq: {readiness?.readyLessons ?? 0}/{readiness?.totalLessons ?? 0} ta dars tayyor. Har bir darsda video, matn yoki fayl/havola material bo‘lishi kerak.
+              Kurs nashr qilingan va narxi to‘g‘ri. Taklif mehmonlar uchun ochiq; admin hisobida timer ko‘rinmaydi. Kontent bazasi tekshiruvi {readiness?.readyLessons ?? 0}/{readiness?.totalLessons ?? 0} ta darsni tayyor deb topdi.
             </p>
             {readiness && readiness.totalLessons === 0 ? (
               <p className="mt-2 text-amber-200/80">Kursga avval modul va darslar qo‘shing.</p>

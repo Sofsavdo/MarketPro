@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { getLessonAccess } from "@/lib/lms/access";
-import { isCourseReadyForSale } from "@/lib/lms/course-readiness";
 import {
   FIRST_VISIT_OFFER_DURATION_MS,
   FIRST_VISIT_OFFER_REGULAR_PRICE,
@@ -28,10 +27,6 @@ export async function POST(request: NextRequest) {
 
   if (!course?.is_published || course.price_start !== FIRST_VISIT_OFFER_REGULAR_PRICE) {
     return offerResponse({ status: "unavailable", courseId: course?.id ?? null, regularPrice: course?.price_start ?? FIRST_VISIT_OFFER_REGULAR_PRICE });
-  }
-
-  if (!(await isCourseReadyForSale(course.id))) {
-    return offerResponse({ status: "unavailable", courseId: course.id, regularPrice: course.price_start });
   }
 
   const supabase = await createClient();

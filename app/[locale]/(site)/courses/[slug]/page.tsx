@@ -9,6 +9,7 @@ import { getCourseBySlug, getCourseModulesWithLessons, localizedField } from "@/
 import { getLessonAccess, getLessonLockStates, isFreePreview } from "@/lib/lms/access";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { isCourseReadyForSale } from "@/lib/lms/course-readiness";
+import { FIRST_VISIT_OFFER_SLUG } from "@/lib/offers/first-visit-config";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { formatSom, cn } from "@/lib/utils";
@@ -127,7 +128,11 @@ export default async function CourseDetailPage({
   const launchSettings = await getAcademyLaunchSettings();
 
   const allLessons = modules.flatMap((m) => m.lessons);
-  const courseReadyForSale = course.is_published && await isCourseReadyForSale(course.id);
+  // The published Uzum offer is manually approved for launch. Other courses
+  // stay purchase-gated until their lesson material is attached in the LMS.
+  const courseReadyForSale = course.is_published && (
+    course.slug === FIRST_VISIT_OFFER_SLUG || await isCourseReadyForSale(course.id)
+  );
   // Lock state only affects the curriculum when the learner already has
   // course access. Avoid per-lesson progress/quiz reads for logged-in visitors
   // who have not purchased the course; their preview state is derived from
