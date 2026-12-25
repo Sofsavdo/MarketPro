@@ -128,7 +128,7 @@ export async function updateCourse(courseId: string, formData: FormData) {
   // the course already has.
   const newCoverUrl = await uploadImage("course-covers", formData.get("cover_file") as File | null);
 
-  await admin
+  const { error: updateError } = await admin
     .from("courses")
     .update({
       title_uz: String(formData.get("title_uz") ?? ""),
@@ -147,7 +147,11 @@ export async function updateCourse(courseId: string, formData: FormData) {
     })
     .eq("id", courseId);
 
+  if (updateError) throw new Error("Kursni saqlab bo‘lmadi. Qayta urinib ko‘ring.");
+
   revalidatePath(`/admin/courses/${courseId}`);
+  revalidatePath("/uz");
+  revalidatePath("/uz/courses");
   revalidatePath("/[locale]", "page");
   revalidatePath("/[locale]/courses", "page");
   // The form submit itself gave the admin no feedback that anything
