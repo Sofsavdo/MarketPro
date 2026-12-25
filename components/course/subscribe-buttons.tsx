@@ -10,19 +10,22 @@ export function SubscribeButtons({
   plan,
   returnTo = "/pricing",
   isLoggedIn,
+  tezcheckAvailable,
 }: {
   plan: "monthly" | "yearly";
   returnTo?: string;
   isLoggedIn: boolean;
+  tezcheckAvailable: boolean;
 }) {
   const t = useTranslations("course");
   const tAuth = useTranslations("auth");
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [provider, setProvider] = useState<PaymentProvider>("click");
+  const [provider, setProvider] = useState<PaymentProvider>(tezcheckAvailable ? "tezcheck" : "click");
+  const [paymentRequestId, setPaymentRequestId] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [payError, setPayError] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   async function pay() {
     if (!isLoggedIn) {
@@ -31,7 +34,9 @@ export function SubscribeButtons({
     }
     if (!termsAccepted) return;
     setLoading(true);
-    setPayError(false);
+    setPayError(null);
+    const requestId = paymentRequestId ?? crypto.randomUUID();
+    if (provider === "tezcheck") setPaymentRequestId(requestId);
     try {
       const res = await fetch(`/api/payments/${provider}`, {
         method: "POST",
@@ -40,6 +45,7 @@ export function SubscribeButtons({
           subscriptionPlan: plan,
           promoCode: promoCode.trim() || undefined,
           termsAccepted: true,
+          requestId,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -47,9 +53,11 @@ export function SubscribeButtons({
         window.location.href = data.checkoutUrl;
         return;
       }
-      setPayError(true);
+      setPayError(data?.error === "tezcheck_not_ready"
+        ? "TezCheck hali tayyor emas. Admin panelda API ulanishi va webhook sozlamasini to‘liq bajaring."
+        : t("paymentError"));
     } catch {
-      setPayError(true);
+      setPayError(t("paymentError"));
     } finally {
       setLoading(false);
     }
@@ -62,7 +70,10 @@ export function SubscribeButtons({
         id="subscription-promo-code"
         type="text"
         value={promoCode}
-        onChange={(e) => setPromoCode(e.target.value)}
+        onChange={(e) => {
+          setPromoCode(e.target.value);
+          setPaymentRequestId(null);
+        }}
         placeholder={t("promoCodePlaceholder")}
         className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm uppercase text-white placeholder:text-slate-500 placeholder:normal-case focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
       />
@@ -85,7 +96,15 @@ export function SubscribeButtons({
           {tAuth("termsAgreeSuffix")}
         </span>
       </label>
-      <PaymentProviderPicker value={provider} onChange={setProvider} label={t("paymentMethod")} />
+      <PaymentProviderPicker
+        value={provider}
+        onChange={(nextProvider) => {
+          setProvider(nextProvider);
+          setPaymentRequestId(null);
+        }}
+        label={t("paymentMethod")}
+        tezcheckAvailable={tezcheckAvailable}
+      />
       <Button
         className="h-12 w-full justify-center rounded-xl gap-2"
         disabled={loading || !termsAccepted}
@@ -93,7 +112,7 @@ export function SubscribeButtons({
       >
         {loading ? "..." : t("buyNow")}
       </Button>
-      {payError && <p className="text-center text-sm text-red-400">{t("paymentError")}</p>}
+      {payError && <p className="text-center text-sm text-red-400">{payError}</p>}
       <p className="text-center text-xs text-slate-500">{t("afterPaymentNote")}</p>
     </div>
   );

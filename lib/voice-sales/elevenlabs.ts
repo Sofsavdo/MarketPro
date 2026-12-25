@@ -16,6 +16,36 @@ export type ElevenLabsStatus = {
 };
 
 type ElevenLabsPhone = { phone_number_id: string; phone_number?: string };
+type JsonRecord = Record<string, unknown>;
+type ElevenLabsVoice = {
+  voice_id: string;
+  name?: string;
+  description?: string;
+  labels?: Record<string, unknown>;
+};
+
+function isRecord(value: unknown): value is JsonRecord {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function getRecords(value: unknown): JsonRecord[] {
+  return Array.isArray(value) ? value.filter(isRecord) : [];
+}
+
+function getVoices(value: unknown): ElevenLabsVoice[] {
+  if (!isRecord(value)) return [];
+  return getRecords(value.voices).flatMap((voice) =>
+    typeof voice.voice_id === "string"
+      ? [{
+          voice_id: voice.voice_id,
+          name: typeof voice.name === "string" ? voice.name : undefined,
+          description: typeof voice.description === "string" ? voice.description : undefined,
+          labels: isRecord(voice.labels) ? voice.labels : undefined,
+        }]
+      : [],
+  );
+}
+
 function getPhoneNumbers(value: unknown): ElevenLabsPhone[] {
   const rows = Array.isArray(value)
     ? value
@@ -49,10 +79,11 @@ async function elevenLabs(path: string, init?: RequestInit) {
     },
   });
   const rawBody = await response.text();
-  let body: any = {};
+  let body: JsonRecord = {};
   if (rawBody) {
     try {
-      body = JSON.parse(rawBody);
+      const parsed: unknown = JSON.parse(rawBody);
+      body = isRecord(parsed) ? parsed : {};
     } catch {
       if (response.ok) throw new Error(`ElevenLabs HTTP ${response.status}: JSON bo‘lmagan javob qaytdi.`);
     }
@@ -60,11 +91,17 @@ async function elevenLabs(path: string, init?: RequestInit) {
     throw new Error(`ElevenLabs HTTP ${response.status}: javob bo‘sh.`);
   }
   if (!response.ok) {
-    const detail = body?.detail?.message ?? body?.detail ?? body?.message;
+    const detailObject = isRecord(body.detail) ? body.detail : null;
+    const detail = detailObject?.message ?? body.detail ?? body.message;
     const detailText = typeof detail === "string"
       ? detail
       : Array.isArray(detail)
-        ? detail.map((item: any) => `${Array.isArray(item?.loc) ? item.loc.join(".") : "field"}: ${item?.msg ?? JSON.stringify(item)}`).join("; ")
+        ? detail.map((item: unknown) => {
+            const record = isRecord(item) ? item : {};
+            const location = Array.isArray(record.loc) ? record.loc.join(".") : "field";
+            const message = typeof record.msg === "string" ? record.msg : JSON.stringify(item);
+            return `${location}: ${message}`;
+          }).join("; ")
         : detail && typeof detail === "object"
           ? JSON.stringify(detail)
           : typeof body?.message === "string" ? body.message : "";
@@ -97,7 +134,7 @@ export async function getElevenLabsStatus(): Promise<ElevenLabsStatus> {
     return {
       configured: true,
       agentId,
-      agentName: agent.name,
+      agentName: typeof agent.name === "string" ? agent.name : undefined,
       agentReady: Boolean(agent.agent_id),
       phoneNumberId: phone?.phone_number_id,
       phoneNumber: phone?.phone_number,
@@ -194,19 +231,18 @@ async function selectFemaleSalesVoice() {
   // not have one, create a native Uzbek voice rather than silently choosing a
   // voice trained for another language.
   const requestVoices = async (query: string) => {
-    const response = await elevenLabs(`/v2/voices?${query}&page_size=100&include_total_count=false`);
-    return Array.isArray(response.voices) ? response.voices : [];
+    return getVoices(await elevenLabs(`/v2/voices?${query}&page_size=100&include_total_count=false`));
   };
-  let voices: any[] = [];
+  let voices: ElevenLabsVoice[] = [];
   try {
     voices = await requestVoices("gender=female&language=uz");
   } catch (error) {
     throw new Error(`ElevenLabs ayol ovozlarini topib bo‘lmadi: ${error instanceof Error ? error.message : "ovozlar ro‘yxati xatosi"}`);
   }
-  voices = voices.filter((voice) => voice?.voice_id && String(voice?.labels?.gender ?? "female").toLowerCase() === "female");
-  const score = (voice: any) => {
+  voices = voices.filter((voice) => String(voice.labels?.gender ?? "female").toLowerCase() === "female");
+  const score = (voice: ElevenLabsVoice) => {
     const labels = voice.labels ?? {};
-    const details = `${voice.name ?? ""} ${voice.description ?? ""} ${Object.values(labels).join(" ")} ${Array.isArray(labels.use_case) ? labels.use_case.join(" ") : labels.use_case ?? ""}`.toLowerCase();
+    const details = `${voice.name ?? ""} ${voice.description ?? ""} ${Object.values(labels).map(String).join(" ")}`.toLowerCase();
     return (/warm|friendly|calm|confident|professional|customer service|conversational|soft|muloyim/.test(details) ? 20 : 0)
       + (/customer service|conversational/.test(details) ? 10 : 0)
       - (/singing|cartoon|character|dramatic/.test(details) ? 15 : 0);
@@ -215,10 +251,10 @@ async function selectFemaleSalesVoice() {
 
   try {
     const existingIzdoshVoices = await requestVoices("gender=female&search=Izdosh%20Academy");
-    const existingIzdoshVoice = existingIzdoshVoices.find((voice: any) => voice?.voice_id && /uzbek|o‘zbek/i.test(`${voice.name ?? ""} ${voice.description ?? ""}`));
+    const existingIzdoshVoice = existingIzdoshVoices.find((voice) => /uzbek|o‘zbek/i.test(`${voice.name ?? ""} ${voice.description ?? ""}`));
     if (existingIzdoshVoice) return existingIzdoshVoice;
     const allFemaleVoices = await requestVoices("gender=female");
-    const existingIzdoshVoiceInAccount = allFemaleVoices.find((voice: any) => voice?.voice_id && /izdosh.*uzbek|uzbek.*izdosh|izdosh.*o‘zbek|o‘zbek.*izdosh/i.test(`${voice.name ?? ""} ${voice.description ?? ""}`));
+    const existingIzdoshVoiceInAccount = allFemaleVoices.find((voice) => /izdosh.*uzbek|uzbek.*izdosh|izdosh.*o‘zbek|o‘zbek.*izdosh/i.test(`${voice.name ?? ""} ${voice.description ?? ""}`));
     if (existingIzdoshVoiceInAccount) return existingIzdoshVoiceInAccount;
     const design = await elevenLabs("/text-to-voice/design", {
       method: "POST",
@@ -230,7 +266,7 @@ async function selectFemaleSalesVoice() {
         quality: 0.8,
       }),
     });
-    const generatedVoiceId = design?.previews?.[0]?.generated_voice_id;
+    const generatedVoiceId = getRecords(design.previews)[0]?.generated_voice_id;
     if (typeof generatedVoiceId !== "string" || !generatedVoiceId) throw new Error("Ovoz dizayni preview qaytarmadi.");
     const createdVoice = await elevenLabs("/text-to-voice", {
       method: "POST",
@@ -360,9 +396,11 @@ export async function applyIzdoshSalesVoice(agentId: string) {
   const voice = await selectFemaleSalesVoice();
   const [catalog, guidance] = await Promise.all([getIzdoshSalesCatalog(), getSalesGuidance()]);
   const current = await elevenLabs(`/convai/agents/${encodeURIComponent(agentId)}`);
-  const config = current.conversation_config ?? {};
-  const currentAgent = config.agent ?? {};
-  const currentPrompt = currentAgent.prompt ?? {};
+  const config = isRecord(current.conversation_config) ? current.conversation_config : {};
+  const currentAgent = isRecord(config.agent) ? config.agent : {};
+  const currentTts = isRecord(config.tts) ? config.tts : {};
+  const currentLanguagePresets = isRecord(config.language_presets) ? config.language_presets : {};
+  const currentPrompt = isRecord(currentAgent.prompt) ? currentAgent.prompt : {};
   const promptWithoutInlineTools = { ...currentPrompt };
   delete promptWithoutInlineTools.tools;
   const firstMessage = "Assalomu alaykum! Izdosh Academy’dan qo‘ng‘iroq qilyapman. Siz Uzum Market’da savdo qilishni o‘rganish bo‘yicha ariza qoldirgandingiz. Hozir gaplashishga qulaymi?";
@@ -371,9 +409,9 @@ export async function applyIzdoshSalesVoice(agentId: string) {
     body: JSON.stringify({
       conversation_config: {
         ...config,
-        tts: { ...config.tts, voice_id: voice.voice_id, model_id: "eleven_v4_turbo", expressive_mode: false },
+        tts: { ...currentTts, voice_id: voice.voice_id, model_id: "eleven_v4_turbo", expressive_mode: false },
         language_presets: {
-          ...config.language_presets,
+          ...currentLanguagePresets,
           ru: { overrides: { agent: { first_message: "Здравствуйте! Я звоню из Izdosh Academy. Вы оставляли заявку, чтобы научиться продавать на Uzum Market. Вам удобно сейчас поговорить?" } } },
         },
         agent: {
@@ -393,9 +431,9 @@ export async function applyIzdoshSalesGuidance(agentId: string) {
   const [catalog, guidance, current] = await Promise.all([
     getIzdoshSalesCatalog(), getSalesGuidance(), elevenLabs(`/convai/agents/${encodeURIComponent(agentId)}`),
   ]);
-  const config = current.conversation_config ?? {};
-  const currentAgent = config.agent ?? {};
-  const currentPrompt = currentAgent.prompt ?? {};
+  const config = isRecord(current.conversation_config) ? current.conversation_config : {};
+  const currentAgent = isRecord(config.agent) ? config.agent : {};
+  const currentPrompt = isRecord(currentAgent.prompt) ? currentAgent.prompt : {};
   const promptWithoutInlineTools = { ...currentPrompt };
   delete promptWithoutInlineTools.tools;
   await elevenLabs(`/convai/agents/${encodeURIComponent(agentId)}`, {
@@ -411,9 +449,9 @@ export async function applyIzdoshSalesGuidance(agentId: string) {
 
 export async function createIzdoshVoiceAgent() {
   const [catalog, guidance] = await Promise.all([getIzdoshSalesCatalog(), getSalesGuidance()]);
-  const toolsResponse = await elevenLabs("/convai/tools");
-  const existingTools = Array.isArray(toolsResponse) ? toolsResponse : toolsResponse.tools ?? [];
-  let paymentTool = existingTools.find((tool: any) => tool.tool_config?.name === "izdosh_create_payment_link");
+  const toolsResponse: unknown = await elevenLabs("/convai/tools");
+  const existingTools = isRecord(toolsResponse) ? getRecords(toolsResponse.tools) : getRecords(toolsResponse);
+  let paymentTool = existingTools.find((tool) => isRecord(tool.tool_config) && tool.tool_config.name === "izdosh_create_payment_link");
   if (!paymentTool) {
     paymentTool = await elevenLabs("/convai/tools", {
       method: "POST",
@@ -464,7 +502,11 @@ export async function createIzdoshVoiceAgent() {
     }),
   });
   if (typeof response.agent_id !== "string" || !response.agent_id) throw new Error("ElevenLabs agent yaratdi, lekin agent ID qaytmadi.");
-  return { agentId: response.agent_id, agentName: response.name ?? "Izdosh Academy — AI sotuv operatori", voiceName: voice.name ?? "Ayol ovozi" };
+  return {
+    agentId: response.agent_id,
+    agentName: typeof response.name === "string" ? response.name : "Izdosh Academy — AI sotuv operatori",
+    voiceName: voice.name ?? "Ayol ovozi",
+  };
 }
 
 export async function createOutboundCampaign(input: {

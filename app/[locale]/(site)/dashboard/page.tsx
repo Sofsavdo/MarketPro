@@ -10,11 +10,18 @@ import { localizedField } from "@/lib/courses";
 import type { Locale } from "@/i18n/routing";
 import { formatSom, formatDate } from "@/lib/utils";
 import { PayInstallmentButton } from "@/components/course/pay-installment-button";
+import { isTezCheckReady } from "@/lib/payments/tezcheck";
 import { DownsellBanner } from "@/components/profile/downsell-banner";
 import { ExpiryPopup } from "@/components/profile/expiry-popup";
+import { TezCheckPaymentReturn } from "@/components/course/tezcheck-payment-return";
 import { AlertTriangle, Flame, Award, ImageOff, BookOpen, TrendingUp, Sparkles } from "lucide-react";
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ payment?: string }>;
+}) {
+  const { payment } = await searchParams;
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
   const supabase = await createClient();
@@ -23,6 +30,7 @@ export default async function DashboardPage() {
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
+  const tezcheckAvailable = isTezCheckReady();
 
   const [profileResult, subscriptionResult, enrollmentsResult, plansResult] = await Promise.all([
     supabase.from("profiles").select("full_name, current_streak").eq("id", user.id).maybeSingle(),
@@ -129,6 +137,7 @@ export default async function DashboardPage() {
   return (
     <div className="student-dashboard bg-amber-50 text-slate-950">
     <div className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
+      {payment === "return" && <TezCheckPaymentReturn />}
       {daysUntilExpiry !== null && daysUntilExpiry <= 3 && (
         <ExpiryPopup daysLeft={daysUntilExpiry} />
       )}
@@ -165,7 +174,7 @@ export default async function DashboardPage() {
 
       {courseAccess.length > 0 && (
         <div
-          className="animate-fade-up mt-8 grid grid-cols-3 gap-3 sm:gap-4"
+          className="animate-fade-up mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4"
           style={{ animationDelay: "60ms" }}
         >
           <div className="rounded-xl border border-amber-200 bg-white p-4">
@@ -277,7 +286,10 @@ export default async function DashboardPage() {
                         </span>
                       </div>
                       <div className="mt-2">
-                        <PayInstallmentButton installmentPaymentId={nextInstallment.id} />
+                        <PayInstallmentButton
+                          installmentPaymentId={nextInstallment.id}
+                          tezcheckAvailable={tezcheckAvailable}
+                        />
                       </div>
                     </div>
                   )}

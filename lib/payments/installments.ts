@@ -77,7 +77,7 @@ export async function createInstallmentPlan(params: {
   };
 }
 
-/** Marks one scheduled installment paid — a real Click/Payme payment
+/** Marks one scheduled installment paid — a real payment-gateway payment
  * succeeding (see grantAccessForPayment), or an operator recording a
  * manually-collected month (see markInstallmentPaymentPaid in
  * admin-actions.ts). */

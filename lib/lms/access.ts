@@ -156,6 +156,57 @@ export async function isLessonLocked(
 }
 
 /**
+ * Computes lock states for a course curriculum with two batched reads instead
+ * of running isLessonLocked() for every lesson (which costs up to three reads
+ * per lesson). The ordering and quiz rules intentionally match
+ * isLessonLocked(), which remains the single-lesson guard used by mutations.
+ */
+export async function getLessonLockStates(
+  userId: string,
+  courseId: string,
+  lessons: Array<{ id: string; order_index: number }>,
+): Promise<Map<string, boolean>> {
+  const lockStates = new Map(lessons.map((lesson) => [lesson.id, lesson.order_index !== 0]));
+  if (!lessons.length) return lockStates;
+
+  const supabase = await createClient();
+  const lessonIds = lessons.map((lesson) => lesson.id);
+  const [{ data: progressRows }, { data: quizRows }] = await Promise.all([
+    supabase
+      .from("user_progress")
+      .select("lesson_id, completed, quiz_passed")
+      .eq("user_id", userId)
+      .in("lesson_id", lessonIds),
+    supabase.from("quiz_questions").select("lesson_id").in("lesson_id", lessonIds),
+  ]);
+
+  const lessonByOrder = new Map(lessons.map((lesson) => [lesson.order_index, lesson]));
+  const progressByLesson = new Map((progressRows ?? []).map((row) => [row.lesson_id, row]));
+  const lessonsWithQuiz = new Set((quizRows ?? []).map((row) => row.lesson_id));
+
+  for (const lesson of lessons) {
+    if (lesson.order_index === 0) {
+      lockStates.set(lesson.id, false);
+      continue;
+    }
+
+    const previousLesson = lessonByOrder.get(lesson.order_index - 1);
+    if (!previousLesson) {
+      lockStates.set(lesson.id, false);
+      continue;
+    }
+
+    const previousProgress = progressByLesson.get(previousLesson.id);
+    const locked =
+      !previousProgress?.completed ||
+      (lessonsWithQuiz.has(previousLesson.id) && !previousProgress.quiz_passed);
+    lockStates.set(lesson.id, locked);
+  }
+
+  return lockStates;
+}
+
+/**
  * Marks a lesson complete for the user and returns the id of the next
  * lesson in the course (if any), so the UI can navigate/unlock it.
  *

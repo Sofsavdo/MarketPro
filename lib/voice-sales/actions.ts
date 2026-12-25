@@ -10,6 +10,8 @@ import { SALES_ROP_PROMPT } from "@/lib/voice-sales/rop-prompt";
 export type VoiceCampaignActionState = { error: string | null; success: string | null };
 
 export async function provisionVoiceAgent(_previous: VoiceCampaignActionState, _formData: FormData): Promise<VoiceCampaignActionState> {
+  void _previous;
+  void _formData;
   try {
     await requireAdmin();
     if (!process.env.ELEVENLABS_API_KEY) throw new Error("Avval Railway Variables’da ELEVENLABS_API_KEY (sk_ bilan boshlanuvchi maxfiy key) kiriting va deploy qiling.");

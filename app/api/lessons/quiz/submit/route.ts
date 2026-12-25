@@ -13,10 +13,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const { lessonId, answers } = (await request.json()) as {
-    lessonId: string;
-    answers: Record<string, number>;
-  };
+  const body = (await request.json().catch(() => null)) as {
+    lessonId?: unknown;
+    answers?: unknown;
+  } | null;
+  if (
+    typeof body?.lessonId !== "string" ||
+    !body.lessonId ||
+    typeof body.answers !== "object" ||
+    body.answers === null ||
+    Array.isArray(body.answers)
+  ) {
+    return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  }
+  const lessonId = body.lessonId;
+  const answers = body.answers as Record<string, unknown>;
+  if (Object.values(answers).some((answer) => typeof answer !== "number" || !Number.isInteger(answer))) {
+    return NextResponse.json({ error: "invalid_answers" }, { status: 400 });
+  }
 
   const { data: lesson } = await supabase
     .from("lessons")
@@ -48,7 +62,7 @@ export async function POST(request: NextRequest) {
 
   if (allCorrect) {
     const admin = await createAdminClient();
-    await admin.from("user_progress").upsert(
+    const { error } = await admin.from("user_progress").upsert(
       {
         user_id: user.id,
         course_id: lesson.course_id,
@@ -57,6 +71,7 @@ export async function POST(request: NextRequest) {
       },
       { onConflict: "user_id,lesson_id" },
     );
+    if (error) return NextResponse.json({ error: "progress_save_failed" }, { status: 500 });
   }
 
   return NextResponse.json({ passed: allCorrect, results });

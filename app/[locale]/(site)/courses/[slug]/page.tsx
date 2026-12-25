@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Lock, PlayCircle, Clock, Layers, BookOpen, ShoppingBag } from "lucide-react";
 import { getCourseBySlug, getCourseModulesWithLessons, localizedField } from "@/lib/courses";
-import { getLessonAccess, isLessonLocked, isFreePreview } from "@/lib/lms/access";
+import { getLessonAccess, getLessonLockStates, isFreePreview } from "@/lib/lms/access";
+import { isTezCheckReady } from "@/lib/payments/tezcheck";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { formatSom, cn } from "@/lib/utils";
 import { routing } from "@/i18n/routing";
@@ -130,12 +131,16 @@ export default async function CourseDetailPage({
 
   const modules = course.is_published ? await getCourseModulesWithLessons(course.id) : [];
   const access = await getLessonAccess(user?.id ?? null, course.id);
+  const tezcheckAvailable = isTezCheckReady();
 
   const allLessons = modules.flatMap((m) => m.lessons);
-  const lockStates = await Promise.all(
-    allLessons.map((l) => isLessonLocked(user?.id ?? null, course.id, l.order_index)),
-  );
-  const lockMap = new Map(allLessons.map((l, i) => [l.id, lockStates[i]]));
+  // Lock state only affects the curriculum when the learner already has
+  // course access. Avoid per-lesson progress/quiz reads for logged-in visitors
+  // who have not purchased the course; their preview state is derived from
+  // isFreePreview below.
+  const lockMap = access.hasCourseAccess
+    ? await getLessonLockStates(user!.id, course.id, allLessons)
+    : new Map(allLessons.map((lesson) => [lesson.id, false]));
 
   // RLS already limits this to approved reviews plus the caller's own
   // (possibly still-pending) one — see course_reviews' select policy.
@@ -291,6 +296,7 @@ export default async function CourseDetailPage({
                     }}
                     locale={locale}
                     isLoggedIn={!!user}
+                    tezcheckAvailable={tezcheckAvailable}
                   />
                 </div>
               </DialogContent>

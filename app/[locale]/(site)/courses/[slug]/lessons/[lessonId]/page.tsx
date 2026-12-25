@@ -3,7 +3,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ChevronLeft, Lock } from "lucide-react";
 import { getCourseBySlug, localizedField } from "@/lib/courses";
-import { getLessonAccess, isLessonLocked, isFreePreview } from "@/lib/lms/access";
+import { getLessonAccess, getLessonLockStates, isFreePreview } from "@/lib/lms/access";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import type { Locale } from "@/i18n/routing";
 import { LessonPlayer } from "@/components/course/lesson-player";
@@ -38,61 +38,63 @@ export default async function LessonPage({
   if (!lesson) notFound();
 
   const access = await getLessonAccess(user.id, course.id);
-  // Mirrors the curriculum list's lock logic (courses/[slug]/page.tsx): a
-  // free-preview lesson must stay open to someone with no course access at
-  // all, not just to someone who has access but hasn't reached it in
-  // sequence yet. The previous version locked every lesson for anyone
-  // without hasCourseAccess regardless of is_free_preview, so the "free"
-  // first lesson was unopenable for exactly the students it's meant to hook.
-  const locked = access.hasCourseAccess
-    ? await isLessonLocked(user.id, course.id, lesson.order_index)
-    : !isFreePreview(lesson);
-
-  const { data: questions } = await supabase
-    .from("quiz_questions")
-    .select("*")
-    .eq("lesson_id", lesson.id)
-    .order("order_index", { ascending: true });
-
-  const { data: progress } = await supabase
-    .from("user_progress")
-    .select("completed, quiz_passed")
-    .eq("user_id", user.id)
-    .eq("lesson_id", lesson.id)
-    .maybeSingle();
-
-  const { data: materials } = locked
-    ? { data: null }
-    : await supabase
-        .from("lesson_materials")
-        .select("*")
-        .eq("lesson_id", lesson.id)
-        .order("order_index", { ascending: true });
-
-  const { data: commentRows } = locked
-    ? { data: [] }
-    : await supabase
-        .from("lesson_comments")
-        .select("id, comment, created_at, user_id")
-        .eq("lesson_id", lesson.id)
-        .order("created_at", { ascending: true });
-
   // Sequential prev/next navigation: order_index is unique and continuous
   // across the whole course (spans module boundaries — see seed.sql), so a
-  // simple neighbor lookup by order_index is enough, no per-module logic
-  // needed.
+  // single course read gives us both navigation and the batch lock check.
   const { data: navLessons } = await supabase
     .from("lessons")
     .select("id, order_index, is_free_preview")
     .eq("course_id", course.id)
     .order("order_index", { ascending: true });
+  const lockStates = access.hasCourseAccess
+    ? await getLessonLockStates(user.id, course.id, navLessons ?? [])
+    : null;
+  // A free-preview lesson remains open without purchase; bought courses use
+  // the same sequence/quiz rules as the curriculum view.
+  const locked = access.hasCourseAccess
+    ? (lockStates?.get(lesson.id) ?? false)
+    : !isFreePreview(lesson);
+
+  const [{ data: questions }, { data: progress }, { data: materials }, { data: commentRows }] =
+    await Promise.all([
+      !locked
+        ? supabase
+            .from("quiz_questions")
+            .select("*")
+            .eq("lesson_id", lesson.id)
+            .order("order_index", { ascending: true })
+        : Promise.resolve({ data: [] }),
+      !locked
+        ? supabase
+            .from("user_progress")
+            .select("completed, quiz_passed")
+            .eq("user_id", user.id)
+            .eq("lesson_id", lesson.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      !locked
+        ? supabase
+            .from("lesson_materials")
+            .select("*")
+            .eq("lesson_id", lesson.id)
+            .order("order_index", { ascending: true })
+        : Promise.resolve({ data: null }),
+      !locked
+        ? supabase
+            .from("lesson_comments")
+            .select("id, comment, created_at, user_id")
+            .eq("lesson_id", lesson.id)
+            .order("created_at", { ascending: true })
+        : Promise.resolve({ data: [] }),
+    ]);
+
   const navIndex = (navLessons ?? []).findIndex((l) => l.id === lesson.id);
   const prevLesson = navIndex > 0 ? navLessons![navIndex - 1] : null;
   const nextLesson =
     navIndex >= 0 && navIndex < (navLessons?.length ?? 0) - 1 ? navLessons![navIndex + 1] : null;
   const nextLocked = nextLesson
     ? access.hasCourseAccess
-      ? await isLessonLocked(user.id, course.id, nextLesson.order_index)
+      ? (lockStates?.get(nextLesson.id) ?? false)
       : !isFreePreview(nextLesson)
     : false;
   const commenterIds = [...new Set((commentRows ?? []).map((c) => c.user_id))];

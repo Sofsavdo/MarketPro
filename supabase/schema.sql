@@ -339,16 +339,21 @@ create table if not exists public.installment_payments (
 create index if not exists idx_installment_payments_plan on public.installment_payments (plan_id);
 
 -- ============================================================
--- payments — Click / Payme transaction log + webhook target
+-- payments — payment provider transaction log + webhook target
 -- ============================================================
 create table if not exists public.payments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   -- 'manual' is the operator-triggered downsell credit (see
   -- upgradeToVipWithCredit in lib/lms/admin-actions.ts) — not a real
-  -- Click/Payme transaction, so provider_transaction_id stays null for it.
-  provider text not null check (provider in ('click', 'payme', 'manual')),
+  -- gateway transaction, so provider_transaction_id stays null for it.
+  provider text not null check (provider in ('click', 'payme', 'tezcheck', 'manual')),
   provider_transaction_id text,
+  access_granted_at timestamptz,
+  access_grant_claimed_at timestamptz,
+  -- TezCheck returns payment_url only once. Keep it with the user's own
+  -- pending payment so a client retry can reopen the same checkout safely.
+  provider_checkout_url text,
   amount int not null,
   -- For a downsell-credit payment: the subscription payment amount that was
   -- subtracted from the course price to produce `amount`. Zero for a normal
@@ -377,6 +382,7 @@ create table if not exists public.payments (
 );
 alter table public.payments add column if not exists tier text check (tier in ('start', 'standard', 'pro'));
 alter table public.payments add column if not exists referral_click_token text;
+alter table public.payments add column if not exists provider_checkout_url text;
 
 -- ============================================================
 -- waitlist — email/phone capture for not-yet-published courses

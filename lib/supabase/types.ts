@@ -7,7 +7,7 @@ export type AccessSource = "subscription" | "purchase" | "none";
  * "pro" outright is permanent and adds live classes (2x/3x per week).
  */
 export type AccessLevel = "start" | "standard" | "pro";
-export type PaymentProvider = "click" | "payme" | "manual";
+export type PaymentProvider = "click" | "payme" | "tezcheck" | "manual";
 export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
 export type LeadStatus = "new_lead" | "vip_offered" | "downsell_subscribed";
 
@@ -229,6 +229,9 @@ export interface Database {
           user_id: string;
           provider: PaymentProvider;
           provider_transaction_id: string | null;
+          access_granted_at: string | null;
+          access_grant_claimed_at: string | null;
+          provider_checkout_url: string | null;
           amount: number;
           discount_amount: number;
           status: PaymentStatus;
@@ -244,9 +247,13 @@ export interface Database {
           created_at: string;
         },
         {
+          id?: string;
           user_id: string;
           provider: PaymentProvider;
           provider_transaction_id?: string | null;
+          access_granted_at?: string | null;
+          access_grant_claimed_at?: string | null;
+          provider_checkout_url?: string | null;
           amount: number;
           discount_amount?: number;
           status?: PaymentStatus;
@@ -756,6 +763,30 @@ export interface Database {
       >;
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      get_admin_analytics_metrics: {
+        Args: { p_month_start: string; p_now: string };
+        Returns: Array<{
+          total_students: number;
+          active_subscribers: number;
+          unique_buyers: number;
+          total_revenue: number;
+          month_revenue: number;
+          new_leads: number;
+          vip_offered_leads: number;
+          downsell_subscribed: number;
+          installment_new: number;
+          installment_contacted: number;
+          installment_converted: number;
+          installment_declined: number;
+          open_pipeline_value: number;
+          converted_pipeline_value: number;
+          overdue_installments: number;
+          pending_reviews: number;
+          total_courses: number;
+          published_courses: number;
+        }>;
+      };
+    };
   };
 }

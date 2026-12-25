@@ -1,10 +1,13 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { Star } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { approveCourseReview, deleteCourseReview } from "@/lib/lms/admin-actions";
 import { ConfirmDeleteForm } from "@/components/admin/confirm-delete-form";
+
+const PAGE_SIZE = 25;
 
 function StarRow({ rating }: { rating: number }) {
   return (
@@ -21,22 +24,53 @@ function StarRow({ rating }: { rating: number }) {
   );
 }
 
-export default async function AdminReviewsPage() {
+export default async function AdminReviewsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam) || 1);
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
   const admin = await createAdminClient();
 
-  const [reviewsResult, coursesResult, profilesResult] = await Promise.all([
-    admin.from("course_reviews").select("*").order("created_at", { ascending: false }),
-    admin.from("courses").select("id, title_uz"),
-    admin.from("profiles").select("id, full_name, phone"),
+  const [pendingResult, approvedResult] = await Promise.all([
+    admin
+      .from("course_reviews")
+      .select("id, user_id, course_id, rating, comment, status, created_at", { count: "exact" })
+      .eq("status", "pending")
+      .order("created_at", { ascending: false })
+      .range(from, to),
+    admin
+      .from("course_reviews")
+      .select("id, user_id, course_id, rating, comment, status, created_at", { count: "exact" })
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .range(from, to),
   ]);
-  const reviews = reviewsResult.data;
+  const pending = pendingResult.data ?? [];
+  const approved = approvedResult.data ?? [];
+  const reviews = [...pending, ...approved];
+  const courseIds = [...new Set(reviews.map((review) => review.course_id))];
+  const userIds = [...new Set(reviews.map((review) => review.user_id))];
+  const [coursesResult, profilesResult] = await Promise.all([
+    courseIds.length
+      ? admin.from("courses").select("id, title_uz").in("id", courseIds)
+      : Promise.resolve({ data: [] }),
+    userIds.length
+      ? admin.from("profiles").select("id, full_name, phone").in("id", userIds)
+      : Promise.resolve({ data: [] }),
+  ]);
   const courses = coursesResult.data;
   const courseById = new Map((courses ?? []).map((c) => [c.id, c.title_uz]));
   const profiles = profilesResult.data;
   const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
 
-  const pending = (reviews ?? []).filter((r) => r.status === "pending");
-  const approved = (reviews ?? []).filter((r) => r.status === "approved");
+  const totalPages = Math.max(
+    1,
+    Math.ceil(Math.max(pendingResult.count ?? 0, approvedResult.count ?? 0) / PAGE_SIZE),
+  );
 
   return (
     <div>
@@ -47,7 +81,7 @@ export default async function AdminReviewsPage() {
       </p>
 
       <h2 className="mt-8 text-lg font-semibold text-white">
-        Tasdiqlanishi kerak {pending.length > 0 && <Badge className="ml-2">{pending.length}</Badge>}
+        Tasdiqlanishi kerak {(pendingResult.count ?? 0) > 0 && <Badge className="ml-2">{pendingResult.count}</Badge>}
       </h2>
       <div className="mt-4 space-y-3">
         {pending.map((r) => {
@@ -122,6 +156,26 @@ export default async function AdminReviewsPage() {
         })}
         {!approved.length && <p className="text-sm text-slate-500">Hozircha chop etilgan sharh yo&apos;q.</p>}
       </div>
+
+      {totalPages > 1 && (
+        <div className="mt-6 flex items-center justify-between text-sm">
+          {page > 1 ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/admin/reviews?page=${page - 1}`}>← Oldingi</Link>
+            </Button>
+          ) : (
+            <span />
+          )}
+          <span className="text-slate-500">Sahifa {page} / {totalPages}</span>
+          {page < totalPages ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/admin/reviews?page=${page + 1}`}>Keyingi →</Link>
+            </Button>
+          ) : (
+            <span />
+          )}
+        </div>
+      )}
     </div>
   );
 }

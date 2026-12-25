@@ -2,25 +2,29 @@
 
 import { Check } from "lucide-react";
 
-export type PaymentProvider = "click" | "payme";
+export type PaymentProvider = "tezcheck" | "click" | "payme";
 
 export function PaymentProviderPicker({
   value,
   onChange,
   label,
+  tezcheckAvailable = true,
 }: {
   value: PaymentProvider;
   onChange: (provider: PaymentProvider) => void;
   label: string;
+  tezcheckAvailable?: boolean;
 }) {
+  const providers = [
+    ...(tezcheckAvailable ? [["tezcheck", "TezCheck · Click / Payme / Uzum", "#95c83d"] as const] : []),
+    ["click", "CLICK", "#0a5ca8"] as const,
+    ["payme", "Payme", "#23a768"] as const,
+  ];
   return (
     <fieldset className="min-w-0">
       <legend className="mb-2 text-xs font-medium text-slate-400">{label}</legend>
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={label}>
-        {([
-          ["click", "CLICK", "#0a5ca8"],
-          ["payme", "Payme", "#23a768"],
-        ] as const).map(([provider, name, brandColor]) => {
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={label}>
+        {providers.map(([provider, name, brandColor]) => {
           const selected = value === provider;
           return (
             <button

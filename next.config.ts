@@ -5,6 +5,9 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  turbopack: {
+    root: process.cwd(),
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },

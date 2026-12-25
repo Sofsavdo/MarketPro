@@ -8,6 +8,7 @@ import { SUBSCRIPTION_PRICE } from "@/lib/pricing";
 import { SubscribeButtons } from "@/components/course/subscribe-buttons";
 import { createClient } from "@/lib/supabase/server";
 import { getPublishedCourses } from "@/lib/courses";
+import { isTezCheckReady } from "@/lib/payments/tezcheck";
 import type { Locale } from "@/i18n/routing";
 
 const TIER_FEATURES: Record<"start" | "standard" | "pro", string[]> = {
@@ -19,6 +20,7 @@ const TIER_FEATURES: Record<"start" | "standard" | "pro", string[]> = {
 export default async function PricingPage() {
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
+  const tezcheckAvailable = isTezCheckReady();
   const supabase = await createClient();
   const {
     data: { user },
@@ -74,7 +76,7 @@ export default async function PricingPage() {
               </p>
               <p className="mt-1 text-xs leading-5 text-slate-500">{t("pricing.compareSubscriptionDesc")}</p>
               <div className="mt-4">
-                <SubscribeButtons plan="monthly" isLoggedIn={!!user} />
+                <SubscribeButtons plan="monthly" isLoggedIn={!!user} tezcheckAvailable={tezcheckAvailable} />
               </div>
             </div>
           </CardContent>

@@ -3,7 +3,7 @@ import { markInstallmentPaid } from "@/lib/payments/installments";
 import { reportSofsavdoConversion, SOFSAVDO_COMMISSION_RATE } from "@/lib/payments/sofsavdo-integration";
 
 /**
- * Called from the Click/Payme webhook handlers once a payment is confirmed
+ * Called from the Click, Payme, and TezCheck webhook handlers once a payment is confirmed
  * `paid`. Activates the course (one-time purchase) or subscription (all
  * courses) the payment record was created for. Uses the service-role
  * client because webhooks arrive without a user session cookie.

@@ -26,7 +26,7 @@ const HeaderAuthContext = createContext<{ userId: string | null; isAdmin: boolea
 
 export function HeaderAuthProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminUserId, setAdminUserId] = useState<string | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -44,21 +44,18 @@ export function HeaderAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!userId) {
-      setIsAdmin(false);
-      return;
-    }
+    if (!userId) return;
     const supabase = createClient();
     let active = true;
     void supabase.from("profiles").select("role").eq("id", userId).maybeSingle().then(({ data: profile }) => {
-      if (active) setIsAdmin(profile?.role === "admin");
+      if (active && profile?.role === "admin") setAdminUserId(userId);
     });
     return () => {
       active = false;
     };
   }, [userId]);
 
-  return <HeaderAuthContext.Provider value={{ userId, isAdmin }}>{children}</HeaderAuthContext.Provider>;
+  return <HeaderAuthContext.Provider value={{ userId, isAdmin: Boolean(userId && adminUserId === userId) }}>{children}</HeaderAuthContext.Provider>;
 }
 
 /**

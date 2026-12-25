@@ -17,62 +17,37 @@ export default async function AdminAnalyticsPage() {
   const nowInTashkent = new Date(new Date().toLocaleString("en-US", { timeZone: APP_TIME_ZONE }));
   const monthStart = new Date(Date.UTC(nowInTashkent.getFullYear(), nowInTashkent.getMonth(), 1) - 5 * 60 * 60 * 1000);
 
-  const [
-    { count: totalStudents },
-    { data: activeSubscriptionRows },
-    { data: enrollmentUsers },
-    { data: paidPayments },
-    { data: monthPayments },
-    { count: newLeads },
-    { count: vipOfferedLeads },
-    { count: downsellSubscribed },
-    { count: installmentNew },
-    { count: installmentContacted },
-    { count: installmentConverted },
-    { count: installmentDeclined },
-    { data: openInstallmentLeads },
-    { data: convertedInstallmentLeads },
-    { count: overdueInstallments },
-    { count: pendingReviews },
-    { count: totalCourses },
-    { count: publishedCourses },
-  ] = await Promise.all([
-    admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student"),
-    admin
-      .from("subscriptions")
-      .select("user_id")
-      .eq("status", "active")
-      .gt("current_period_end", nowIso),
-    admin.from("enrollments").select("user_id"),
-    admin.from("payments").select("amount").eq("status", "paid"),
-    admin.from("payments").select("amount").eq("status", "paid").gte("created_at", monthStart.toISOString()),
-    admin.from("profiles").select("id", { count: "exact", head: true }).eq("lead_status", "new_lead"),
-    admin.from("profiles").select("id", { count: "exact", head: true }).eq("lead_status", "vip_offered"),
-    admin.from("profiles").select("id", { count: "exact", head: true }).eq("lead_status", "downsell_subscribed"),
-    admin.from("installment_leads").select("id", { count: "exact", head: true }).eq("status", "new"),
-    admin.from("installment_leads").select("id", { count: "exact", head: true }).eq("status", "contacted"),
-    admin.from("installment_leads").select("id", { count: "exact", head: true }).eq("status", "converted"),
-    admin.from("installment_leads").select("id", { count: "exact", head: true }).eq("status", "declined"),
-    admin.from("installment_leads").select("total_amount").in("status", ["new", "contacted"]),
-    admin.from("installment_leads").select("total_amount").eq("status", "converted"),
-    admin
-      .from("installment_payments")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "pending")
-      .lt("due_date", nowIso),
-    admin.from("course_reviews").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    admin.from("courses").select("id", { count: "exact", head: true }),
-    admin.from("courses").select("id", { count: "exact", head: true }).eq("is_published", true),
-  ]);
-
-  const uniqueBuyers = new Set((enrollmentUsers ?? []).map((e) => e.user_id)).size;
-  const activeSubscribers = new Set((activeSubscriptionRows ?? []).map((s) => s.user_id)).size;
-  const totalRevenue = (paidPayments ?? []).reduce((sum, p) => sum + p.amount, 0);
-  const monthRevenue = (monthPayments ?? []).reduce((sum, p) => sum + p.amount, 0);
+  const { data: metricRows, error } = await admin.rpc("get_admin_analytics_metrics", {
+    p_month_start: monthStart.toISOString(),
+    p_now: nowIso,
+  });
+  if (error || !metricRows?.[0]) {
+    console.error("[admin/analytics] Aggregate query failed:", error?.message ?? "empty_result");
+    throw new Error("admin_analytics_metrics_unavailable");
+  }
+  const metrics = metricRows[0];
+  const {
+    total_students: totalStudents,
+    active_subscribers: activeSubscribers,
+    unique_buyers: uniqueBuyers,
+    total_revenue: totalRevenue,
+    month_revenue: monthRevenue,
+    new_leads: newLeads,
+    vip_offered_leads: vipOfferedLeads,
+    downsell_subscribed: downsellSubscribed,
+    installment_new: installmentNew,
+    installment_contacted: installmentContacted,
+    installment_converted: installmentConverted,
+    installment_declined: installmentDeclined,
+    open_pipeline_value: openPipelineValue,
+    converted_pipeline_value: convertedPipelineValue,
+    overdue_installments: overdueInstallments,
+    pending_reviews: pendingReviews,
+    total_courses: totalCourses,
+    published_courses: publishedCourses,
+  } = metrics;
   const totalLeads = (newLeads ?? 0) + (vipOfferedLeads ?? 0) + (downsellSubscribed ?? 0);
   const funnelConversion = totalLeads > 0 ? Math.round(((downsellSubscribed ?? 0) / totalLeads) * 100) : 0;
-  const openPipelineValue = (openInstallmentLeads ?? []).reduce((sum, l) => sum + l.total_amount, 0);
-  const convertedPipelineValue = (convertedInstallmentLeads ?? []).reduce((sum, l) => sum + l.total_amount, 0);
 
   return (
     <div>

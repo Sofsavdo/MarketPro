@@ -20,12 +20,14 @@ export function PurchaseButtons({
   prices,
   locale,
   isLoggedIn,
+  tezcheckAvailable,
 }: {
   courseId: string;
   returnTo: string;
   prices: { start: number; standard: number; pro: number };
   locale: Locale;
   isLoggedIn: boolean;
+  tezcheckAvailable: boolean;
 }) {
   const t = useTranslations("course");
   const tAuth = useTranslations("auth");
@@ -33,7 +35,8 @@ export function PurchaseButtons({
   const [tier, setTier] = useState<Tier>("standard");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [provider, setProvider] = useState<PaymentProvider>("click");
+  const [provider, setProvider] = useState<PaymentProvider>(tezcheckAvailable ? "tezcheck" : "click");
+  const [paymentRequestId, setPaymentRequestId] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState("");
   const [promoChecking, setPromoChecking] = useState(false);
   const [promoResult, setPromoResult] = useState<{
@@ -98,6 +101,8 @@ export function PurchaseButtons({
     if (!termsAccepted) return;
     setLoading(true);
     setPayError(null);
+    const requestId = paymentRequestId ?? crypto.randomUUID();
+    if (provider === "tezcheck") setPaymentRequestId(requestId);
     try {
       const res = await fetch(`/api/payments/${provider}`, {
         method: "POST",
@@ -107,6 +112,7 @@ export function PurchaseButtons({
           tier,
           promoCode: promoCode.trim() || undefined,
           termsAccepted: true,
+          requestId,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -114,7 +120,9 @@ export function PurchaseButtons({
         window.location.href = data.checkoutUrl;
         return;
       }
-      setPayError(t("paymentError"));
+      setPayError(data?.error === "tezcheck_not_ready"
+        ? "TezCheck hali tayyor emas. Admin panelda API ulanishi va webhook sozlamasini to‘liq bajaring."
+        : t("paymentError"));
     } catch {
       setPayError(t("paymentError"));
     } finally {
@@ -149,7 +157,10 @@ export function PurchaseButtons({
             <button
               key={opt.value}
               type="button"
-              onClick={() => setTier(opt.value)}
+              onClick={() => {
+                setTier(opt.value);
+                setPaymentRequestId(null);
+              }}
               className={cn(
                 "rounded-lg border p-2.5 text-left text-xs transition-colors",
                 tier === opt.value
@@ -192,6 +203,7 @@ export function PurchaseButtons({
             value={promoCode}
             onChange={(e) => {
               setPromoCode(e.target.value);
+              setPaymentRequestId(null);
               setPromoInvalid(false);
             }}
             placeholder={t("promoCodePlaceholder")}
@@ -239,7 +251,15 @@ export function PurchaseButtons({
       </label>
 
       <div className="flex flex-col gap-2">
-        <PaymentProviderPicker value={provider} onChange={setProvider} label={t("paymentMethod")} />
+        <PaymentProviderPicker
+          value={provider}
+          onChange={(nextProvider) => {
+            setProvider(nextProvider);
+            setPaymentRequestId(null);
+          }}
+          label={t("paymentMethod")}
+          tezcheckAvailable={tezcheckAvailable}
+        />
         <Button
           className="h-12 w-full justify-center rounded-xl gap-2"
           disabled={loading || !termsAccepted}
