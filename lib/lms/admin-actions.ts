@@ -8,6 +8,7 @@ import { deleteBunnyVideo } from "@/lib/video/bunny";
 import { revokeAccessForPayment } from "@/lib/payments/grant-access";
 import { createInstallmentPlan, markInstallmentPaid } from "@/lib/payments/installments";
 import { INSTALLMENT_MONTHS } from "@/lib/pricing";
+import { invalidateCourseSaleReadiness } from "@/lib/lms/course-readiness";
 
 function slugify(input: string) {
   return input
@@ -211,6 +212,7 @@ export async function createCourse(formData: FormData) {
 export async function updateLesson(lessonId: string, formData: FormData) {
   await requireAdmin();
   const admin = await createAdminClient();
+  const { data: lesson } = await admin.from("lessons").select("course_id").eq("id", lessonId).maybeSingle();
 
   const newThumbnailUrl = await uploadImage(
     "lesson-thumbnails",
@@ -231,6 +233,7 @@ export async function updateLesson(lessonId: string, formData: FormData) {
     })
     .eq("id", lessonId);
 
+  if (lesson?.course_id) invalidateCourseSaleReadiness(lesson.course_id);
   revalidatePath(`/admin/lessons/${lessonId}`);
   // Same "Saqlash gave no feedback" gap as updateCourse — see that
   // function's own comment.
@@ -244,7 +247,7 @@ export async function removeLessonVideo(lessonId: string) {
 
   const { data: lesson } = await admin
     .from("lessons")
-    .select("bunny_video_id")
+    .select("bunny_video_id, course_id")
     .eq("id", lessonId)
     .maybeSingle();
 
@@ -253,6 +256,7 @@ export async function removeLessonVideo(lessonId: string) {
   }
 
   await admin.from("lessons").update({ bunny_video_id: null }).eq("id", lessonId);
+  if (lesson?.course_id) invalidateCourseSaleReadiness(lesson.course_id);
   revalidatePath(`/admin/lessons/${lessonId}`);
 }
 
@@ -265,7 +269,9 @@ export async function removeLessonVideo(lessonId: string) {
 export async function finalizeLessonVideo(lessonId: string, videoId: string) {
   await requireAdmin();
   const admin = await createAdminClient();
+  const { data: lesson } = await admin.from("lessons").select("course_id").eq("id", lessonId).maybeSingle();
   await admin.from("lessons").update({ bunny_video_id: videoId }).eq("id", lessonId);
+  if (lesson?.course_id) invalidateCourseSaleReadiness(lesson.course_id);
   revalidatePath(`/admin/lessons/${lessonId}`);
 }
 
@@ -294,6 +300,7 @@ export async function deleteModule(moduleId: string, courseId: string) {
   const admin = await createAdminClient();
   await admin.from("modules").delete().eq("id", moduleId);
   await renumberCourseLessons(admin, courseId);
+  invalidateCourseSaleReadiness(courseId);
   revalidatePath(`/admin/courses/${courseId}`);
 }
 
@@ -320,6 +327,7 @@ export async function createLesson(courseId: string, moduleId: string, formData:
   if (error || !lesson) throw new Error(error?.message ?? "Dars yaratilmadi");
 
   await renumberCourseLessons(admin, courseId);
+  invalidateCourseSaleReadiness(courseId);
 
   revalidatePath(`/admin/courses/${courseId}`);
   redirect(`/admin/lessons/${lesson.id}`);
@@ -330,6 +338,7 @@ export async function deleteLesson(lessonId: string, courseId: string) {
   const admin = await createAdminClient();
   await admin.from("lessons").delete().eq("id", lessonId);
   await renumberCourseLessons(admin, courseId);
+  invalidateCourseSaleReadiness(courseId);
   revalidatePath(`/admin/courses/${courseId}`);
 }
 
@@ -399,6 +408,7 @@ export async function moveModule(moduleId: string, courseId: string, direction: 
 export async function addLessonMaterial(lessonId: string, formData: FormData) {
   await requireAdmin();
   const admin = await createAdminClient();
+  const { data: lesson } = await admin.from("lessons").select("course_id").eq("id", lessonId).maybeSingle();
 
   const { count } = await admin
     .from("lesson_materials")
@@ -415,6 +425,7 @@ export async function addLessonMaterial(lessonId: string, formData: FormData) {
     order_index: count ?? 0,
   });
 
+  if (lesson?.course_id) invalidateCourseSaleReadiness(lesson.course_id);
   revalidatePath(`/admin/lessons/${lessonId}`);
 }
 
@@ -422,6 +433,8 @@ export async function deleteLessonMaterial(materialId: string, lessonId: string)
   await requireAdmin();
   const admin = await createAdminClient();
   await admin.from("lesson_materials").delete().eq("id", materialId);
+  const { data: lesson } = await admin.from("lessons").select("course_id").eq("id", lessonId).maybeSingle();
+  if (lesson?.course_id) invalidateCourseSaleReadiness(lesson.course_id);
   revalidatePath(`/admin/lessons/${lessonId}`);
 }
 

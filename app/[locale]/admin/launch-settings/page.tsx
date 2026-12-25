@@ -1,13 +1,30 @@
 import { CheckCircle2, Settings2 } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { saveAcademyLaunchSettings } from "@/lib/academy/admin-actions";
+import { createAdminClient } from "@/lib/supabase/server";
+import { getCourseSaleReadiness } from "@/lib/lms/course-readiness";
+import { FIRST_VISIT_OFFER_REGULAR_PRICE, FIRST_VISIT_OFFER_SALE_PRICE, FIRST_VISIT_OFFER_SLUG } from "@/lib/offers/first-visit-config";
 
 export default async function LaunchSettingsPage({
   searchParams,
 }: {
   searchParams: Promise<{ saved?: string; error?: string }>;
 }) {
-  const [settings, query] = await Promise.all([getAcademyLaunchSettings(), searchParams]);
+  const [settings, query, courseResult] = await Promise.all([
+    getAcademyLaunchSettings(),
+    searchParams,
+    (async () => {
+      const admin = await createAdminClient();
+      return admin
+        .from("courses")
+        .select("id, title_uz, price_start, is_published")
+        .eq("slug", FIRST_VISIT_OFFER_SLUG)
+        .maybeSingle();
+    })(),
+  ]);
+  const offerCourse = courseResult.data;
+  const readiness = offerCourse ? await getCourseSaleReadiness(offerCourse.id) : null;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -34,6 +51,66 @@ export default async function LaunchSettingsPage({
           {query.error === "telegram" ? "Telegram manzili https://t.me/... ko‘rinishida bo‘lishi kerak." : query.error === "benefit" ? "Har bir tarif uchun 1–500 belgidan iborat farq yozing." : "Saqlashda xato bo‘ldi. Birozdan keyin qayta urinib ko‘ring."}
         </div>
       )}
+
+      <section className="mb-5 rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="font-semibold text-white">Birinchi tashrif taklifi</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-400">
+              2 soat ichida {FIRST_VISIT_OFFER_SALE_PRICE.toLocaleString("uz-UZ")} so‘m, keyin {FIRST_VISIT_OFFER_REGULAR_PRICE.toLocaleString("uz-UZ")} so‘m. Taklif faqat xaridga tayyor kursga chiqadi.
+            </p>
+          </div>
+          {offerCourse && (
+            <Link href={`/admin/courses/${offerCourse.id}`} className="text-sm font-medium text-amber-300 hover:text-amber-200">
+              Kurs darslarini ochish →
+            </Link>
+          )}
+        </div>
+
+        {!offerCourse ? (
+          <p role="status" className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-sm text-rose-200">
+            Uzum Market kursi topilmadi. Kurs slug’i `uzum-market` ekanini tekshiring.
+          </p>
+        ) : !offerCourse.is_published ? (
+          <p role="status" className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100">
+            {offerCourse.title_uz}: kurs nashr qilinmagan. Nashr qilingach, dars tayyorgarligi tekshiriladi.
+          </p>
+        ) : offerCourse.price_start !== FIRST_VISIT_OFFER_REGULAR_PRICE ? (
+          <p role="status" className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100">
+            Start narxi {offerCourse.price_start.toLocaleString("uz-UZ")} so‘m. Taklif ishlashi uchun Uzum Market kursining Start narxini {FIRST_VISIT_OFFER_REGULAR_PRICE.toLocaleString("uz-UZ")} so‘m qilib saqlang.
+          </p>
+        ) : readiness?.lookupFailed ? (
+          <p role="status" className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-sm text-rose-200">
+            Dars tayyorgarligini tekshirib bo‘lmadi. Birozdan keyin qayta oching.
+          </p>
+        ) : readiness?.ready ? (
+          <p role="status" className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3 text-sm text-emerald-200">
+            Taklif tayyor: {readiness.readyLessons} ta darsning barchasida video, matn yoki material bor. Mehmonlar birinchi tashrifida timer ko‘radi.
+          </p>
+        ) : (
+          <div role="status" className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100">
+            <p>
+              Timer hozircha o‘chiq: {readiness?.readyLessons ?? 0}/{readiness?.totalLessons ?? 0} ta dars tayyor. Har bir darsda video, matn yoki fayl/havola material bo‘lishi kerak.
+            </p>
+            {readiness && readiness.totalLessons === 0 ? (
+              <p className="mt-2 text-amber-200/80">Kursga avval modul va darslar qo‘shing.</p>
+            ) : readiness && readiness.missingLessons.length > 0 ? (
+              <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+                {readiness.missingLessons.slice(0, 10).map((lesson) => (
+                  <li key={lesson.id}>
+                    <Link href={`/admin/lessons/${lesson.id}`} className="underline decoration-amber-300/40 underline-offset-2 hover:text-white">
+                      {lesson.title}
+                    </Link>
+                  </li>
+                ))}
+                {readiness.missingLessons.length > 10 && (
+                  <li className="text-amber-200/80">Yana {readiness.missingLessons.length - 10} ta dars…</li>
+                )}
+              </ul>
+            ) : null}
+          </div>
+        )}
+      </section>
 
       <form action={saveAcademyLaunchSettings} className="space-y-5">
         <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:p-6">

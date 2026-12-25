@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
-import { usePathname } from "@/i18n/navigation";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { formatSom } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
 import type { Locale } from "@/i18n/routing";
 import type { FirstVisitOfferSnapshot } from "@/lib/offers/first-visit-config";
 
@@ -18,13 +18,19 @@ const OfferContext = createContext<FirstVisitOfferSnapshot>(INITIAL_OFFER);
 
 export function FirstVisitOfferProvider({ children }: { children: React.ReactNode }) {
   const [offer, setOffer] = useState(INITIAL_OFFER);
-  const pathname = usePathname();
+  const lastCheckedAt = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
     let intervalId: number | undefined;
+    let requestSequence = 0;
 
-    async function loadOffer() {
+    async function loadOffer(force = false) {
+      const now = performance.now();
+      if (!force && now - lastCheckedAt.current < 15_000) return;
+      lastCheckedAt.current = now;
+      const sequence = ++requestSequence;
+
       try {
         const response = await fetch("/api/offers/welcome", {
           method: "POST",
@@ -32,7 +38,7 @@ export function FirstVisitOfferProvider({ children }: { children: React.ReactNod
           headers: { "Content-Type": "application/json" },
         });
         const data = await response.json();
-        if (!response.ok || cancelled) throw new Error("offer_unavailable");
+        if (!response.ok || cancelled || sequence !== requestSequence) throw new Error("offer_unavailable");
 
         const snapshot: FirstVisitOfferSnapshot = {
           status: data.status,
@@ -41,6 +47,8 @@ export function FirstVisitOfferProvider({ children }: { children: React.ReactNod
           regularPrice: data.regularPrice,
           remainingSeconds: data.remainingSeconds ?? 0,
         };
+        if (intervalId !== undefined) window.clearInterval(intervalId);
+        intervalId = undefined;
         if (snapshot.status !== "active" || !Number.isFinite(data.expiresAt) || !Number.isFinite(data.serverNow)) {
           setOffer(snapshot);
           return;
@@ -60,16 +68,34 @@ export function FirstVisitOfferProvider({ children }: { children: React.ReactNod
         intervalId = window.setInterval(updateCountdown, 1000);
         updateCountdown();
       } catch {
-        if (!cancelled) setOffer({ ...INITIAL_OFFER, status: "unavailable" });
+        if (!cancelled && sequence === requestSequence) {
+          if (intervalId !== undefined) window.clearInterval(intervalId);
+          intervalId = undefined;
+          setOffer({ ...INITIAL_OFFER, status: "unavailable" });
+        }
       }
     }
 
-    void loadOffer();
+    void loadOffer(true);
+
+    const supabase = createClient();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") void loadOffer(true);
+    });
+    const refreshOnReturn = () => {
+      if (document.visibilityState === "visible") void loadOffer();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+
     return () => {
       cancelled = true;
+      subscription.unsubscribe();
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
       if (intervalId !== undefined) window.clearInterval(intervalId);
     };
-  }, [pathname]);
+  }, []);
 
   return <OfferContext.Provider value={offer}>{children}</OfferContext.Provider>;
 }
