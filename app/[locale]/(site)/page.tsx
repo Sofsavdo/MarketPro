@@ -18,6 +18,7 @@ import { getPublishedCourses, localizedField } from "@/lib/courses";
 import { formatSom } from "@/lib/utils";
 import type { Locale } from "@/i18n/routing";
 import { CourseCarousel } from "@/components/home/course-carousel";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { HeroShowcase } from "@/components/home/hero-showcase";
 import {
   getLandingBlocks,
@@ -66,7 +67,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   setRequestLocale(routeLocale);
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
-  const [courses, blocks] = await Promise.all([getPublishedCourses(), getLandingBlocks()]);
+  const [courses, blocks, launchSettings] = await Promise.all([getPublishedCourses(), getLandingBlocks(), getAcademyLaunchSettings()]);
 
   const cheapestStartPrice = courses
     .filter((c) => c.price_start > 0)
@@ -127,7 +128,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     <Link href="/courses">{hero.ctaPrimary}<ArrowRight className="h-4 w-4" /></Link>
                   </Button>
                   <Button asChild size="lg" variant="outline" className="h-12 justify-center rounded-xl border-amber-300 bg-white/80 px-6 text-slate-800 hover:bg-white">
-                    <Link href="/pricing">{hero.ctaSecondary}</Link>
+                    <Link href="/pricing">{launchSettings.subscriptionsEnabled ? hero.ctaSecondary : t("home.hero.coursePriceCta")}</Link>
                   </Button>
                 </div>
                 {cheapestStartPrice !== null && (
@@ -331,7 +332,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {(pricingTeaser || guarantee) && (
         <section className="border-y border-amber-200 bg-white px-4 py-10 sm:py-16">
           <div className="mx-auto grid max-w-5xl gap-5 sm:grid-cols-2">
-            {pricingTeaser && visibleOrderedKeys.includes("pricing_teaser") && (
+            {launchSettings.subscriptionsEnabled && pricingTeaser && visibleOrderedKeys.includes("pricing_teaser") && (
               <div className="flex flex-col items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-8">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15">
                   <Wallet className="h-5 w-5 text-amber-700" />

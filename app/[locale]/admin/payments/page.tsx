@@ -50,10 +50,9 @@ export default async function AdminPaymentsPage({
       <section className="mt-5 rounded-xl border border-slate-800 bg-slate-900/40 p-4 sm:p-5" aria-labelledby="tezcheck-status-title">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 id="tezcheck-status-title" className="font-semibold text-white">TezCheck yagona checkout</h2>
+            <h2 id="tezcheck-status-title" className="font-semibold text-white">Yagona checkout</h2>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">
-              TezCheck kassa sahifasida faol bo‘lgan Click, Payme, Uzum va boshqa usullarni mijozga ko‘rsatadi.
-              Yangi xaridlar uchun TezCheck asosiy usul; eski Click/Payme checkoutlari ham vaqtincha tanlanadi.
+              Mijoz xarid tugmasini bosganda kassa sahifasiga o‘tadi. To‘lov usullarini kassa sozlamalarida boshqarasiz; saytda alohida provayder tanlovi ko‘rsatilmaydi.
             </p>
           </div>
           <span className={`rounded-full px-3 py-1 text-xs font-medium ${tezcheck.apiConfigured ? "bg-emerald-400/10 text-emerald-300" : "bg-amber-400/10 text-amber-300"}`}>
@@ -69,7 +68,7 @@ export default async function AdminPaymentsPage({
           </p>
         </div>
         <p className="mt-3 break-all text-xs text-slate-500">
-          TezCheck webhook manzili: {process.env.NEXT_PUBLIC_SITE_URL ?? "https://izdosh.uz"}/api/payments/tezcheck/webhook
+          Checkout webhook manzili: {process.env.NEXT_PUBLIC_SITE_URL ?? "https://izdosh.uz"}/api/payments/tezcheck/webhook
         </p>
         <TezCheckConnectionCheck />
       </section>
@@ -124,7 +123,7 @@ export default async function AdminPaymentsPage({
                   {p.status === "paid" && (
                     <ConfirmDeleteForm
                       action={refundPayment.bind(null, p.id)}
-                      message={`Bu amal ${formatSom(p.amount)} miqdoridagi to'lovni "qaytarilgan" deb belgilaydi va kursga kirishni bekor qiladi — lekin Click/Payme orqali haqiqiy pulni AVTOMATIK qaytarmaydi, buni alohida to'lov tizimi panelidan qilishingiz kerak bo'ladi. Davom etasizmi?`}
+                      message={`Bu amal ${formatSom(p.amount)} miqdoridagi to'lovni "qaytarilgan" deb belgilaydi va kursga kirishni bekor qiladi — mablag‘ni mijozga alohida to‘lov tizimi panelidan qaytarish kerak bo‘lishi mumkin. Davom etasizmi?`}
                     >
                       <button type="submit" className="text-red-400 hover:underline">
                         Qaytarish
