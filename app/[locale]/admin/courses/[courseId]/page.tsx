@@ -94,7 +94,7 @@ export default async function AdminCourseEditPage({
             <img
               src={course.cover_url}
               alt=""
-              className="h-32 w-full max-w-xs rounded-lg border border-slate-800 object-cover"
+              className="h-32 w-full max-w-xs rounded-lg border border-slate-800 bg-slate-950 object-contain"
             />
           )}
           <input

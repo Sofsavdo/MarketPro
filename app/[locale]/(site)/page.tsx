@@ -5,10 +5,10 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, ImageOff, ShieldCheck } from "lucide-react";
 import { getPublishedCourses, localizedField } from "@/lib/courses";
-import { formatSom } from "@/lib/utils";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import type { Locale } from "@/i18n/routing";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
+import { WelcomeOfferPrice } from "@/components/offers/first-visit-offer";
 import {
   getLandingBlocks,
   localizedBlockContent,
@@ -67,10 +67,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const firstCourse = courses[0];
   const firstCourseHref = firstCourse ? `/courses/${firstCourse.slug}` : "/courses";
   const firstCourseTitle = firstCourse ? localizedField(firstCourse, "title", locale) : null;
-  const cheapestPrice = courses.reduce<number | null>((lowest, course) => {
-    if (course.price_start <= 0) return lowest;
-    return lowest === null ? course.price_start : Math.min(lowest, course.price_start);
-  }, null);
   const showPricing = Boolean(
     launchSettings.subscriptionsEnabled && pricingTeaser && isVisible("pricing_teaser"),
   );
@@ -105,10 +101,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {t("home.launch.seeProgram")}
                 </Link>
               </div>
-              {cheapestPrice !== null && (
-                <p className="mt-4 text-sm font-medium text-slate-400">
-                  {t("home.hero.priceBadge", { amount: formatSom(cheapestPrice, locale) })}
-                </p>
+              {firstCourse && firstCourse.price_start > 0 && (
+                <div className="mt-4">
+                  <WelcomeOfferPrice
+                    courseId={firstCourse.id}
+                    regularPrice={firstCourse.price_start}
+                    locale={locale}
+                    showCountdown
+                    tone="dark"
+                  />
+                </div>
               )}
 
               <div className="mt-8 grid max-w-xl grid-cols-3 border-t border-slate-800 pt-4 sm:mt-10 sm:pt-5">
@@ -155,11 +157,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       {firstCourseTitle ?? hero.title}
                     </h2>
                   </div>
-                  {cheapestPrice !== null && (
-                    <p className="shrink-0 text-right text-sm font-semibold text-white sm:text-base">
-                      {formatSom(cheapestPrice, locale)}
-                    </p>
-                  )}
                 </div>
               </div>
             </div>
@@ -218,14 +215,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
             {courses.length === 1 && firstCourse && (
               <article className="mt-8 grid overflow-hidden rounded-xl border border-slate-200 bg-slate-50 md:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
-                <div className="relative min-h-52 bg-slate-200 sm:min-h-64">
+                <div className="relative aspect-video bg-slate-950">
                   {firstCourse.cover_url ? (
                     <Image
                       src={firstCourse.cover_url}
                       alt={firstCourseTitle ?? ""}
                       fill
                       sizes="(min-width: 768px) 50vw, 100vw"
-                      className="object-cover"
+                      className="object-contain"
                     />
                   ) : (
                     <div className="flex h-full min-h-52 items-center justify-center text-slate-500">
@@ -246,9 +243,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   <div className="mt-5 flex flex-col gap-4 border-t border-slate-200 pt-5 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                       <p className="text-xs text-slate-500">{t("home.launch.oneTimePrice")}</p>
-                      <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-                        {formatSom(firstCourse.price_start, locale)}
-                      </p>
+                      <WelcomeOfferPrice
+                        courseId={firstCourse.id}
+                        regularPrice={firstCourse.price_start}
+                        locale={locale}
+                        tone="light"
+                        className="mt-1"
+                      />
                     </div>
                     <Button asChild size="lg" className="h-11 justify-center gap-2 rounded-lg px-5">
                       <Link href={`/courses/${firstCourse.slug}`}>
@@ -292,7 +293,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                         {localizedField(course, "description", locale)}
                       </p>
                       <div className="mt-5 flex items-center justify-between border-t border-slate-200 pt-4">
-                        <span className="font-semibold text-slate-950">{formatSom(course.price_start, locale)}</span>
+                        <WelcomeOfferPrice
+                          courseId={course.id}
+                          regularPrice={course.price_start}
+                          locale={locale}
+                          tone="light"
+                          className="font-semibold text-slate-950"
+                        />
                         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-800">
                           {t("home.coursesSection.viewCourse")}
                           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

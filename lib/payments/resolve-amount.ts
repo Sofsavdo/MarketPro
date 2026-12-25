@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { SUBSCRIPTION_PRICE } from "@/lib/pricing";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
+import { isCourseReadyForSale } from "@/lib/lms/course-readiness";
 
 /**
  * The client only tells us *what* the user wants to buy (a course, or a
@@ -88,24 +89,7 @@ export async function resolvePurchase(params: {
 
     if (!course || !course.is_published) return null;
 
-    const { data: lessons } = await admin
-      .from("lessons")
-      .select("id, bunny_video_id, content_uz, content_ru, content_en")
-      .eq("course_id", params.courseId);
-    if (!lessons?.length) return null;
-
-    const { data: materials } = await admin
-      .from("lesson_materials")
-      .select("lesson_id")
-      .in("lesson_id", lessons.map((lesson) => lesson.id));
-    const lessonsWithMaterials = new Set((materials ?? []).map((material) => material.lesson_id));
-    const allLessonsReady = lessons.every((lesson) =>
-      Boolean(lesson.bunny_video_id)
-      || [lesson.content_uz, lesson.content_ru, lesson.content_en]
-        .some((content) => typeof content === "string" && content.trim().length > 0)
-      || lessonsWithMaterials.has(lesson.id),
-    );
-    if (!allLessonsReady) return null;
+    if (!(await isCourseReadyForSale(params.courseId))) return null;
 
     const priceByTier = {
       start: course.price_start,

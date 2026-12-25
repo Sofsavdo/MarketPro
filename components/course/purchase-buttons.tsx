@@ -10,6 +10,7 @@ import type { Locale } from "@/i18n/routing";
 import { CheckCircle2, XCircle } from "lucide-react";
 import type { CourseTier } from "@/lib/academy/launch-settings";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
+import { formatCountdown, useFirstVisitOffer } from "@/components/offers/first-visit-offer";
 
 type Tier = "start" | "standard" | "pro";
 
@@ -47,6 +48,7 @@ export function PurchaseButtons({
   } | null>(null);
   const [promoInvalid, setPromoInvalid] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
+  const firstVisitOffer = useFirstVisitOffer();
 
   const price = prices[tier];
   // The applied preview only still matches if it was checked for this exact
@@ -57,7 +59,14 @@ export function PurchaseButtons({
     promoResult && promoResult.code === promoCode.trim().toUpperCase() && promoResult.tier === tier
       ? promoResult
       : null;
-  const displayedPrice = appliedDiscount?.discountedAmount ?? price;
+  const welcomeOfferActive =
+    tier === "start" &&
+    !promoCode.trim() &&
+    !appliedDiscount &&
+    firstVisitOffer.status === "active" &&
+    firstVisitOffer.courseId === courseId &&
+    firstVisitOffer.regularPrice === price;
+  const displayedPrice = appliedDiscount?.discountedAmount ?? (welcomeOfferActive ? firstVisitOffer.salePrice : price);
 
   const allTierOptions: { value: Tier; label: string; desc: string }[] = [
     { value: "start", label: t("tierStart"), desc: tierBenefits.start },
@@ -163,46 +172,61 @@ export function PurchaseButtons({
               -{appliedDiscount.discountPercent}%
             </span>
           </div>
+        ) : welcomeOfferActive ? (
+          <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="text-sm font-medium text-slate-500 line-through">{formatSom(price, locale)}</p>
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+              −{Math.round(((price - firstVisitOffer.salePrice) / price) * 100)}%
+            </span>
+            <span className="text-xs font-semibold text-amber-800">2 soatlik taklif</span>
+          </div>
         ) : null}
         <p className="text-2xl font-bold text-amber-500">{formatSom(displayedPrice, locale)}</p>
+        {welcomeOfferActive && (
+          <p className="mt-1 text-xs font-medium text-amber-700">
+            Taklif tugashiga {formatCountdown(firstVisitOffer.remainingSeconds)}. Keyin {formatSom(price, locale)}.
+          </p>
+        )}
         {tierOptions.length === 1 && <p className="mt-1 text-sm leading-6 text-slate-400">{tierOptions[0].desc}</p>}
       </div>
 
-      <div>
-        <label className="sr-only" htmlFor="course-promo-code">{t("promoCodePlaceholder")}</label>
-        <div className="flex gap-2">
-          <input
-            id="course-promo-code"
-            type="text"
-            value={promoCode}
-            onChange={(e) => {
-              setPromoCode(e.target.value);
-              setPaymentRequestId(null);
-              setPromoInvalid(false);
-            }}
-            placeholder={t("promoCodePlaceholder")}
-            className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm uppercase text-white placeholder:text-slate-500 placeholder:normal-case focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!promoCode.trim() || promoChecking || !!appliedDiscount}
-            onClick={activatePromoCode}
-          >
-            {promoChecking ? "..." : t("activatePromoCode")}
-          </Button>
+      {!welcomeOfferActive && (
+        <div>
+          <label className="sr-only" htmlFor="course-promo-code">{t("promoCodePlaceholder")}</label>
+          <div className="flex gap-2">
+            <input
+              id="course-promo-code"
+              type="text"
+              value={promoCode}
+              onChange={(e) => {
+                setPromoCode(e.target.value);
+                setPaymentRequestId(null);
+                setPromoInvalid(false);
+              }}
+              placeholder={t("promoCodePlaceholder")}
+              className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm uppercase text-white placeholder:text-slate-500 placeholder:normal-case focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!promoCode.trim() || promoChecking || !!appliedDiscount}
+              onClick={activatePromoCode}
+            >
+              {promoChecking ? "..." : t("activatePromoCode")}
+            </Button>
+          </div>
+          {appliedDiscount && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> {t("promoCodeApplied")}
+            </p>
+          )}
+          {promoInvalid && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-red-400">
+              <XCircle className="h-3.5 w-3.5 shrink-0" /> {t("promoCodeInvalid")}
+            </p>
+          )}
         </div>
-        {appliedDiscount && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-emerald-400">
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> {t("promoCodeApplied")}
-          </p>
-        )}
-        {promoInvalid && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-red-400">
-            <XCircle className="h-3.5 w-3.5 shrink-0" /> {t("promoCodeInvalid")}
-          </p>
-        )}
-      </div>
+      )}
 
       <label className="flex items-start gap-2 text-xs text-slate-400">
         <input

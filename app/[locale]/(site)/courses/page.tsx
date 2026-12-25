@@ -4,8 +4,8 @@ import Image from "next/image";
 import { ArrowRight, ImageOff } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
+import { WelcomeOfferPrice } from "@/components/offers/first-visit-offer";
 import { getPublishedCourses, localizedField } from "@/lib/courses";
-import { formatSom } from "@/lib/utils";
 import type { Locale } from "@/i18n/routing";
 
 export const revalidate = 300;
@@ -64,14 +64,14 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
               key={course.id}
               className="overflow-hidden rounded-xl border border-slate-200 bg-white"
             >
-              <div className="relative aspect-[16/9] bg-slate-200">
+              <div className="relative aspect-video bg-slate-950">
                 {course.cover_url ? (
                   <Image
                     src={course.cover_url}
                     alt={localizedField(course, "title", locale)}
                     fill
                     sizes="(min-width: 1024px) 360px, (min-width: 640px) 45vw, 100vw"
-                    className="object-cover"
+                    className="object-contain"
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-slate-500">
@@ -95,9 +95,13 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
                   {course.price_start > 0 && (
                     <div>
                       <p className="text-xs text-slate-500">{t("home.launch.oneTimePrice")}</p>
-                      <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-                        {formatSom(course.price_start, locale)}
-                      </p>
+                      <WelcomeOfferPrice
+                        courseId={course.id}
+                        regularPrice={course.price_start}
+                        locale={locale}
+                        tone="light"
+                        className="mt-1"
+                      />
                     </div>
                   )}
                   <Button asChild size="lg" className="h-11 w-full justify-center gap-2 rounded-lg">

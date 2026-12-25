@@ -4,6 +4,9 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { createTezCheckBill, isTezCheckReady } from "@/lib/payments/tezcheck";
 import { resolvePurchase } from "@/lib/payments/resolve-amount";
 import { SOFSAVDO_REF_COOKIE } from "@/lib/constants";
+import { getLessonAccess } from "@/lib/lms/access";
+import { FIRST_VISIT_OFFER_REGULAR_PRICE, FIRST_VISIT_OFFER_SALE_PRICE } from "@/lib/offers/first-visit-config";
+import { FIRST_VISIT_OFFER_COOKIE, readFirstVisitOfferToken } from "@/lib/offers/first-visit-cookie";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -43,8 +46,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "tezcheck_not_ready" }, { status: 503 });
   }
 
-  const resolved = await resolvePurchase({ userId: user.id, courseId, tier, subscriptionPlan, installmentPaymentId, promoCode });
+  let resolved = await resolvePurchase({ userId: user.id, courseId, tier, subscriptionPlan, installmentPaymentId, promoCode });
   if (!resolved) return NextResponse.json({ error: "invalid_purchase" }, { status: 400 });
+
+  if (courseId && tier === "start" && !promoCode) {
+    const offer = readFirstVisitOfferToken(request.cookies.get(FIRST_VISIT_OFFER_COOKIE)?.value);
+    if (offer?.courseId === courseId && offer.expiresAt > Date.now()) {
+      const access = await getLessonAccess(user.id, courseId);
+      if (!access.hasCourseAccess && resolved.amount === FIRST_VISIT_OFFER_REGULAR_PRICE) {
+        resolved = {
+          ...resolved,
+          amount: FIRST_VISIT_OFFER_SALE_PRICE,
+          discountAmount: FIRST_VISIT_OFFER_REGULAR_PRICE - FIRST_VISIT_OFFER_SALE_PRICE,
+        };
+      }
+    }
+  }
 
   const admin = await createAdminClient();
   const paymentId = typeof body.requestId === "string" ? body.requestId : randomUUID();
@@ -54,22 +71,23 @@ export async function POST(request: NextRequest) {
     .eq("id", paymentId)
     .maybeSingle();
 
-  if (
-    existing &&
-    (existing.user_id !== user.id ||
-      existing.provider !== "tezcheck" ||
-      existing.status !== "pending" ||
-      existing.amount !== resolved.amount ||
-      existing.course_id !== (courseId ?? null) ||
-      existing.tier !== resolved.tier ||
-      existing.subscription_plan !== (subscriptionPlan ?? null) ||
-      existing.installment_payment_id !== resolved.installmentPaymentId ||
-      existing.promo_code !== resolved.promoCode)
-  ) {
+  if (existing && (
+    existing.user_id !== user.id ||
+    existing.provider !== "tezcheck" ||
+    existing.status !== "pending" ||
+    existing.course_id !== (courseId ?? null) ||
+    existing.tier !== resolved.tier ||
+    existing.subscription_plan !== (subscriptionPlan ?? null) ||
+    existing.installment_payment_id !== resolved.installmentPaymentId ||
+    existing.promo_code !== resolved.promoCode
+  )) {
     return NextResponse.json({ error: "payment_request_conflict" }, { status: 409 });
   }
   if (existing?.provider_checkout_url) {
     return NextResponse.json({ checkoutUrl: existing.provider_checkout_url });
+  }
+  if (existing && existing.amount !== resolved.amount) {
+    return NextResponse.json({ error: "payment_request_conflict" }, { status: 409 });
   }
 
   if (!existing) {

@@ -8,6 +8,7 @@ import { Lock, PlayCircle, Clock, Layers, BookOpen, ShoppingBag, ArrowDown } fro
 import { getCourseBySlug, getCourseModulesWithLessons, localizedField } from "@/lib/courses";
 import { getLessonAccess, getLessonLockStates, isFreePreview } from "@/lib/lms/access";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
+import { isCourseReadyForSale } from "@/lib/lms/course-readiness";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { formatSom, cn } from "@/lib/utils";
@@ -126,10 +127,7 @@ export default async function CourseDetailPage({
   const launchSettings = await getAcademyLaunchSettings();
 
   const allLessons = modules.flatMap((m) => m.lessons);
-  const courseReadyForSale = allLessons.length > 0 && allLessons.every((lesson) =>
-    Boolean(lesson.bunny_video_id) || [lesson.content_uz, lesson.content_ru, lesson.content_en]
-      .some((content) => typeof content === "string" && content.trim().length > 0),
-  );
+  const courseReadyForSale = course.is_published && await isCourseReadyForSale(course.id);
   // Lock state only affects the curriculum when the learner already has
   // course access. Avoid per-lesson progress/quiz reads for logged-in visitors
   // who have not purchased the course; their preview state is derived from
@@ -197,14 +195,14 @@ export default async function CourseDetailPage({
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
       <div className="animate-fade-up min-w-0">
         {course.cover_url && (
-          <div className="relative mb-7 aspect-[16/8] w-full overflow-hidden rounded-2xl border border-amber-200 bg-amber-100 shadow-lg shadow-amber-950/5">
+          <div className="relative mb-7 aspect-video w-full overflow-hidden rounded-2xl border border-amber-200 bg-slate-950 shadow-lg shadow-amber-950/5">
             <Image
               src={course.cover_url}
               alt=""
               fill
               sizes="(min-width: 1024px) 760px, 100vw"
               priority
-              className="object-cover"
+              className="object-contain"
             />
           </div>
         )}
