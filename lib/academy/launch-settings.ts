@@ -7,6 +7,7 @@ export interface AcademyLaunchSettings {
   enabledCourseTiers: CourseTier[];
   subscriptionsEnabled: boolean;
   liveSessionsEnabled: boolean;
+  installmentEnabledTiers: CourseTier[];
   supportTelegramUrl: string;
   tierBenefits: Record<CourseTier, string>;
 }
@@ -15,6 +16,7 @@ export const DEFAULT_LAUNCH_SETTINGS: AcademyLaunchSettings = {
   enabledCourseTiers: ["start"],
   subscriptionsEnabled: false,
   liveSessionsEnabled: false,
+  installmentEnabledTiers: [],
   supportTelegramUrl: "https://t.me/izdosh_operator",
   tierBenefits: {
     start: "Barcha mavjud video darslar va materiallar, Telegram orqali admin yordami.",
@@ -30,7 +32,7 @@ async function fetchAcademyLaunchSettings(): Promise<AcademyLaunchSettings> {
     const admin = await createAdminClient();
     const { data } = await admin
       .from("academy_launch_settings")
-      .select("enabled_course_tiers, subscriptions_enabled, live_sessions_enabled, support_telegram_url, tier_benefits")
+      .select("enabled_course_tiers, subscriptions_enabled, live_sessions_enabled, installment_enabled_tiers, support_telegram_url, tier_benefits")
       .eq("singleton", true)
       .maybeSingle();
 
@@ -46,6 +48,11 @@ async function fetchAcademyLaunchSettings(): Promise<AcademyLaunchSettings> {
       enabledCourseTiers: tiers.includes("start") ? tiers : ["start", ...tiers],
       subscriptionsEnabled: data.subscriptions_enabled === true,
       liveSessionsEnabled: data.live_sessions_enabled === true,
+      installmentEnabledTiers: Array.isArray(data.installment_enabled_tiers)
+        ? data.installment_enabled_tiers.filter((tier): tier is CourseTier =>
+            (tier === "standard" || tier === "pro") && TIERS.includes(tier as CourseTier),
+          )
+        : [],
       supportTelegramUrl: isSafeTelegramUrl(data.support_telegram_url)
         ? data.support_telegram_url
         : DEFAULT_LAUNCH_SETTINGS.supportTelegramUrl,

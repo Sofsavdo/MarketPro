@@ -27,6 +27,7 @@ export interface Database {
           enabled_course_tiers: string[];
           subscriptions_enabled: boolean;
           live_sessions_enabled: boolean;
+          installment_enabled_tiers: string[];
           support_telegram_url: string;
           tier_benefits: Record<string, string>;
           updated_at: string;
@@ -36,6 +37,7 @@ export interface Database {
           enabled_course_tiers?: string[];
           subscriptions_enabled?: boolean;
           live_sessions_enabled?: boolean;
+          installment_enabled_tiers?: string[];
           support_telegram_url?: string;
           tier_benefits?: Record<string, string>;
           updated_at?: string;

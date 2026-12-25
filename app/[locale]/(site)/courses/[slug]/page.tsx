@@ -135,6 +135,10 @@ export default async function CourseDetailPage({
   const launchSettings = await getAcademyLaunchSettings();
 
   const allLessons = modules.flatMap((m) => m.lessons);
+  const courseReadyForSale = allLessons.length > 0 && allLessons.every((lesson) =>
+    Boolean(lesson.bunny_video_id) || [lesson.content_uz, lesson.content_ru, lesson.content_en]
+      .some((content) => typeof content === "string" && content.trim().length > 0),
+  );
   // Lock state only affects the curriculum when the learner already has
   // course access. Avoid per-lesson progress/quiz reads for logged-in visitors
   // who have not purchased the course; their preview state is derived from
@@ -261,6 +265,13 @@ export default async function CourseDetailPage({
           </div>
         </div>
       ) : (
+        !courseReadyForSale && !access.hasCourseAccess ? (
+          <div className="mt-6 rounded-xl border border-amber-300 bg-amber-100/60 px-4 py-4 text-sm text-slate-700 sm:px-5">
+            <p className="font-semibold text-slate-950">{t("course.materialsPreparing")}</p>
+            <p className="mt-1">{t("course.materialsPreparingDesc")}</p>
+            <p className="mt-2">{t("course.supportPhoneNote")} <a href={`tel:${OPERATOR_SUPPORT_PHONE}`} className="font-semibold text-amber-800 underline underline-offset-2">+998 33 445 36 36</a></p>
+          </div>
+        ) : (
         access.accessLevel !== "pro" && (
           <>
           <div
@@ -310,6 +321,7 @@ export default async function CourseDetailPage({
             <a href={`tel:${OPERATOR_SUPPORT_PHONE}`} className="font-semibold text-amber-800 underline underline-offset-2">+998 33 445 36 36</a>
           </p>
           </>
+        )
         )
       )}
 

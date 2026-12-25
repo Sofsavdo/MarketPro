@@ -98,6 +98,25 @@ export default async function LaunchSettingsPage({
         </section>
 
         <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:p-6">
+          <h2 className="font-semibold text-white">Bo‘lib to‘lash</h2>
+          <p className="mt-1 text-sm leading-6 text-slate-400">Start tarifi uchun bo‘lib to‘lash yoqilmaydi. Faqat yuqori tariflardan keraklisiga admin ruxsat beradi. O‘chirilgan tariflarda yangi bo‘lib to‘lash rejasini rasmiylashtirib bo‘lmaydi.</p>
+          <div className="mt-4 space-y-3">
+            {([
+              ["installment_standard_enabled", "Standart", settings.installmentEnabledTiers.includes("standard")],
+              ["installment_pro_enabled", "Pro", settings.installmentEnabledTiers.includes("pro")],
+            ] as const).map(([name, label, checked]) => (
+              <label key={name} className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-800 p-4 hover:border-slate-700">
+                <span>
+                  <span className="block text-sm font-semibold text-white">{label} tarifida ruxsat</span>
+                  <span className="mt-1 block text-xs text-slate-400">O‘chiq tursa, ushbu tarif uchun yangi reja tuzilmaydi.</span>
+                </span>
+                <input type="checkbox" name={name} defaultChecked={checked} className="h-5 w-5 accent-amber-400" />
+              </label>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:p-6">
           <h2 className="font-semibold text-white">Telegram yordam</h2>
           <p className="mt-1 text-sm leading-6 text-slate-400">O‘quvchi dars sahifasidan administrator bilan bog‘lanadi. Guruh havolasi tayyor bo‘lsa shu yerga kiriting.</p>
           <label className="mt-4 block text-xs font-medium text-slate-300">

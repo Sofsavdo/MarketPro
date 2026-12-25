@@ -227,6 +227,8 @@
     "tierStartDesc": "Video lessons, materials, community. Mentor answers questions in the group.",
     "tierStandardDesc": "Start + a live mentor class 2x/week.",
     "tierProDesc": "Start + a live mentor class 3x/week.",
+    "materialsPreparing": "Course lessons are being prepared",
+    "materialsPreparingDesc": "Purchases will open after all lessons and materials are published.",
     "chooseTier": "Choose a tariff"
   },
   "lesson": {

@@ -12,6 +12,9 @@ export async function saveAcademyLaunchSettings(formData: FormData) {
   const enabledCourseTiers: CourseTier[] = ["start"];
   if (formData.get("standard_enabled") === "on") enabledCourseTiers.push("standard");
   if (formData.get("pro_enabled") === "on") enabledCourseTiers.push("pro");
+  const installmentEnabledTiers: CourseTier[] = [];
+  if (formData.get("installment_standard_enabled") === "on") installmentEnabledTiers.push("standard");
+  if (formData.get("installment_pro_enabled") === "on") installmentEnabledTiers.push("pro");
 
   const supportTelegramUrl = String(formData.get("support_telegram_url") ?? "").trim();
   if (!isSafeTelegramUrl(supportTelegramUrl)) {
@@ -33,6 +36,7 @@ export async function saveAcademyLaunchSettings(formData: FormData) {
     enabled_course_tiers: enabledCourseTiers,
     subscriptions_enabled: formData.get("subscriptions_enabled") === "on",
     live_sessions_enabled: formData.get("live_sessions_enabled") === "on",
+    installment_enabled_tiers: installmentEnabledTiers,
     support_telegram_url: supportTelegramUrl,
     tier_benefits: tierBenefits,
     updated_at: new Date().toISOString(),

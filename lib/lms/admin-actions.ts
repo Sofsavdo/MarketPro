@@ -696,6 +696,11 @@ export async function convertInstallmentLead(
   monthlyAmount: number,
 ) {
   await requireAdmin();
+  const { getAcademyLaunchSettings } = await import("@/lib/academy/launch-settings");
+  const launchSettings = await getAcademyLaunchSettings();
+  if (!launchSettings.installmentEnabledTiers.includes(tier) || !launchSettings.enabledCourseTiers.includes(tier)) {
+    throw new Error("installments_disabled_for_tier");
+  }
   const admin = await createAdminClient();
 
   const { installments } = await createInstallmentPlan({

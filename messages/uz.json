@@ -227,6 +227,8 @@
     "tierStartDesc": "Video darslar, materiallar, community. Mentor guruhda savollarga javob beradi.",
     "tierStandardDesc": "Start + haftada 2 marta jonli dars mentor bilan.",
     "tierProDesc": "Start + haftada 3 marta jonli dars mentor bilan.",
+    "materialsPreparing": "Kurs darslari tayyorlanmoqda",
+    "materialsPreparingDesc": "Sotib olish barcha dars va materiallar joylangach ochiladi.",
     "chooseTier": "Tarifni tanlang"
   },
   "lesson": {
