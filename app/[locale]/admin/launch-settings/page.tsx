@@ -96,15 +96,15 @@ export default async function LaunchSettingsPage({
               <p className="mt-2 text-amber-200/80">Kursga avval modul va darslar qo‘shing.</p>
             ) : readiness && readiness.missingLessons.length > 0 ? (
               <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
-                {readiness.missingLessons.slice(0, 10).map((lesson) => (
+                {readiness.missingLessons.slice(0, 20).map((lesson) => (
                   <li key={lesson.id}>
                     <Link href={`/admin/lessons/${lesson.id}`} className="underline decoration-amber-300/40 underline-offset-2 hover:text-white">
                       {lesson.title}
                     </Link>
                   </li>
                 ))}
-                {readiness.missingLessons.length > 10 && (
-                  <li className="text-amber-200/80">Yana {readiness.missingLessons.length - 10} ta dars…</li>
+                {readiness.missingLessons.length > 20 && (
+                  <li className="text-amber-200/80">Yana {readiness.missingLessons.length - 20} ta dars…</li>
                 )}
               </ul>
             ) : null}
