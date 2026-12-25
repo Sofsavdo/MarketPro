@@ -103,7 +103,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               </div>
             </div>
 
-            <div className="grid min-w-0 items-start gap-4 md:grid-cols-2 xl:pl-2">
+            <div className="grid min-w-0 gap-4 xl:pl-2">
               <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
                 <div className="relative aspect-video overflow-hidden bg-slate-900">
                   {hero.imageUrl || firstCourse?.cover_url ? (
@@ -112,7 +112,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       alt={firstCourseTitle ?? hero.title}
                       fill
                       priority
-                      sizes="(min-width: 1280px) 300px, (min-width: 768px) 50vw, 100vw"
+                      sizes="(min-width: 1280px) 600px, (min-width: 768px) calc(100vw - 64px), 100vw"
                       className="object-contain"
                     />
                   ) : (
