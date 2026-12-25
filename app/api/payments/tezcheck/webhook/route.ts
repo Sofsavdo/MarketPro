@@ -26,7 +26,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   }
   const event = parseTezCheckEvent(untrustedEvent);
-  if (!event || !UUID_PATTERN.test(event.externalReference)) {
+  const eventHeader = request.headers.get("x-checkout-event")?.trim();
+  if (!event) {
+    // TezCheck's dashboard can send a signed endpoint-check payload instead of
+    // a payment event. Acknowledge only non-payment checks; never accept a
+    // malformed payment event as successful.
+    if (eventHeader && !eventHeader.startsWith("payment.")) {
+      return NextResponse.json({ ok: true, ignored: "webhook_check" });
+    }
+    return NextResponse.json({ error: "invalid_event" }, { status: 400 });
+  }
+
+  // Test-provider events are signed and structurally valid, but may use sample
+  // references rather than one of our payment UUIDs. Acknowledge them before
+  // looking up a local payment. They can never grant or revoke access.
+  if (event.environment !== "live") {
+    return NextResponse.json({ ok: true, ignored: "test_payment" });
+  }
+
+  if (!UUID_PATTERN.test(event.externalReference)) {
     return NextResponse.json({ error: "invalid_event" }, { status: 400 });
   }
 
@@ -42,12 +60,6 @@ export async function POST(request: NextRequest) {
 
   if (payment.provider_transaction_id && payment.provider_transaction_id !== event.billId) {
     return NextResponse.json({ error: "bill_id_mismatch" }, { status: 409 });
-  }
-
-  // Test-provider payments are intentionally never allowed to grant course
-  // or subscription access, even though their event type is payment.succeeded.
-  if (event.environment !== "live") {
-    return NextResponse.json({ ok: true, ignored: "test_payment" });
   }
 
   if (event.type === "payment.succeeded") {
