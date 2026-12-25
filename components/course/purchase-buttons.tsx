@@ -7,7 +7,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { formatSom, cn } from "@/lib/utils";
 import { validatePromoCode } from "@/lib/lms/promo-actions";
 import type { Locale } from "@/i18n/routing";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { BadgePercent, CheckCircle2, Clock3, Flame, XCircle } from "lucide-react";
 import type { CourseTier } from "@/lib/academy/launch-settings";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import { formatCountdown, useFirstVisitOffer } from "@/components/offers/first-visit-offer";
@@ -162,32 +162,58 @@ export function PurchaseButtons({
         </div>
       </div>}
 
-      <div>
-        {appliedDiscount ? (
-          <div className="flex items-center gap-2">
-            <p className="text-base font-medium text-slate-500 line-through">
-              {formatSom(price, locale)}
+      <div className={cn(
+        "min-w-0 rounded-2xl border p-4 sm:p-5",
+        welcomeOfferActive
+          ? "border-amber-300 bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 shadow-md shadow-amber-900/10"
+          : "border-slate-200 bg-slate-50",
+      )}>
+        {welcomeOfferActive ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-amber-100 px-3 text-xs font-extrabold uppercase tracking-wide text-amber-950">
+                <Flame className="h-4 w-4 text-orange-600" aria-hidden="true" /> 2 soatlik taklif
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-sm">
+                <BadgePercent className="h-4 w-4" aria-hidden="true" />
+                −{Math.round(((price - firstVisitOffer.salePrice) / price) * 100)}% chegirma
+              </span>
+            </div>
+            <p className="mt-4 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Taklif narxi</p>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <p className="text-4xl font-black leading-none tracking-[-0.05em] text-amber-800 sm:text-5xl">
+                {formatSom(displayedPrice, locale)}
+              </p>
+              <p className="text-base font-semibold text-slate-500 line-through decoration-rose-500 decoration-2 sm:text-lg">
+                {formatSom(price, locale)}
+              </p>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-white/80 px-3 py-2.5">
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-800">
+                <Clock3 className="h-4 w-4 text-rose-600" aria-hidden="true" /> Tugashiga qoldi
+              </span>
+              <span className="rounded-lg bg-slate-950 px-3 py-1.5 font-mono text-2xl font-bold tabular-nums tracking-[0.04em] text-amber-200 sm:text-3xl">
+                {formatCountdown(firstVisitOffer.remainingSeconds)}
+              </span>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-slate-600 sm:text-sm">
+              Timer tugagach narx <span className="font-bold text-slate-900">{formatSom(price, locale)}</span> bo‘ladi.
             </p>
-            <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-400">
-              -{appliedDiscount.discountPercent}%
-            </span>
-          </div>
-        ) : welcomeOfferActive ? (
-          <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="text-sm font-medium text-slate-500 line-through">{formatSom(price, locale)}</p>
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
-              −{Math.round(((price - firstVisitOffer.salePrice) / price) * 100)}%
-            </span>
-            <span className="text-xs font-semibold text-amber-800">2 soatlik taklif</span>
-          </div>
-        ) : null}
-        <p className="text-2xl font-bold text-amber-500">{formatSom(displayedPrice, locale)}</p>
-        {welcomeOfferActive && (
-          <p className="mt-1 text-xs font-medium text-amber-700">
-            Taklif tugashiga {formatCountdown(firstVisitOffer.remainingSeconds)}. Keyin {formatSom(price, locale)}.
-          </p>
+          </>
+        ) : (
+          <>
+            {appliedDiscount && (
+              <div className="mb-1 flex items-center gap-2">
+                <p className="text-base font-medium text-slate-500 line-through">{formatSom(price, locale)}</p>
+                <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
+                  −{appliedDiscount.discountPercent}%
+                </span>
+              </div>
+            )}
+            <p className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{formatSom(displayedPrice, locale)}</p>
+            {tierOptions.length === 1 && <p className="mt-1 text-sm leading-6 text-slate-600">{tierOptions[0].desc}</p>}
+          </>
         )}
-        {tierOptions.length === 1 && <p className="mt-1 text-sm leading-6 text-slate-400">{tierOptions[0].desc}</p>}
       </div>
 
       {!welcomeOfferActive && (

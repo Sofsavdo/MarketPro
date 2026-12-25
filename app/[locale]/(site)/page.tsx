@@ -102,7 +102,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 </Link>
               </div>
               {firstCourse && firstCourse.price_start > 0 && (
-                <div className="mt-4">
+                <div className="mt-5 w-full max-w-lg">
                   <WelcomeOfferPrice
                     courseId={firstCourse.id}
                     regularPrice={firstCourse.price_start}

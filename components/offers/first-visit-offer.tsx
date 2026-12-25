@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { BadgePercent, Clock3, Flame } from "lucide-react";
 import { formatSom } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import type { Locale } from "@/i18n/routing";
@@ -132,25 +133,59 @@ export function WelcomeOfferPrice({
   const discountPercent = Math.round(((regularPrice - offer.salePrice) / regularPrice) * 100);
   const textColor = tone === "dark" ? "text-white" : "text-slate-950";
 
+  if (showCountdown) {
+    return (
+      <section
+        aria-label="Birinchi tashrif taklifi"
+        className={`w-full min-w-0 rounded-2xl border border-amber-200/25 bg-gradient-to-br from-amber-300/[0.18] via-orange-400/[0.12] to-rose-400/[0.12] p-4 shadow-lg shadow-amber-950/10 sm:p-5 ${className ?? ""}`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-amber-200/25 bg-amber-200/10 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-amber-200 sm:text-xs">
+            <Flame className="h-3.5 w-3.5" aria-hidden="true" /> Birinchi tashrif taklifi
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500 px-2.5 py-1 text-xs font-extrabold text-white shadow-sm">
+            <BadgePercent className="h-3.5 w-3.5" aria-hidden="true" /> −{discountPercent}%
+          </span>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-1">
+          <span className="text-4xl font-black leading-none tracking-[-0.05em] text-white sm:text-5xl">
+            {formatSom(offer.salePrice, locale)}
+          </span>
+          <span className="pb-0.5 text-sm font-semibold text-slate-300 line-through decoration-rose-300 decoration-2 sm:text-base">
+            {formatSom(regularPrice, locale)}
+          </span>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-100 sm:text-sm">
+            <Clock3 className="h-4 w-4" aria-hidden="true" /> Taklif tugashiga
+          </span>
+          <span
+            aria-label={`${formatCountdown(offer.remainingSeconds)} qoldi`}
+            className="rounded-lg border border-amber-200/20 bg-slate-950/55 px-2.5 py-1 font-mono text-2xl font-bold tabular-nums tracking-[0.04em] text-amber-200 shadow-inner sm:px-3 sm:text-3xl"
+          >
+            {formatCountdown(offer.remainingSeconds)}
+          </span>
+        </div>
+        <p className="mt-2 text-xs leading-5 text-slate-300 sm:text-sm">
+          Vaqt tugagach, kurs narxi <span className="font-bold text-white">{formatSom(regularPrice, locale)}</span> bo‘ladi.
+        </p>
+      </section>
+    );
+  }
+
   return (
     <span className={`inline-flex min-w-0 flex-col gap-1 ${className ?? ""}`}>
       <span className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 ${textColor}`}>
-        <span className="text-2xl font-bold tracking-tight">{formatSom(offer.salePrice, locale)}</span>
-        <span className={`text-sm font-medium line-through ${tone === "dark" ? "text-slate-400" : "text-slate-500"}`}>
+        <span className="text-3xl font-extrabold tracking-tight sm:text-4xl">{formatSom(offer.salePrice, locale)}</span>
+        <span className={`text-base font-semibold line-through decoration-rose-400 decoration-2 ${tone === "dark" ? "text-slate-300" : "text-slate-500"}`}>
           {formatSom(regularPrice, locale)}
         </span>
-        <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-slate-950">
+        <span className="rounded-full bg-rose-500 px-2.5 py-1 text-xs font-extrabold text-white shadow-sm">
           −{discountPercent}%
         </span>
       </span>
-      {showCountdown && (
-        <span className={`text-xs font-medium ${tone === "dark" ? "text-amber-200" : "text-amber-800"}`}>
-          Birinchi tashrif taklifi · {formatCountdown(offer.remainingSeconds)} qoldi
-          <span className={`block font-normal ${tone === "dark" ? "text-slate-400" : "text-slate-500"}`}>
-            2 soatdan keyin {formatSom(regularPrice, locale)}
-          </span>
-        </span>
-      )}
     </span>
   );
 }
