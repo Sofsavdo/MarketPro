@@ -127,9 +127,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   <Button asChild size="lg" className="h-12 justify-center gap-2 rounded-xl px-6 shadow-lg shadow-amber-900/10">
                     <Link href="/courses">{hero.ctaPrimary}<ArrowRight className="h-4 w-4" /></Link>
                   </Button>
-                  <Button asChild size="lg" variant="outline" className="h-12 justify-center rounded-xl border-amber-300 bg-white/80 px-6 text-slate-800 hover:bg-white">
-                    <Link href="/pricing">{launchSettings.subscriptionsEnabled ? hero.ctaSecondary : t("home.hero.coursePriceCta")}</Link>
-                  </Button>
+                  {launchSettings.subscriptionsEnabled && (
+                    <Button asChild size="lg" variant="outline" className="h-12 justify-center rounded-xl border-amber-300 bg-white/80 px-6 text-slate-800 hover:bg-white">
+                      <Link href="/pricing">{hero.ctaSecondary}</Link>
+                    </Button>
+                  )}
                 </div>
                 {cheapestStartPrice !== null && (
                   <p className="mt-4 text-xs font-medium text-slate-500">
@@ -250,7 +252,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                             </p>
                           )}
                         </div>
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all group-hover:rotate-45 group-hover:border-amber-500 group-hover:bg-amber-500 group-hover:text-slate-950">
+                        <span className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-300 px-2.5 text-[11px] font-semibold text-amber-900 transition-colors group-hover:bg-amber-500 group-hover:text-slate-950 sm:px-3 sm:text-xs">
+                          {t("home.coursesSection.viewCourse")}
                           <ArrowRight className="h-3.5 w-3.5" />
                         </span>
                       </div>

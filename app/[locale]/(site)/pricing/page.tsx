@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SUBSCRIPTION_PRICE } from "@/lib/pricing";
 import { SubscribeButtons } from "@/components/course/subscribe-buttons";
 import type { Locale } from "@/i18n/routing";
+import { redirect } from "next/navigation";
 
 const PRICE_FIELD: Record<CourseTier, "price_start" | "price_standard" | "price_pro"> = {
   start: "price_start", standard: "price_standard", pro: "price_pro",
@@ -18,6 +19,7 @@ export default async function PricingPage() {
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
   const launch = await getAcademyLaunchSettings();
+  if (!launch.subscriptionsEnabled && launch.enabledCourseTiers.length <= 1) redirect("/courses");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const courses = (await getPublishedCourses()).filter((course) => course.is_published);

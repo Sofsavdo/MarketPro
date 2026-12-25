@@ -9,7 +9,7 @@ export async function Header() {
 
   const navLinks = [
     { href: "/courses" as const, label: t("nav.courses") },
-    { href: "/pricing" as const, label: t("nav.pricing") },
+    ...(launchSettings.subscriptionsEnabled ? [{ href: "/pricing" as const, label: t("nav.pricing") }] : []),
     { href: "/about" as const, label: t("nav.about") },
   ];
 
@@ -38,7 +38,7 @@ export async function Header() {
 
         <div className="flex items-center gap-2 md:hidden">
           <LocaleSwitcher />
-          <HeaderAuth variant="mobile" showLive={launchSettings.liveSessionsEnabled} labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout"), menu: t("nav.openMenu"), close: t("nav.closeMenu"), navigation: t("nav.navigation"), courses: t("nav.courses"), pricing: t("nav.pricing"), about: t("nav.about") }} />
+          <HeaderAuth variant="mobile" showLive={launchSettings.liveSessionsEnabled} showPricing={launchSettings.subscriptionsEnabled} labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout"), menu: t("nav.openMenu"), close: t("nav.closeMenu"), navigation: t("nav.navigation"), courses: t("nav.courses"), pricing: t("nav.pricing"), about: t("nav.about") }} />
         </div>
       </div>
     </header>

@@ -1,8 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 
 export async function Footer() {
-  const t = await getTranslations();
+  const [t, launchSettings] = await Promise.all([getTranslations(), getAcademyLaunchSettings()]);
 
   return (
     <footer className="site-footer mt-auto border-t border-slate-800/80 bg-slate-950">
@@ -15,9 +16,11 @@ export async function Footer() {
           <Link href="/courses" className="hover:text-slate-300">
             {t("nav.courses")}
           </Link>
-          <Link href="/pricing" className="hover:text-slate-300">
-            {t("nav.pricing")}
-          </Link>
+          {launchSettings.subscriptionsEnabled && (
+            <Link href="/pricing" className="hover:text-slate-300">
+              {t("nav.pricing")}
+            </Link>
+          )}
           <Link href="/terms" className="hover:text-slate-300">
             {t("footer.terms")}
           </Link>

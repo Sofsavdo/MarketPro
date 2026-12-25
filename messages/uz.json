@@ -64,12 +64,12 @@
       "perMonth": "oy"
     },
     "paths": {
-      "title": "Ikki yo'l — o'zingiz tanlaysiz",
-      "subtitle": "Izdosh'da o'rganilgan ko'nikma bilan qanday pul topishni siz hal qilasiz.",
-      "path1Title": "O'z biznesingizni quring",
-      "path1Desc": "Marketpleys do'koni, Xitoydan sourcing, dropshipping yoki onlayn mahsulot — xavf va daromad to'liq sizniki. Cheklovsiz o'sish imkoniyati.",
-      "path2Title": "Mutaxassis yoki menejer bo'lib ishlang",
-      "path2Desc": "Xavf qilishni istamasangiz — o'rgangan ko'nikmangiz bilan boshqa bizneslarga marketpleys/sourcing/reklama mutaxassisi sifatida xizmat ko'rsating. Barqaror oylik daromad."
+      "title": "Kurs kimlar uchun?",
+      "subtitle": "Uzum Market’da savdoni noldan o‘rganishni istaganlar uchun amaliy materiallar.",
+      "path1Title": "Talabalar va qo‘shimcha ish izlayotganlar",
+      "path1Desc": "Mahsulot tanlash va marketplace savdosini yo‘lga qo‘yish ko‘nikmalarini o‘rganing. Daromad natijasi tanlagan yo‘lingiz va amaliyotingizga bog‘liq.",
+      "path2Title": "Do‘kon egalari va tadbirkorlar",
+      "path2Desc": "Mavjud do‘koningizni Uzum Market’da rivojlantirish yoki marketplace’da yangi yo‘nalish boshlash uchun bosqichma-bosqich darslar."
     },
     "pricingTeaser": {
       "title": "Alohida kurs yoki to'liq obuna",

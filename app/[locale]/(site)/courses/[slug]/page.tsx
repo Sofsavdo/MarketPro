@@ -4,8 +4,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Lock, PlayCircle, Clock, Layers, BookOpen, ShoppingBag } from "lucide-react";
+import { Lock, PlayCircle, Clock, Layers, BookOpen, ShoppingBag, ArrowDown } from "lucide-react";
 import { getCourseBySlug, getCourseModulesWithLessons, localizedField } from "@/lib/courses";
 import { getLessonAccess, getLessonLockStates, isFreePreview } from "@/lib/lms/access";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
@@ -101,13 +100,6 @@ import { InstructorBadge } from "@/components/course/instructor-badge";
 import { CourseReviews } from "@/components/course/course-reviews";
 import { submitCourseReview } from "@/lib/lms/reviews-actions";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -201,30 +193,31 @@ export default async function CourseDetailPage({
 
   return (
     <div className="bg-amber-50 text-slate-950">
-    <div className="mx-auto max-w-5xl px-4 py-16">
+    <div className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:pb-16 sm:pt-12">
       <CourseJsonLd course={course} locale={locale} slug={slug} />
-      {course.cover_url && (
-        <div className="animate-fade-up relative mb-8 aspect-[21/9] w-full overflow-hidden rounded-xl bg-amber-100">
-          <Image
-            src={course.cover_url}
-            alt=""
-            fill
-            sizes="(min-width: 1024px) 1024px, 100vw"
-            priority
-            className="object-cover"
-          />
-        </div>
-      )}
-      <div className="animate-fade-up" style={{ animationDelay: course.cover_url ? "60ms" : "0ms" }}>
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
+      <div className="animate-fade-up min-w-0">
+        {course.cover_url && (
+          <div className="relative mb-7 aspect-[16/8] w-full overflow-hidden rounded-2xl border border-amber-200 bg-amber-100 shadow-lg shadow-amber-950/5">
+            <Image
+              src={course.cover_url}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 760px, 100vw"
+              priority
+              className="object-cover"
+            />
+          </div>
+        )}
         {!course.is_published && (
           <Badge variant="outline" className="border-amber-300 bg-white text-amber-700">
             {t("home.coursesSection.badgeComingSoon")}
           </Badge>
         )}
-        <h1 className="mt-4 text-3xl font-bold text-slate-950 sm:text-4xl">
+        <h1 className="mt-2 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:text-4xl lg:text-5xl">
           {localizedField(course, "title", locale)}
         </h1>
-        <p className="mt-3 max-w-2xl text-slate-600">
+        <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
           {localizedField(course, "description", locale)}
         </p>
 
@@ -239,16 +232,16 @@ export default async function CourseDetailPage({
         )}
 
         {course.is_published && (
-          <div className="mt-6 flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs text-slate-600">
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <span className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 shadow-sm shadow-amber-950/[0.03]">
               <Clock className="h-3.5 w-3.5 text-amber-600" />
               {course.duration_months} {t("home.coursesSection.months")}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 shadow-sm shadow-amber-950/[0.03]">
               <Layers className="h-3.5 w-3.5 text-amber-600" />
               {modules.length} {t("course.modules")}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 shadow-sm shadow-amber-950/[0.03]">
               <BookOpen className="h-3.5 w-3.5 text-amber-600" />
               {allLessons.length} {t("course.lessons")}
             </span>
@@ -257,7 +250,7 @@ export default async function CourseDetailPage({
       </div>
 
       {!course.is_published ? (
-        <div className="animate-fade-up mt-8 max-w-xl rounded-2xl border border-amber-200 bg-white p-6">
+        <div className="animate-fade-up rounded-2xl border border-amber-200 bg-white p-6 lg:sticky lg:top-24">
           <h2 className="text-lg font-semibold text-slate-950">{t("course.waitlistTitle")}</h2>
           <p className="mt-1 text-sm text-slate-600">{t("course.waitlistDesc")}</p>
           <div className="mt-4">
@@ -274,55 +267,58 @@ export default async function CourseDetailPage({
         ) : (
         access.accessLevel !== "pro" && (
           <>
-          <div
-            id="purchase"
-            className="animate-fade-up mt-6 flex flex-col items-stretch justify-between gap-3 rounded-xl border border-amber-300 bg-amber-100/60 px-4 py-4 scroll-mt-24 sm:flex-row sm:items-center sm:px-5"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20">
-                <ShoppingBag className="h-4 w-4 text-amber-700" />
+          <aside id="purchase" className="animate-fade-up scroll-mt-24 rounded-2xl border border-amber-300 bg-white p-5 shadow-xl shadow-amber-950/[0.07] sm:p-6 lg:sticky lg:top-24">
+            <div className="flex items-center gap-3 border-b border-amber-100 pb-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100">
+                <ShoppingBag className="h-5 w-5 text-amber-800" />
               </span>
-              <p className="text-sm font-medium text-slate-950">
-                {access.accessLevel ? t("course.upgradeTierTitle") : t("course.buyTitle")}
-              </p>
+              <div className="min-w-0">
+                <h2 className="font-semibold text-slate-950">
+                  {access.accessLevel ? t("course.upgradeTierTitle") : t("course.buyTitle")}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">{localizedField(course, "title", locale)}</p>
+              </div>
             </div>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button size="lg" className="w-full sm:w-auto">
-                  {t("course.buyFrom")} {formatSom(course.price_start, locale)}
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>
-                    {access.accessLevel ? t("course.upgradeTierTitle") : t("course.buyTitle")}
-                  </DialogTitle>
-                </DialogHeader>
-                <div className="mt-2">
-                  <PurchaseButtons
-                    courseId={course.id}
-                    returnTo={`/courses/${course.slug}`}
-                    prices={{
-                      start: course.price_start,
-                      standard: course.price_standard,
-                      pro: course.price_pro,
-                    }}
-                    locale={locale}
-                    isLoggedIn={!!user}
-                    enabledTiers={launchSettings.enabledCourseTiers}
-                    tierBenefits={launchSettings.tierBenefits}
-                  />
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
-          <p className="mt-2 px-1 text-xs text-slate-600">
-            {t("course.supportPhoneNote")} {" "}
-            <a href={`tel:${OPERATOR_SUPPORT_PHONE}`} className="font-semibold text-amber-800 underline underline-offset-2">+998 33 445 36 36</a>
-          </p>
+            <div className="pt-4">
+              <PurchaseButtons
+                courseId={course.id}
+                returnTo={`/courses/${course.slug}`}
+                prices={{
+                  start: course.price_start,
+                  standard: course.price_standard,
+                  pro: course.price_pro,
+                }}
+                locale={locale}
+                isLoggedIn={!!user}
+                enabledTiers={launchSettings.enabledCourseTiers}
+                tierBenefits={launchSettings.tierBenefits}
+              />
+            </div>
+          </aside>
           </>
         )
         )
+      )}
+      </div>
+
+      {course.is_published && (
+        <section className="mt-12 sm:mt-16">
+          <div className="max-w-2xl">
+            <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{t("home.paths.title")}</h2>
+            <p className="mt-2 leading-6 text-slate-600">{t("home.paths.subtitle")}</p>
+          </div>
+          <div className="mt-5 grid gap-3 md:grid-cols-2">
+            {[
+              [t("home.paths.path1Title"), t("home.paths.path1Desc")],
+              [t("home.paths.path2Title"), t("home.paths.path2Desc")],
+            ].map(([title, description]) => (
+              <article key={title} className="rounded-xl border border-amber-200 bg-white p-5 sm:p-6">
+                <h3 className="font-semibold leading-6 text-slate-950">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
       )}
 
       {course.is_published && (
@@ -402,7 +398,7 @@ export default async function CourseDetailPage({
                             {isFreePreview(lesson) && (
                               <Badge
                                 variant="outline"
-                                className="hidden shrink-0 border-amber-300 bg-white text-amber-700 sm:inline-flex"
+                                className="inline-flex shrink-0 border-amber-300 bg-white px-1.5 text-[10px] text-amber-700 sm:px-2 sm:text-xs"
                               >
                                 {t("course.freePreview")}
                               </Badge>
@@ -432,6 +428,14 @@ export default async function CourseDetailPage({
         </>
       )}
     </div>
+    {course.is_published && courseReadyForSale && access.accessLevel !== "pro" && (
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-amber-200 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] backdrop-blur sm:hidden">
+        <a href="#purchase" className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-950 shadow-sm">
+          <span className="truncate">{access.accessLevel ? t("course.upgradeTierTitle") : t("course.buyTitle")}</span>
+          <span className="flex shrink-0 items-center gap-2">{formatSom(course.price_start, locale)} <ArrowDown className="h-4 w-4" /></span>
+        </a>
+      </div>
+    )}
     </div>
   );
 }

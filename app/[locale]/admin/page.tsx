@@ -60,6 +60,54 @@ export default async function AdminCoursesPage() {
         </div>
       ) : (
       <div className="mt-6">
+       <div className="grid gap-3 md:hidden">
+        {allCourses.map((course, i) => (
+          <article key={course.id} className="rounded-2xl border border-white/[0.08] bg-white/[0.035] p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <Link href={`/admin/courses/${course.id}`} className="block break-words font-semibold leading-5 text-white hover:text-amber-200">
+                  {course.title_uz}
+                </Link>
+                <span className="mt-1 block break-all text-[11px] text-slate-500">{course.slug}</span>
+              </div>
+              <Badge variant={course.is_published ? "default" : "outline"} className="shrink-0">
+                {course.is_published ? "Chop etilgan" : "Qoralama"}
+              </Badge>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-white/[0.06] bg-black/10 p-3">
+              {[
+                ["Start", course.price_start],
+                ["Standart", course.price_standard],
+                ["Pro", course.price_pro],
+              ].map(([label, price]) => (
+                <div key={String(label)} className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wide text-slate-500">{label}</p>
+                  <p className="mt-1 break-words text-xs font-semibold text-slate-200">{formatSom(Number(price))}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-3">
+              <div className="flex items-center gap-1">
+                <form action={moveCourse.bind(null, course.id, "up")}>
+                  <button type="submit" disabled={i === 0} aria-label="Yuqoriga" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-20">
+                    <ChevronUp className="h-4 w-4" />
+                  </button>
+                </form>
+                <form action={moveCourse.bind(null, course.id, "down")}>
+                  <button type="submit" disabled={i === allCourses.length - 1} aria-label="Pastga" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-20">
+                    <ChevronDown className="h-4 w-4" />
+                  </button>
+                </form>
+              </div>
+              <div className="flex items-center gap-3">
+                <Link href={`/admin/courses/${course.id}`} className="text-sm font-medium text-amber-300 hover:underline">Tahrirlash</Link>
+                <PublishToggle courseId={course.id} isPublished={course.is_published} />
+              </div>
+            </div>
+          </article>
+        ))}
+       </div>
+       <div className="hidden md:block">
        <ScrollFadeX>
         <table className="w-full min-w-[720px] border-collapse text-sm">
           <thead>
@@ -124,6 +172,7 @@ export default async function AdminCoursesPage() {
           </tbody>
         </table>
        </ScrollFadeX>
+       </div>
       </div>
       )}
     </div>

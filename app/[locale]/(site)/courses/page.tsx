@@ -106,7 +106,7 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
                     {t("course.instructorLabel")}: {course.instructor_name}
                   </p>
                 )}
-                <div className="mt-4 flex items-center justify-between border-t border-amber-100 pt-4">
+                <div className="mt-4 flex items-center justify-between gap-3 border-t border-amber-100 pt-4">
                   <div>
                     {course.price_start > 0 && (
                       <p className="text-sm font-semibold text-amber-800">
@@ -114,7 +114,8 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
                       </p>
                     )}
                   </div>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all group-hover:rotate-45 group-hover:border-amber-500 group-hover:bg-amber-500 group-hover:text-slate-950">
+                  <span className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-300 px-3 text-xs font-semibold text-amber-900 transition-colors group-hover:bg-amber-500 group-hover:text-slate-950">
+                    {t("home.coursesSection.viewCourse")}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                 </div>

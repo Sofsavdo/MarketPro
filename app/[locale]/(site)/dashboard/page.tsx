@@ -74,16 +74,20 @@ export default async function DashboardPage({
 
   const plans = plansResult.data;
   const planIds = plans?.map((p) => p.id) ?? [];
-  const [enrolledCoursesResult, progressResult, lessonsResult, pendingInstallmentsResult] =
+  const [enrolledCoursesResult, progressResult, lessonsResult, modulesResult, pendingInstallmentsResult] =
     await Promise.all([
       courseIds.length
         ? supabase.from("courses").select("*").in("id", courseIds)
         : Promise.resolve({ data: [] }),
       courseIds.length
-        ? supabase.from("user_progress").select("course_id, completed").in("course_id", courseIds)
+        ? supabase.from("user_progress").select("lesson_id, course_id, completed").in("course_id", courseIds)
         : Promise.resolve({ data: [] }),
       courseIds.length
-        ? supabase.from("lessons").select("id, course_id").in("course_id", courseIds)
+        ? supabase.from("lessons").select("id, course_id, module_id, order_index").in("course_id", courseIds)
+        : Promise.resolve({ data: [] }),
+      courseIds.length
+        ? supabase.from("modules").select("id, course_id, order_index").in("course_id", courseIds)
+            .order("order_index", { ascending: true })
         : Promise.resolve({ data: [] }),
       planIds.length
         ? supabase.from("installment_payments").select("*").in("plan_id", planIds)
@@ -94,6 +98,7 @@ export default async function DashboardPage({
   const courseById = new Map((enrolledCourses ?? []).map((c) => [c.id, c]));
   const progressRows = progressResult.data;
   const allLessons = lessonsResult.data;
+  const allModules = modulesResult.data;
 
   function progressFor(courseId: string) {
     const total = (allLessons ?? []).filter((l) => l.course_id === courseId).length;
@@ -101,6 +106,23 @@ export default async function DashboardPage({
       (p) => p.course_id === courseId && p.completed,
     ).length;
     return total > 0 ? Math.round((done / total) * 100) : 0;
+  }
+
+  function nextLessonFor(courseId: string) {
+    const completedLessonIds = new Set(
+      (progressRows ?? [])
+        .filter((row) => row.course_id === courseId && row.completed)
+        .map((row) => row.lesson_id),
+    );
+    const orderedLessons = (allModules ?? [])
+      .filter((module) => module.course_id === courseId)
+      .sort((a, b) => a.order_index - b.order_index)
+      .flatMap((module) =>
+        (allLessons ?? [])
+          .filter((lesson) => lesson.course_id === courseId && lesson.module_id === module.id)
+          .sort((a, b) => a.order_index - b.order_index),
+      );
+    return orderedLessons.find((lesson) => !completedLessonIds.has(lesson.id)) ?? null;
   }
 
   const pendingInstallments = pendingInstallmentsResult.data;
@@ -228,6 +250,7 @@ export default async function DashboardPage({
             const course = courseById.get(courseId);
             if (!course) return null;
             const pct = progressFor(courseId);
+            const nextLesson = nextLessonFor(courseId);
             const nextInstallment = nextInstallmentFor(courseId);
             const overdue = nextInstallment && new Date(nextInstallment.due_date) < new Date();
             return (
@@ -296,6 +319,20 @@ export default async function DashboardPage({
                     </div>
                   )}
 
+                  <Button
+                    asChild
+                    variant={pct > 0 && pct < 100 ? "default" : "outline"}
+                    className={`min-h-11 w-full ${pct > 0 && pct < 100 ? "shadow-md shadow-amber-900/10" : "border-amber-300 bg-white text-slate-800 hover:bg-amber-50"}`}
+                  >
+                    <Link href={nextLesson ? `/courses/${course.slug}/lessons/${nextLesson.id}` : `/courses/${course.slug}`}>
+                      {pct >= 100
+                        ? t("course.completed")
+                        : pct > 0
+                          ? t("course.continueLesson")
+                          : t("course.startLesson")}
+                    </Link>
+                  </Button>
+
                   {accessLevel === "start" && (
                     <p className="rounded-lg border border-dashed border-amber-300 p-2 text-center text-xs text-slate-500">
                       {t("dashboard.startAccessNote")}{" "}
@@ -304,20 +341,6 @@ export default async function DashboardPage({
                       </Link>
                     </p>
                   )}
-
-                  <Button
-                    asChild
-                    variant={pct > 0 && pct < 100 ? "default" : "outline"}
-                    className={`w-full ${pct > 0 && pct < 100 ? "shadow-md shadow-amber-900/10" : "border-amber-300 bg-white text-slate-800 hover:bg-amber-50"}`}
-                  >
-                    <Link href={`/courses/${course.slug}`}>
-                      {pct >= 100
-                        ? t("course.completed")
-                        : pct > 0
-                          ? t("course.continueLesson")
-                          : t("course.startLesson")}
-                    </Link>
-                  </Button>
 
                   {pct >= 100 && (
                     <Button
