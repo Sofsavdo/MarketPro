@@ -11,7 +11,6 @@ import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { formatSom, cn } from "@/lib/utils";
-import { routing } from "@/i18n/routing";
 import type { Locale } from "@/i18n/routing";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://izdosh.uz";
@@ -33,8 +32,8 @@ export async function generateMetadata({
     title,
     description,
     alternates: {
-      canonical: `/${locale}/courses/${slug}`,
-      languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}/courses/${slug}`])),
+      canonical: `/uz/courses/${slug}`,
+      languages: { uz: `/uz/courses/${slug}` },
     },
     openGraph: {
       title,
@@ -302,26 +301,6 @@ export default async function CourseDetailPage({
       </div>
 
       {course.is_published && (
-        <section className="mt-12 sm:mt-16">
-          <div className="max-w-2xl">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{t("home.paths.title")}</h2>
-            <p className="mt-2 leading-6 text-slate-600">{t("home.paths.subtitle")}</p>
-          </div>
-          <div className="mt-5 grid gap-3 md:grid-cols-2">
-            {[
-              [t("home.paths.path1Title"), t("home.paths.path1Desc")],
-              [t("home.paths.path2Title"), t("home.paths.path2Desc")],
-            ].map(([title, description]) => (
-              <article key={title} className="rounded-xl border border-amber-200 bg-white p-5 sm:p-6">
-                <h3 className="font-semibold leading-6 text-slate-950">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {course.is_published && (
         <>
           <h2 className="mt-14 text-2xl font-bold text-slate-950">{t("course.curriculum")}</h2>
           {/* Collapsed by default, first module open — a 20-30 lesson course
@@ -413,18 +392,20 @@ export default async function CourseDetailPage({
             })}
           </Accordion>
 
-          <CourseReviews
-            reviews={reviews}
-            average={averageRating}
-            canReview={canReview}
-            existingReview={
-              existingUserReview
-                ? { rating: existingUserReview.rating, status: existingUserReview.status }
-                : null
-            }
-            action={submitCourseReview.bind(null, course.id, slug)}
-            locale={locale}
-          />
+          {(reviews.length > 0 || canReview) && (
+            <CourseReviews
+              reviews={reviews}
+              average={averageRating}
+              canReview={canReview}
+              existingReview={
+                existingUserReview
+                  ? { rating: existingUserReview.rating, status: existingUserReview.status }
+                  : null
+              }
+              action={submitCourseReview.bind(null, course.id, slug)}
+              locale={locale}
+            />
+          )}
         </>
       )}
     </div>

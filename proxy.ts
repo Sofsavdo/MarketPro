@@ -1,5 +1,5 @@
 import createMiddleware from "next-intl/middleware";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
 import { updateSession } from "./lib/supabase/middleware";
 import { SOFSAVDO_REF_COOKIE } from "./lib/constants";
@@ -13,6 +13,14 @@ const intlMiddleware = createMiddleware(routing);
 const SOFSAVDO_REF_MAX_AGE = 30 * 24 * 60 * 60;
 
 export default async function middleware(request: NextRequest) {
+  const localePrefix = request.nextUrl.pathname.match(/^\/(ru|en)(?=\/|$)/);
+  if (localePrefix) {
+    const pathWithoutLocale = request.nextUrl.pathname.slice(localePrefix[0].length);
+    const destination = request.nextUrl.clone();
+    destination.pathname = `/uz${pathWithoutLocale}`;
+    return updateSession(request, NextResponse.redirect(destination));
+  }
+
   const response = intlMiddleware(request);
 
   // Sofsavdo redirects a blogger's referral click here with `?ref=<clickToken>`

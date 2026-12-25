@@ -85,7 +85,6 @@ export function HeaderAuth({ variant, labels, showLive = true, showPricing = tru
       <div className="flex items-center gap-1.5">
         <Button asChild variant="ghost" size="sm"><Link href="/login">{labels.login}</Link></Button>
         <Button asChild size="sm" className="hidden sm:inline-flex"><Link href="/register">{labels.register}</Link></Button>
-        <Button asChild size="sm"><Link href="/courses">{labels.courses ?? "Courses"}</Link></Button>
       </div>
     );
   }
@@ -95,7 +94,6 @@ export function HeaderAuth({ variant, labels, showLive = true, showPricing = tru
       navLinks={[
         { href: "/courses", label: labels.courses ?? "Courses" },
         ...(showPricing ? [{ href: "/pricing" as const, label: labels.pricing ?? "Pricing" }] : []),
-        { href: "/about", label: labels.about ?? "About" },
       ]}
       isLoggedIn={!!userId}
       isAdmin={isAdmin}

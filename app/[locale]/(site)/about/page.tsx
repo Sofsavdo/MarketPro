@@ -23,7 +23,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <h1 className="text-3xl font-bold text-white sm:text-4xl">{t("title")}</h1>
       <p className="mt-3 text-lg text-slate-400">{t("intro")}</p>
 
-      <div className="mt-8 grid grid-cols-3 gap-3 border-t border-slate-800 pt-6">
+      <div className="mt-8 grid grid-cols-1 gap-4 border-t border-slate-800 pt-6 sm:grid-cols-3 sm:gap-3">
         {(
           [
             [t("stat1Value"), t("stat1Label")],

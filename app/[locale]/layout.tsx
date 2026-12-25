@@ -37,10 +37,6 @@ export async function generateMetadata({
     title,
     description,
     keywords: tSeo("homeKeywords"),
-    alternates: {
-      canonical: `/${locale}`,
-      languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}`])),
-    },
     openGraph: { title: t("fullName"), description, siteName: t("fullName"), locale, type: "website" },
     twitter: { card: "summary_large_image", title: t("fullName"), description },
     manifest: "/manifest.webmanifest",
@@ -108,5 +104,5 @@ export default async function LocaleLayout({
 }
 
 export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
+  return [{ locale: "uz" }];
 }

@@ -3,12 +3,11 @@ import { getTranslations, getLocale, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { ArrowRight, ImageOff } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { Button } from "@/components/ui/button";
 import { getPublishedCourses, localizedField } from "@/lib/courses";
 import { formatSom } from "@/lib/utils";
-import { routing } from "@/i18n/routing";
 import type { Locale } from "@/i18n/routing";
 
-// Same reasoning as the homepage — public catalog data, safe to cache.
 export const revalidate = 300;
 export const dynamic = "force-static";
 
@@ -24,28 +23,13 @@ export async function generateMetadata({
     description: t("coursesDescription"),
     keywords: t("coursesKeywords"),
     alternates: {
-      canonical: `/${locale}/courses`,
-      languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}/courses`])),
+      canonical: "/uz/courses",
+      languages: { uz: "/uz/courses" },
     },
     openGraph: { title: t("coursesTitle"), description: t("coursesDescription"), type: "website" },
   };
 }
 
-/*
- * Light landing treatment, matching the home page's course carousel card
- * design (see components/home/course-carousel.tsx and app/[locale]/page.tsx)
- * — this catalog is just as much a marketing/conversion page as the home
- * page, so it gets the same bespoke light markup instead of the dark
- * Card/Badge-outline primitives (see the home page's own comment on why).
- *
- * The old version showed every course with a "Mashhur" (Popular) badge —
- * getPublishedCourses() only returns published courses, so that condition
- * was always true and the badge was meaningless noise, not real data.
- * Dropped it. The price block used to stack a small "full price" line above
- * a bold monthly-price line of a visibly different weight/size, reading as
- * uneven rather than as one coherent price — now it's a single line, same
- * treatment as the home page's cards.
- */
 export default async function CoursesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: routeLocale } = await params;
   setRequestLocale(routeLocale);
@@ -54,76 +38,80 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
   const courses = await getPublishedCourses();
 
   return (
-    <div className="bg-amber-50 text-slate-950">
-      <div className="mx-auto max-w-6xl px-4 py-16">
-        <div className="animate-fade-up">
-          <h1 className="text-3xl font-bold text-slate-950 sm:text-4xl">
+    <div className="min-h-full bg-slate-50 text-slate-950">
+      <section className="bg-slate-950 py-10 text-white sm:py-14">
+        <div className="mx-auto max-w-6xl px-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.15em] text-amber-300">
+            {t("home.launch.courseLabel")}
+          </p>
+          <h1 className="mt-3 max-w-3xl text-balance text-3xl font-bold tracking-[-0.04em] sm:text-5xl">
             {t("home.coursesSection.title")}
           </h1>
-          <p className="mt-2 text-slate-600">{t("home.coursesSection.subtitle")}</p>
+          <p className="mt-3 max-w-2xl text-base leading-7 text-slate-300">
+            {t("home.coursesSection.subtitle")}
+          </p>
         </div>
+      </section>
 
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
         {!courses.length && (
-          <p className="mt-16 text-center text-slate-500">{t("home.coursesSection.empty")}</p>
+          <p className="border-t border-slate-200 pt-5 text-slate-600">{t("home.coursesSection.empty")}</p>
         )}
 
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => (
-            <Link
+            <article
               key={course.id}
-              href={`/courses/${course.slug}`}
-              className="group block overflow-hidden rounded-2xl border border-amber-200 bg-white transition-all duration-300 hover:-translate-y-1.5 hover:border-amber-400 hover:shadow-xl hover:shadow-amber-900/10"
+              className="overflow-hidden rounded-xl border border-slate-200 bg-white"
             >
-              <div className="relative aspect-video w-full overflow-hidden bg-amber-50">
+              <div className="relative aspect-[16/9] bg-slate-200">
                 {course.cover_url ? (
                   <Image
                     src={course.cover_url}
-                    alt=""
+                    alt={localizedField(course, "title", locale)}
                     fill
-                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    sizes="(min-width: 1024px) 360px, (min-width: 640px) 45vw, 100vw"
+                    className="object-cover"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center">
-                    <ImageOff className="h-8 w-8 text-amber-300" />
+                  <div className="flex h-full items-center justify-center text-slate-500">
+                    <ImageOff className="h-8 w-8" />
                   </div>
                 )}
               </div>
-              <div className="p-5">
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span className="font-mono">
-                    {course.duration_months} {t("home.coursesSection.months")}
-                  </span>
-                </div>
-                <h3 className="mt-2 line-clamp-1 font-semibold text-slate-950 transition-colors group-hover:text-amber-700">
+              <div className="flex h-full min-h-56 flex-col p-5">
+                <h2 className="text-xl font-semibold leading-7 text-slate-950">
                   {localizedField(course, "title", locale)}
-                </h3>
-                <p className="mt-1.5 line-clamp-2 text-sm text-slate-600">
+                </h2>
+                <p className="mt-2 line-clamp-4 text-sm leading-6 text-slate-600">
                   {localizedField(course, "description", locale)}
                 </p>
                 {course.instructor_name && (
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p className="mt-3 text-xs text-slate-500">
                     {t("course.instructorLabel")}: {course.instructor_name}
                   </p>
                 )}
-                <div className="mt-4 flex items-center justify-between gap-3 border-t border-amber-100 pt-4">
-                  <div>
-                    {course.price_start > 0 && (
-                      <p className="text-sm font-semibold text-amber-800">
+                <div className="mt-auto flex flex-col gap-4 border-t border-slate-200 pt-5">
+                  {course.price_start > 0 && (
+                    <div>
+                      <p className="text-xs text-slate-500">{t("home.launch.oneTimePrice")}</p>
+                      <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
                         {formatSom(course.price_start, locale)}
                       </p>
-                    )}
-                  </div>
-                  <span className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-300 px-3 text-xs font-semibold text-amber-900 transition-colors group-hover:bg-amber-500 group-hover:text-slate-950">
-                    {t("home.coursesSection.viewCourse")}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
+                    </div>
+                  )}
+                  <Button asChild size="lg" className="h-11 w-full justify-center gap-2 rounded-lg">
+                    <Link href={`/courses/${course.slug}`}>
+                      {t("home.coursesSection.viewCourse")}
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
                 </div>
               </div>
-            </Link>
+            </article>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

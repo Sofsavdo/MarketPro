@@ -160,7 +160,7 @@ export default async function DashboardPage({
     <div className="student-dashboard bg-amber-50 text-slate-950">
     <div className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
       {payment === "return" && <TezCheckPaymentReturn />}
-      {daysUntilExpiry !== null && daysUntilExpiry <= 3 && (
+      {launchSettings.subscriptionsEnabled && daysUntilExpiry !== null && daysUntilExpiry <= 3 && (
         <ExpiryPopup daysLeft={daysUntilExpiry} />
       )}
 
@@ -179,12 +179,14 @@ export default async function DashboardPage({
               {t("dashboard.streak", { count: profile.current_streak })}
             </span>
           )}
-          <Badge
-            variant={subscription ? "default" : "outline"}
-            className={subscription ? "" : "border-amber-300 bg-white text-amber-700"}
-          >
-            {subscription ? t("dashboard.subscriptionActive") : t("dashboard.subscriptionNone")}
-          </Badge>
+          {launchSettings.subscriptionsEnabled && (
+            <Badge
+              variant={subscription ? "default" : "outline"}
+              className={subscription ? "" : "border-amber-300 bg-white text-amber-700"}
+            >
+              {subscription ? t("dashboard.subscriptionActive") : t("dashboard.subscriptionNone")}
+            </Badge>
+          )}
           {launchSettings.liveSessionsEnabled && (
             <Button asChild variant="outline" size="sm" className="border-amber-300 bg-white text-slate-800 hover:bg-amber-50">
               <Link href="/live">{t("nav.live")}</Link>
@@ -232,7 +234,7 @@ export default async function DashboardPage({
         </div>
       )}
 
-      {subscription && <DownsellBanner />}
+      {launchSettings.subscriptionsEnabled && subscription && <DownsellBanner />}
 
       {!courseAccess.length ? (
         <div className="animate-fade-up mt-16 flex flex-col items-center gap-4 rounded-2xl border border-dashed border-amber-300 bg-white px-6 py-16 text-center">
@@ -278,12 +280,14 @@ export default async function DashboardPage({
                     <span className="line-clamp-1 font-semibold text-white">
                       {localizedField(course, "title", locale)}
                     </span>
-                    <Badge
-                      variant={accessLevel === "start" ? "outline" : "default"}
-                      className={accessLevel === "start" ? "border-white/40 bg-black/30 text-white" : ""}
-                    >
-                      {t(`course.tier${accessLevel.charAt(0).toUpperCase()}${accessLevel.slice(1)}`)}
-                    </Badge>
+                    {launchSettings.enabledCourseTiers.length > 1 && (
+                      <Badge
+                        variant={accessLevel === "start" ? "outline" : "default"}
+                        className={accessLevel === "start" ? "border-white/40 bg-black/30 text-white" : ""}
+                      >
+                        {t(`course.tier${accessLevel.charAt(0).toUpperCase()}${accessLevel.slice(1)}`)}
+                      </Badge>
+                    )}
                   </div>
                 </div>
 
@@ -333,7 +337,7 @@ export default async function DashboardPage({
                     </Link>
                   </Button>
 
-                  {accessLevel === "start" && (
+                  {accessLevel === "start" && launchSettings.enabledCourseTiers.length > 1 && (
                     <p className="rounded-lg border border-dashed border-amber-300 p-2 text-center text-xs text-slate-500">
                       {t("dashboard.startAccessNote")}{" "}
                       <Link href={`/courses/${course.slug}`} className="text-amber-700 hover:underline">

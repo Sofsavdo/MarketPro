@@ -9,6 +9,7 @@ import { updateProfile } from "@/lib/lms/profile-actions";
 import { getMyReferralStats } from "@/lib/lms/referral-actions";
 import { ReferralCard } from "@/components/profile/referral-card";
 import { updateMyVoiceCallConsent } from "@/lib/voice-sales/actions";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 
 export default async function ProfilePage() {
   const t = await getTranslations("auth");
@@ -24,7 +25,10 @@ export default async function ProfilePage() {
     .eq("id", user.id)
     .maybeSingle();
 
-  const referralStats = await getMyReferralStats();
+  const [referralStats, launchSettings] = await Promise.all([
+    getMyReferralStats(),
+    getAcademyLaunchSettings(),
+  ]);
 
   return (
     <div className="mx-auto max-w-md px-4 py-16">
@@ -56,7 +60,7 @@ export default async function ProfilePage() {
         </CardContent>
       </Card>
 
-      {referralStats.code && (
+      {launchSettings.subscriptionsEnabled && referralStats.code && (
         <ReferralCard
           code={referralStats.code}
           count={referralStats.count}

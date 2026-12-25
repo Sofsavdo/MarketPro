@@ -1,17 +1,12 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { HeaderAuth, HeaderAuthProvider } from "@/components/layout/header-auth";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 
 export async function Header() {
   const [t, launchSettings] = await Promise.all([getTranslations(), getAcademyLaunchSettings()]);
 
-  const navLinks = [
-    { href: "/courses" as const, label: t("nav.courses") },
-    ...(launchSettings.subscriptionsEnabled ? [{ href: "/pricing" as const, label: t("nav.pricing") }] : []),
-    { href: "/about" as const, label: t("nav.about") },
-  ];
+  const navLinks = [{ href: "/courses" as const, label: t("nav.courses") }];
 
   return (
     <HeaderAuthProvider>
@@ -32,12 +27,10 @@ export async function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          <LocaleSwitcher />
           <HeaderAuth variant="actions" showLive={launchSettings.liveSessionsEnabled} labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout"), courses: t("nav.courses") }} />
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
-          <LocaleSwitcher />
           <HeaderAuth variant="mobile" showLive={launchSettings.liveSessionsEnabled} showPricing={launchSettings.subscriptionsEnabled} labels={{ live: t("nav.live"), dashboard: t("nav.dashboard"), login: t("nav.login"), register: t("nav.register"), logout: t("nav.logout"), menu: t("nav.openMenu"), close: t("nav.closeMenu"), navigation: t("nav.navigation"), courses: t("nav.courses"), pricing: t("nav.pricing"), about: t("nav.about") }} />
         </div>
       </div>

@@ -20,6 +20,15 @@ const LOCALES: Locale[] = ["uz", "ru", "en"];
  */
 const RESIZABLE_LIST_BLOCKS: LandingBlockKey[] = ["testimonials", "faq", "gallery"];
 
+function revalidateLandingPages() {
+  revalidatePath("/admin/landing");
+  // Explicitly invalidate the deployed Uzbek entry point as well as its route
+  // pattern. The public homepage is ISR cached, so admin edits should appear
+  // immediately instead of waiting for the five minute revalidation window.
+  revalidatePath("/uz");
+  revalidatePath("/[locale]", "page");
+}
+
 function assertValidKey(key: string): asserts key is LandingBlockKey {
   if (!(LANDING_BLOCK_KEYS as readonly string[]).includes(key)) {
     throw new Error("invalid_landing_block");
@@ -54,8 +63,7 @@ export async function updateLandingBlockContent(key: string, locale: string, for
   content[locale] = localeContent;
 
   await admin.from("landing_blocks").update({ content }).eq("key", key);
-  revalidatePath("/admin/landing");
-  revalidatePath("/[locale]", "page");
+  revalidateLandingPages();
   redirect(`/admin/landing?saved=${key}`);
 }
 
@@ -86,8 +94,7 @@ export async function updateLandingListItemContent(
   content[locale] = localeContent;
 
   await admin.from("landing_blocks").update({ content }).eq("key", key);
-  revalidatePath("/admin/landing");
-  revalidatePath("/[locale]", "page");
+  revalidateLandingPages();
   redirect(`/admin/landing?saved=${key}`);
 }
 
@@ -111,8 +118,7 @@ export async function addLandingListItem(key: string, blankItem: Record<string, 
   }
 
   await admin.from("landing_blocks").update({ content }).eq("key", key);
-  revalidatePath("/admin/landing");
-  revalidatePath("/[locale]", "page");
+  revalidateLandingPages();
 }
 
 export async function removeLandingListItem(key: string, index: number) {
@@ -130,8 +136,7 @@ export async function removeLandingListItem(key: string, index: number) {
   }
 
   await admin.from("landing_blocks").update({ content }).eq("key", key);
-  revalidatePath("/admin/landing");
-  revalidatePath("/[locale]", "page");
+  revalidateLandingPages();
 }
 
 export async function moveLandingListItem(key: string, index: number, direction: "up" | "down") {
@@ -153,8 +158,7 @@ export async function moveLandingListItem(key: string, index: number, direction:
   }
 
   await admin.from("landing_blocks").update({ content }).eq("key", key);
-  revalidatePath("/admin/landing");
-  revalidatePath("/[locale]", "page");
+  revalidateLandingPages();
 }
 
 export async function toggleLandingBlockVisibility(key: string, nextVisible: boolean) {
@@ -162,8 +166,7 @@ export async function toggleLandingBlockVisibility(key: string, nextVisible: boo
   assertValidKey(key);
   const admin = await createAdminClient();
   await admin.from("landing_blocks").update({ is_visible: nextVisible }).eq("key", key);
-  revalidatePath("/admin/landing");
-  revalidatePath("/[locale]", "page");
+  revalidateLandingPages();
 }
 
 /** Swaps this block's order_index with its neighbor in that direction. */
@@ -186,8 +189,7 @@ export async function moveLandingBlock(key: string, direction: "up" | "down") {
   await admin.from("landing_blocks").update({ order_index: b.order_index }).eq("key", a.key);
   await admin.from("landing_blocks").update({ order_index: a.order_index }).eq("key", b.key);
 
-  revalidatePath("/admin/landing");
-  revalidatePath("/[locale]", "page");
+  revalidateLandingPages();
 }
 
 /** Uploads (or replaces) the hero section's background image — same photo in all 3 locales. */
@@ -205,8 +207,7 @@ export async function updateLandingHeroImage(formData: FormData) {
   }
 
   await admin.from("landing_blocks").update({ content }).eq("key", "hero");
-  revalidatePath("/admin/landing");
-  revalidatePath("/[locale]", "page");
+  revalidateLandingPages();
 }
 
 /**
@@ -230,6 +231,5 @@ export async function addLandingGalleryImage(formData: FormData) {
   }
 
   await admin.from("landing_blocks").update({ content }).eq("key", "gallery");
-  revalidatePath("/admin/landing");
-  revalidatePath("/[locale]", "page");
+  revalidateLandingPages();
 }

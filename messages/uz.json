@@ -2,16 +2,16 @@
   "brand": {
     "name": "Izdosh",
     "fullName": "Izdosh Academy",
-    "tagline": "Amaliy kasblarni o'rganing"
+    "tagline": "Uzum Market’da savdo qilish bo‘yicha amaliy video kurs."
   },
   "seo": {
-    "homeKeywords": "izdosh, izdosh academy, izdosh.uz, uzum market kursi, marketpleys kursi, marketpleys savdo kursi, xitoydan tovar olib kelish kursi, landing page yaratish kursi, telegram bot yasash kursi, ai dasturlash kursi, vibecoding, startup mvp, onlayn kurs, onlayn ta'lim O'zbekiston, amaliy kasb kurslari",
-    "coursesTitle": "Kurslar — Uzum Market, marketpleys, AI dasturlash",
-    "coursesDescription": "Izdosh Academy'ning barcha yo'nalishlari: Uzum Market savdosi, marketpleys biznesi, Xitoydan tovar olib kelish, Landing page yaratish, Telegram bot yasash, VibeCoding, Startup MVP. Video darslar, testlar va sertifikat bilan.",
-    "coursesKeywords": "uzum market kursi, marketpleys kursi, xitoydan tovar olib kelish, landing page kursi, telegram bot kursi, ai dasturlash kursi, izdosh academy kurslari"
+    "homeKeywords": "izdosh, izdosh academy, izdosh.uz, Uzum Market kursi, marketpleysda savdo, Uzum Market savdosi, o'zbekcha onlayn kurs",
+    "coursesTitle": "Uzum Market savdo kursi — Izdosh Academy",
+    "coursesDescription": "Uzum Market’da savdoni o‘rganish uchun o‘zbek tilidagi video darslar, amaliy materiallar va Telegram orqali admin yordami.",
+    "coursesKeywords": "Uzum Market kursi, Uzum Market’da savdo, marketpleys savdo kursi, o‘zbekcha onlayn kurs"
   },
   "nav": {
-    "courses": "Kurslar",
+    "courses": "Kurs",
     "pricing": "Narxlar",
     "about": "Biz haqimizda",
     "login": "Kirish",
@@ -25,35 +25,45 @@
   },
   "home": {
     "hero": {
-      "eyebrow": "O'zbekistondagi amaliy raqamli ko'nikmalar akademiyasi",
-      "title": "Amaliy kasblarni o'rganing",
-      "subtitle": "Marketplace savdosi va AI yordamida mahsulot yaratish bo'yicha real ekspert tajribasiga asoslangan kurslar. Nazariya emas — harakat va natija.",
-      "ctaPrimary": "Kurslarni ko'rish",
-      "ctaSecondary": "Obuna narxlari",
-      "coursePriceCta": "Kurs narxlari",
-      "stat1Value": "500 mln so'm",
-      "stat1Label": "Founder oylik aylanma tajribasi",
-      "stat2Value": "7+",
-      "stat2Label": "Yo'nalish",
-      "stat3Value": "3 yil",
-      "stat3Label": "Marketplace amaliy tajriba",
+      "eyebrow": "UZUM MARKET SAVDOSI · AMALIY VIDEO KURS",
+      "title": "Uzum Market’da savdoni noldan boshlang",
+      "subtitle": "Savdoni boshlash uchun kerakli bilimlarni bosqichma-bosqich o‘rganing. Video darslar va materiallardan o‘z vaqtingizda foydalaning, savollaringizni Telegram’da adminga yuboring.",
+      "ctaPrimary": "Kursni ko‘rish",
+      "ctaSecondary": "Darslar va shartlarni ko‘rish",
+      "coursePriceCta": "Kursni ko‘rish",
+      "stat1Value": "Bir marta",
+      "stat1Label": "to‘lov qilasiz",
+      "stat2Value": "Video",
+      "stat2Label": "darslar va materiallar",
+      "stat3Value": "Telegram",
+      "stat3Label": "admin yordami",
       "priceBadge": "Boshlang‘ich narx: {amount}"
     },
+    "launch": {
+      "seeProgram": "Darslar va shartlarni ko‘rish",
+      "courseLabel": "Uzum Market kursi",
+      "learningFormat": "Kurs formati",
+      "selfPaced": "O‘z vaqtingizda o‘qing",
+      "oneTimePrice": "Bir martalik to‘lov",
+      "forWhom": "Kimlar uchun",
+      "supportTitle": "Kurs yoki to‘lov bo‘yicha savol bormi?",
+      "supportDescription": "Admin bilan telefon orqali bog‘laning."
+    },
     "features": {
-      "title": "Nega Izdosh Academy",
-      "f1Title": "Real ekspert tajribasi",
-      "f1Desc": "Nazariyotchi emas — 3 yillik marketplace va 1+ yillik AI-development amaliy tajribaga ega mentor.",
-      "f2Title": "Ketma-ket ochiladigan dars tizimi",
-      "f2Desc": "Har bir mavzu avvalgisini tugatib, testdan o'tgach ochiladi — chalg'imasdan, tizimli o'rganasiz.",
-      "f3Title": "Kafolat siyosati",
-      "f3Desc": "Barcha amaliy topshiriqlarni bajarib, natijaga erisha olmasangiz — pulingizni qaytaramiz. Standart holatda sotib olingan kurslar qaytarilmaydi.",
-      "f4Title": "3 tilda ta'lim",
-      "f4Desc": "O'zbek, rus va ingliz tillarida — qulay tilda o'rganing."
+      "title": "Kurs sizga nimani beradi",
+      "f1Title": "Bosqichma-bosqich yo‘l xaritasi",
+      "f1Desc": "Noldan boshlashdan savdoni yo‘lga qo‘yishgacha bo‘lgan darslarni tartib bilan o‘ting.",
+      "f2Title": "O‘z vaqtingizda o‘qing",
+      "f2Desc": "Video darslarni telefon yoki kompyuterda, o‘zingizga qulay paytda ko‘ring.",
+      "f3Title": "Amaliy materiallar",
+      "f3Desc": "Darslarda berilgan materiallardan o‘z ishingizda foydalaning.",
+      "f4Title": "Telegram’da yordam",
+      "f4Desc": "Kurs yoki platforma bo‘yicha savollaringizni admin qo‘llab-quvvatlash guruhida so‘rang."
     },
     "coursesSection": {
-      "title": "Eng zamonaviy kasblar",
-      "subtitle": "Bugungi bozorda eng talab qilinadigan ko'nikmalar",
-      "viewAll": "Barcha kurslarni ko'rish",
+      "title": "Uzum Market’da savdo qilishni o‘rganing",
+      "subtitle": "O‘zbek tilidagi video darslar, amaliy materiallar va Telegram’da admin yordami — barchasi bitta boshlang‘ich tarifda.",
+      "viewAll": "Kursni ko‘rish",
       "badgePopular": "Mashhur",
       "badgeNew": "Yangi",
       "badgeComingSoon": "Tez orada",
@@ -72,48 +82,32 @@
       "path2Desc": "Mavjud do‘koningizni Uzum Market’da rivojlantirish yoki marketplace’da yangi yo‘nalish boshlash uchun bosqichma-bosqich darslar."
     },
     "pricingTeaser": {
-      "title": "Alohida kurs yoki to'liq obuna",
-      "subtitle": "Bitta yo'nalishni chuqur o'rganing yoki obuna orqali barcha kurslarga kirish huquqini oling",
+      "title": "",
+      "subtitle": "",
       "cta": "Narxlarni ko'rish"
     },
     "guarantee": {
-      "title": "Halol va shaffof shartlar",
-      "desc": "Standart holatda sotib olingan kurslar qaytarilmaydi. Agar barcha topshiriqlarni bajarsangiz-u, natija bo'lmasa — pulingizni qaytaramiz. Muddatli to'lov (nasiya) esa hech qanday holatda qaytarilmaydi.",
+      "title": "Kursga kirish",
+      "desc": "To‘lov tasdiqlangach, mavjud darslar va materiallar o‘quvchi kabinetida ochiladi. Hozircha bitta boshlang‘ich tarif mavjud.",
       "cta": "Batafsil shartlar"
     },
     "faq": {
       "title": "Ko'p so'raladigan savollar",
-      "q1": "Kursni sotib olish uchun ro'yxatdan o'tishim shartmi?",
-      "a1": "Ha. Kursni xarid qilish va darslarni boshlash uchun avval bepul akkaunt yaratishingiz kerak.",
-      "q2": "Darslarni tartibsiz o'tsa bo'ladimi?",
-      "a2": "Yo'q. Har bir mavzu avvalgi mavzuni tugatib, oraliq testdan o'tgandan so'ng ochiladi — bu chuqur va tizimli o'zlashtirishni ta'minlaydi.",
-      "q3": "Obuna va alohida kurs narxi orasidagi farq nima?",
-      "a3": "Alohida kurs — faqat bitta yo'nalishga kirish huquqi beradi. Obuna esa barcha kurslarga bir vaqtning o'zida kirish imkonini beradi va uzoq muddatda ancha tejamli.",
-      "q4": "To'lovni qanday amalga oshiraman?",
-      "a4": "Xarid tugmasini bosgach, xavfsiz to‘lov sahifasiga o‘tasiz. To‘lov tasdiqlangach, kurs darhol ochiladi.",
-      "q5": "Video darslarni qayerda ko'raman?",
-      "a5": "Barcha video darslar to'g'ridan-to'g'ri saytimizda, ichki pleer orqali ko'rsatiladi."
+      "q1": "Kursni sotib olish uchun ro‘yxatdan o‘tish kerakmi?",
+      "a1": "Ha. Avval bepul akkaunt yarating. To‘lov tasdiqlangach kurs o‘quvchi kabinetingizda ochiladi.",
+      "q2": "Kursni qachon boshlayman?",
+      "a2": "To‘lov tasdiqlangach, mavjud darslar o‘quvchi kabinetingizda ochiladi. Telefon yoki kompyuterdan o‘zingizga qulay paytda o‘qing.",
+      "q3": "Kursda nimalarni o‘rganaman?",
+      "a3": "Uzum Market’da do‘kon ochish, mahsulot tanlash va joylash, narx belgilash hamda savdoni yo‘lga qo‘yish bo‘yicha video darslar va amaliy materiallar.",
+      "q4": "To‘lovni qanday qilaman?",
+      "a4": "Kursni sotib olish tugmasini bosing va ochilgan xavfsiz to‘lov sahifasidagi ko‘rsatmalarga amal qiling. To‘lov tasdiqlangach kurs ochiladi.",
+      "q5": "Savolim bo‘lsa kimga murojaat qilaman?",
+      "a5": "Telegram qo‘llab-quvvatlash guruhida adminga yozing yoki +998 33 445 36 36 raqamiga qo‘ng‘iroq qiling."
     },
     "testimonials": {
-      "title": "Bitiruvchilar",
-      "subtitle": "Ular yo'nalishni tugatib, ishga tushirdi",
-      "items": [
-        {
-          "quote": "Uzum Market yo'nalishini tugatib, birinchi oyda 8 mln so'm aylanma qildim. Mentor har bir topshiriqni real vaqtda tekshirdi.",
-          "name": "Nodira Musayeva",
-          "role": "Uzum Market, bitiruvchi"
-        },
-        {
-          "quote": "China Sourcing kursidan keyin o'zim mustaqil yetkazib beruvchi topib, marjani 2 barobar oshirdim. 12 oyga bo'lib to'langani juda qulay bo'ldi.",
-          "name": "Bekzod Tursunov",
-          "role": "China Sourcing, bitiruvchi"
-        },
-        {
-          "quote": "AI yo'nalishida birinchi ilovamni ishga tushirdim. Mijoz uchun bot va sayt endi men uchun oddiy ish.",
-          "name": "Dilnoza Karimova",
-          "role": "AI-development, bitiruvchi"
-        }
-      ]
+      "title": "O‘quvchilar fikrlari",
+      "subtitle": "Tasdiqlangan sharhlar joylangach, shu yerda ko‘rsatiladi.",
+      "items": []
     }
   },
   "pricing": {
@@ -224,7 +218,7 @@
     "tierStart": "Start",
     "tierStandard": "Standart",
     "tierPro": "Pro",
-    "tierStartDesc": "Video darslar, materiallar, community. Mentor guruhda savollarga javob beradi.",
+    "tierStartDesc": "Mavjud video darslar va materiallarga kirish, Telegram’da admin yordami.",
     "tierStandardDesc": "Start + haftada 2 marta jonli dars mentor bilan.",
     "tierProDesc": "Start + haftada 3 marta jonli dars mentor bilan.",
     "materialsPreparing": "Kurs darslari tayyorlanmoqda",
@@ -267,7 +261,7 @@
     "telegramSupport": "Telegram yordam",
     "nextInstallment": "Keyingi to'lov",
     "accessStart": "Start (video)",
-    "startAccessNote": "Bu kursda faqat video + community bor.",
+    "startAccessNote": "Bu tarifda mavjud video darslar, materiallar va Telegram’da admin yordami bor.",
     "downsellBanner": "Mentordan dars olish va Live sessiyalarga qo'shilishni xohlaysizmi?",
     "downsellCta": "Operator bilan bog'lanish",
     "expiryPopupTitle": "Obunangiz tugashiga {days} kun qoldi",
@@ -328,23 +322,23 @@
       "email": "Email"
     },
     "about": {
-      "title": "Founder haqida",
-      "intro": "Izdosh Academy — nazariyotchi emas, real amaliyotchi tomonidan qurilgan.",
-      "stat1Value": "3 yil",
-      "stat1Label": "Marketplace tajribasi",
-      "stat2Value": "500 mln so'm",
-      "stat2Label": "Oylik aylanma tajribasi",
-      "stat3Value": "1+ yil",
-      "stat3Label": "AI-development tajribasi",
-      "bio1Title": "3 yillik marketplace tajribasi",
-      "bio1Body": "Uzum Market va boshqa marketplacelarda mustaqil savdo bilan shug'ullanib, oylik aylanmani 500 mln so'mgacha olib chiqish tajribasiga ega.",
-      "bio2Title": "AI yordamida dasturlash",
-      "bio2Body": "1 yildan ortiq amaliy tajriba — website, Telegram bot va Web App'larni AI vositalari (Claude, Cursor) yordamida noldan yaratish.",
-      "bio3Title": "Premium ta'limda shaxsan o'qigan",
-      "bio3Body": "Marketplace bo'yicha premium benchmark dasturda shaxsan ta'lim olib, sifatli ta'lim standartlarini ichidan o'rgangan.",
-      "philosophyTitle": "Falsafamiz",
-      "philosophyBody": "Nazariya emas amaliyot, video emas real loyiha. Har bir dastur founderning o'z tajribasi asosida original ishlab chiqiladi — boshqa manbalardan ko'chirilmaydi.",
-      "cta": "Kurslarni ko'rish"
+    "title": "Kurs haqida",
+    "intro": "Izdosh Academy hozir Uzum Market’da savdoni o‘rganish uchun bitta o‘zbek tilidagi amaliy kursni taklif qiladi.",
+    "stat1Value": "Uzum Market",
+    "stat1Label": "Kurs yo‘nalishi",
+    "stat2Value": "Video darslar",
+    "stat2Label": "O‘z vaqtingizda o‘qing",
+    "stat3Value": "Telegram",
+    "stat3Label": "Admin yordami",
+    "bio1Title": "Savdoni bosqichma-bosqich o‘rganing",
+    "bio1Body": "Kurs Uzum Market’da do‘kon ochish va savdoni yo‘lga qo‘yish uchun kerakli darslar hamda amaliy materiallarni jamlaydi.",
+    "bio2Title": "O‘z vaqtingizda o‘qing",
+    "bio2Body": "Mavjud video darslarni telefon yoki kompyuterdan, o‘zingizga qulay vaqtda ko‘ring.",
+    "bio3Title": "Telegram’da admin yordami",
+    "bio3Body": "Kurs yoki to‘lov bo‘yicha savollaringiz bo‘lsa, Telegram’dagi qo‘llab-quvvatlash guruhida adminga murojaat qiling.",
+    "philosophyTitle": "Hozirgi taklif",
+    "philosophyBody": "Bitta boshlang‘ich tarif: mavjud darslar, amaliy materiallar va Telegram’da admin yordami. Keyingi kurslar va formatlar ochilganda, takliflar shu sahifada yangilanadi.",
+    "cta": "Kursni ko‘rish"
     }
   },
   "live": {

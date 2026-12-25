@@ -142,43 +142,6 @@ textarea {
   background-image: radial-gradient(ellipse at 50% 100%, rgb(148 200 61 / 7%), transparent 56%);
 }
 
-.hero-showcase {
-  isolation: isolate;
-}
-
-.hero-showcase::before,
-.hero-showcase::after {
-  position: absolute;
-  z-index: -1;
-  border-radius: 999px;
-  content: "";
-  filter: blur(1px);
-  pointer-events: none;
-}
-
-.hero-showcase::before {
-  top: -2rem;
-  right: 4%;
-  width: 11rem;
-  height: 11rem;
-  background: rgb(148 200 61 / 18%);
-}
-
-.hero-showcase::after {
-  bottom: -2rem;
-  left: 0;
-  width: 8rem;
-  height: 8rem;
-  background: rgb(23 125 110 / 15%);
-}
-
-.hero-art-card {
-  background:
-    radial-gradient(320px circle at 80% 10%, rgb(199 232 142 / 20%), transparent 52%),
-    linear-gradient(145deg, #16263f 0%, #0a1628 65%, #102235 100%);
-  box-shadow: 0 28px 75px rgb(41 30 9 / 18%);
-}
-
 .student-dashboard {
   background-image:
     radial-gradient(ellipse at 8% 0%, rgb(148 200 61 / 12%), transparent 32%),
