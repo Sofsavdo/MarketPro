@@ -3,7 +3,7 @@ import { getTranslations, getLocale, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ImageOff, ShieldCheck } from "lucide-react";
+import { ArrowRight, ImageOff, ShieldCheck, TrendingUp } from "lucide-react";
 import { getPublishedCourses, localizedField } from "@/lib/courses";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import type { Locale } from "@/i18n/routing";
@@ -309,6 +309,39 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 ))}
               </div>
             )}
+          </div>
+        </section>
+      )}
+
+      {locale === "uz" && (
+        <section className="bg-slate-950 py-12 text-white sm:py-16">
+          <div className="mx-auto max-w-6xl px-4">
+            <div className="max-w-3xl">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">Amaliy natija maqsadi</p>
+              <h2 className="mt-3 text-balance text-3xl font-bold tracking-[-0.035em] text-white sm:text-4xl">
+                2–3 oyda savdoni yo‘lga qo‘yish uchun aniq ko‘rsatkichlar
+              </h2>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base sm:leading-7">
+                Kursdagi amaliy qadamlarni izchil bajaring va do‘koningiz uchun tovar aylanmasiga yetarli mablag‘ ajrating.
+              </p>
+            </div>
+
+            <div className="mt-7 grid gap-4 sm:grid-cols-2">
+              <article className="rounded-2xl border border-amber-300/20 bg-gradient-to-br from-amber-300/[0.12] to-slate-900/70 p-5 sm:p-6">
+                <TrendingUp className="h-5 w-5 text-amber-300" aria-hidden="true" />
+                <p className="mt-4 text-sm font-medium text-slate-300">Do‘kon aylanmasi uchun maqsad</p>
+                <p className="mt-1 text-3xl font-black tracking-tight text-amber-200 sm:text-4xl">40–50 mln so‘m</p>
+              </article>
+              <article className="rounded-2xl border border-emerald-300/20 bg-gradient-to-br from-emerald-300/[0.1] to-slate-900/70 p-5 sm:p-6">
+                <TrendingUp className="h-5 w-5 text-emerald-300" aria-hidden="true" />
+                <p className="mt-4 text-sm font-medium text-slate-300">Sof foyda uchun maqsad</p>
+                <p className="mt-1 text-3xl font-black tracking-tight text-emerald-200 sm:text-4xl">5–10 mln so‘m</p>
+              </article>
+            </div>
+
+            <p className="mt-4 max-w-4xl rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs leading-5 text-slate-300 sm:text-sm sm:leading-6">
+              Bu raqamlar amaliy maqsad ko‘rsatkichlari. Natija topshiriqlarni bajarish, mahsulot va xarajatlarni to‘g‘ri tanlash, yetarli aylanma mablag‘ hamda bozor talabiga bog‘liq; har bir o‘quvchi uchun daromad kafolatlanmaydi.
+            </p>
           </div>
         </section>
       )}

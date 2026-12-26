@@ -162,6 +162,29 @@ export function WelcomeOfferPrice({
     offer.courseId === courseId &&
     offer.regularPrice === regularPrice;
 
+  if (showCountdown && !isActive) {
+    return (
+      <section
+        aria-label="Kurs narxi"
+        className={`w-full min-w-0 rounded-2xl border border-amber-200/25 bg-gradient-to-br from-amber-300/[0.18] via-orange-400/[0.12] to-rose-400/[0.12] p-4 shadow-lg shadow-amber-950/10 sm:p-5 ${className ?? ""}`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex min-h-7 items-center rounded-full border border-amber-200/25 bg-amber-200/10 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-amber-200 sm:text-xs">
+            Kurs narxi
+          </span>
+          <span className="text-xs font-medium text-slate-300">Bir martalik to‘lov</span>
+        </div>
+        <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-300">Start tarifi</p>
+        <p className="mt-1 text-4xl font-black leading-none tracking-[-0.05em] text-white sm:text-5xl">
+          {formatSom(regularPrice, locale)}
+        </p>
+        <p className="mt-4 border-t border-white/10 pt-3 text-xs leading-5 text-slate-300 sm:text-sm">
+          To‘lov tasdiqlangach, mavjud darslar o‘quvchi kabinetingizda ochiladi.
+        </p>
+      </section>
+    );
+  }
+
   if (!isActive) {
     return <span className={className}>{formatSom(regularPrice, locale)}</span>;
   }
