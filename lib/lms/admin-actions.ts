@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/lms/is-admin";
@@ -10,6 +10,15 @@ import { revokeAccessForPayment } from "@/lib/payments/grant-access";
 import { createInstallmentPlan, markInstallmentPaid } from "@/lib/payments/installments";
 import { INSTALLMENT_MONTHS } from "@/lib/pricing";
 import { invalidateCourseSaleReadiness } from "@/lib/lms/course-readiness";
+import { PUBLIC_COURSE_CATALOG_TAG, PUBLIC_COURSE_MATERIALS_TAG } from "@/lib/courses";
+
+function invalidatePublicCourseCatalog() {
+  updateTag(PUBLIC_COURSE_CATALOG_TAG);
+}
+
+function invalidatePublicCourseMaterials() {
+  updateTag(PUBLIC_COURSE_MATERIALS_TAG);
+}
 
 function slugify(input: string) {
   return input
@@ -106,6 +115,7 @@ export async function toggleCoursePublished(
 
   const { error } = await admin.from("courses").update({ is_published: isPublished }).eq("id", courseId);
   if (error) return { ok: false, error: "Kurs holatini saqlab bo‘lmadi. Qayta urinib ko‘ring." };
+  invalidatePublicCourseCatalog();
   revalidatePath("/admin");
   revalidatePath("/[locale]", "page");
   revalidatePath("/[locale]/courses", "page");
@@ -142,6 +152,7 @@ export async function updateCourse(courseId: string, formData: FormData) {
 
   if (updateError) throw new Error("Kursni saqlab bo‘lmadi. Qayta urinib ko‘ring.");
 
+  invalidatePublicCourseCatalog();
   revalidatePath(`/admin/courses/${courseId}`);
   revalidatePath("/uz");
   revalidatePath("/uz/courses");
@@ -195,6 +206,7 @@ export async function createCourse(formData: FormData) {
 
   if (error || !course) throw new Error(error?.message ?? "Kurs yaratilmadi");
 
+  invalidatePublicCourseCatalog();
   revalidatePath("/admin");
   revalidatePath("/[locale]", "page");
   revalidatePath("/[locale]/courses", "page");
@@ -226,6 +238,7 @@ export async function updateLesson(lessonId: string, formData: FormData) {
     .eq("id", lessonId);
 
   if (lesson?.course_id) invalidateCourseSaleReadiness(lesson.course_id);
+  invalidatePublicCourseMaterials();
   revalidatePath(`/admin/lessons/${lessonId}`);
   // Same "Saqlash gave no feedback" gap as updateCourse — see that
   // function's own comment.
@@ -249,6 +262,7 @@ export async function removeLessonVideo(lessonId: string) {
 
   await admin.from("lessons").update({ bunny_video_id: null }).eq("id", lessonId);
   if (lesson?.course_id) invalidateCourseSaleReadiness(lesson.course_id);
+  invalidatePublicCourseMaterials();
   revalidatePath(`/admin/lessons/${lessonId}`);
 }
 
@@ -264,6 +278,7 @@ export async function finalizeLessonVideo(lessonId: string, videoId: string) {
   const { data: lesson } = await admin.from("lessons").select("course_id").eq("id", lessonId).maybeSingle();
   await admin.from("lessons").update({ bunny_video_id: videoId }).eq("id", lessonId);
   if (lesson?.course_id) invalidateCourseSaleReadiness(lesson.course_id);
+  invalidatePublicCourseMaterials();
   revalidatePath(`/admin/lessons/${lessonId}`);
 }
 
@@ -284,6 +299,7 @@ export async function createModule(courseId: string, formData: FormData) {
     order_index: count ?? 0,
   });
 
+  invalidatePublicCourseMaterials();
   revalidatePath(`/admin/courses/${courseId}`);
 }
 
@@ -293,6 +309,7 @@ export async function deleteModule(moduleId: string, courseId: string) {
   await admin.from("modules").delete().eq("id", moduleId);
   await renumberCourseLessons(admin, courseId);
   invalidateCourseSaleReadiness(courseId);
+  invalidatePublicCourseMaterials();
   revalidatePath(`/admin/courses/${courseId}`);
 }
 
@@ -320,6 +337,7 @@ export async function createLesson(courseId: string, moduleId: string, formData:
 
   await renumberCourseLessons(admin, courseId);
   invalidateCourseSaleReadiness(courseId);
+  invalidatePublicCourseMaterials();
 
   revalidatePath(`/admin/courses/${courseId}`);
   redirect(`/admin/lessons/${lesson.id}`);
@@ -331,6 +349,7 @@ export async function deleteLesson(lessonId: string, courseId: string) {
   await admin.from("lessons").delete().eq("id", lessonId);
   await renumberCourseLessons(admin, courseId);
   invalidateCourseSaleReadiness(courseId);
+  invalidatePublicCourseMaterials();
   revalidatePath(`/admin/courses/${courseId}`);
 }
 
@@ -364,6 +383,7 @@ export async function moveLesson(lessonId: string, courseId: string, direction: 
   await admin.from("lessons").update({ order_index: sibling.order_index }).eq("id", lesson.id);
   await admin.from("lessons").update({ order_index: lesson.order_index }).eq("id", sibling.id);
 
+  invalidatePublicCourseMaterials();
   revalidatePath(`/admin/courses/${courseId}`);
 }
 
@@ -394,6 +414,7 @@ export async function moveModule(moduleId: string, courseId: string, direction: 
   await admin.from("modules").update({ order_index: mod.order_index }).eq("id", sibling.id);
   await renumberCourseLessons(admin, courseId);
 
+  invalidatePublicCourseMaterials();
   revalidatePath(`/admin/courses/${courseId}`);
 }
 
