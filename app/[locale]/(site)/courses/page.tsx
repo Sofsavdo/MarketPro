@@ -38,9 +38,9 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
   const courses = await getPublishedCourses();
 
   return (
-    <div className="min-h-full bg-slate-50 text-slate-950">
+    <div className="min-h-full w-full min-w-0 overflow-x-clip bg-slate-50 text-slate-950">
       <section className="bg-slate-950 py-10 text-white sm:py-14">
-        <div className="mx-auto max-w-6xl px-4">
+        <div className="mx-auto w-full min-w-0 max-w-6xl px-4">
           <p className="text-xs font-semibold uppercase tracking-[0.15em] text-amber-300">
             {t("home.launch.courseLabel")}
           </p>
@@ -53,7 +53,7 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
+      <section className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:py-12">
         {!courses.length && (
           <p className="border-t border-slate-200 pt-5 text-slate-600">{t("home.coursesSection.empty")}</p>
         )}
@@ -62,7 +62,7 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
           {courses.map((course) => (
             <article
               key={course.id}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+              className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white"
             >
               <div className="relative aspect-video bg-slate-950">
                 {course.cover_url ? (
@@ -79,11 +79,11 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
                   </div>
                 )}
               </div>
-              <div className="flex h-full min-h-56 flex-col p-5">
-                <h2 className="text-xl font-semibold leading-7 text-slate-950">
+              <div className="flex h-full min-h-56 min-w-0 flex-col p-4 sm:p-5">
+                <h2 className="break-words text-xl font-semibold leading-7 text-slate-950">
                   {localizedField(course, "title", locale)}
                 </h2>
-                <p className="mt-2 line-clamp-4 text-sm leading-6 text-slate-600">
+                <p className="mt-2 line-clamp-4 break-words text-sm leading-6 text-slate-600">
                   {localizedField(course, "description", locale)}
                 </p>
                 {course.instructor_name && (

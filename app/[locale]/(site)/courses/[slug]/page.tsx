@@ -204,10 +204,10 @@ export default async function CourseDetailPage({
   const canReview = !!user && allLessons.length > 0 && completedLessonCount >= allLessons.length;
 
   return (
-    <div className="bg-amber-50 text-slate-950">
-    <div className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:pb-16 sm:pt-12">
+    <div className="w-full min-w-0 overflow-x-clip bg-amber-50 text-slate-950">
+    <div className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-28 pt-8 sm:pb-16 sm:pt-12">
       <CourseJsonLd course={course} locale={locale} slug={slug} />
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
       <div className="animate-fade-up min-w-0">
         {course.cover_url && (
           <div className="relative mb-7 aspect-video w-full overflow-hidden rounded-2xl border border-amber-200 bg-slate-950 shadow-lg shadow-amber-950/5">
@@ -226,10 +226,10 @@ export default async function CourseDetailPage({
             {t("home.coursesSection.badgeComingSoon")}
           </Badge>
         )}
-        <h1 className="mt-2 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:text-4xl lg:text-5xl">
+        <h1 className="mt-2 max-w-full break-words text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:max-w-3xl sm:text-4xl lg:text-5xl">
           {localizedField(course, "title", locale)}
         </h1>
-        <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
+        <p className="mt-4 max-w-full break-words text-base leading-7 text-slate-600 sm:max-w-2xl sm:text-lg">
           {localizedField(course, "description", locale)}
         </p>
 
@@ -279,7 +279,7 @@ export default async function CourseDetailPage({
         ) : (
         access.accessLevel !== "pro" && (
           <>
-          <aside id="purchase" className="animate-fade-up scroll-mt-24 rounded-2xl border border-amber-300 bg-white p-5 shadow-xl shadow-amber-950/[0.07] sm:p-6 lg:sticky lg:top-24">
+          <aside id="purchase" className="animate-fade-up w-full min-w-0 scroll-mt-24 rounded-2xl border border-amber-300 bg-white p-4 shadow-xl shadow-amber-950/[0.07] sm:p-6 lg:sticky lg:top-24">
             <div className="flex items-center gap-3 border-b border-amber-100 pb-4">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100">
                 <ShoppingBag className="h-5 w-5 text-amber-800" />
@@ -423,10 +423,10 @@ export default async function CourseDetailPage({
       )}
     </div>
     {course.is_published && courseReadyForSale && access.accessLevel !== "pro" && (
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-amber-200 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] backdrop-blur sm:hidden">
-        <a href="#purchase" className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-950 shadow-sm">
-          <span className="truncate">{access.accessLevel ? t("course.upgradeTierTitle") : t("course.buyTitle")}</span>
-          <span className="flex shrink-0 items-center gap-2">
+      <div className="fixed inset-x-0 bottom-0 z-40 w-full max-w-full border-t border-amber-200 bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] backdrop-blur sm:hidden">
+        <a href="#purchase" className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl bg-amber-500 px-3 text-sm font-semibold text-slate-950 shadow-sm sm:px-4">
+          <span className="min-w-0 flex-1 truncate">{access.accessLevel ? t("course.upgradeTierTitle") : t("course.buyTitle")}</span>
+          <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs sm:gap-2 sm:text-sm">
             <WelcomeOfferAmount courseId={course.id} regularPrice={course.price_start} locale={locale} />
             <ArrowDown className="h-4 w-4" />
           </span>

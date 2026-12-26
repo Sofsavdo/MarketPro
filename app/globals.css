@@ -120,7 +120,9 @@ textarea {
 }
 
 .site-main {
+  width: 100%;
   min-width: 0;
+  overflow-x: clip;
   background-image:
     radial-gradient(ellipse at 100% 0%, rgb(148 200 61 / 3.5%), transparent 34%),
     radial-gradient(ellipse at 0% 60%, rgb(25 73 95 / 4%), transparent 32%);
@@ -128,10 +130,12 @@ textarea {
 
 .site-main :is(h1, h2) {
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .site-main :is(p, li) {
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .site-header > div {

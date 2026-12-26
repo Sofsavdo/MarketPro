@@ -78,14 +78,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const showGuarantee = Boolean(guarantee && isVisible("guarantee"));
 
   return (
-    <div className="bg-slate-50 text-slate-950">
+    <div className="w-full min-w-0 overflow-x-clip bg-slate-50 text-slate-950">
       {hero && isVisible("hero") && (
         <section className="relative isolate overflow-hidden bg-[#0b1423] text-white">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="absolute -right-40 -top-44 h-[34rem] w-[34rem] rounded-full bg-lime-300/[0.09] blur-3xl" />
             <div className="absolute -bottom-60 -left-40 h-[30rem] w-[30rem] rounded-full bg-cyan-700/[0.08] blur-3xl" />
           </div>
-          <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 pb-9 pt-9 sm:gap-10 sm:pb-12 sm:pt-12 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:gap-12 xl:pb-14 xl:pt-14">
+          <div className="relative mx-auto grid w-full min-w-0 max-w-6xl grid-cols-1 items-center gap-8 px-4 pb-9 pt-9 sm:gap-10 sm:pb-12 sm:pt-12 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:gap-12 xl:pb-14 xl:pt-14">
             <div className="min-w-0 xl:py-2">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-lime-300 sm:text-sm">
                 {hero.eyebrow}
@@ -101,7 +101,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <p className="mt-5 max-w-xl text-pretty text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
                 {hero.subtitle}
               </p>
-              <div className="mt-7 flex flex-row flex-wrap items-center gap-x-5 gap-y-4">
+              <div className="mt-7 flex min-w-0 flex-row flex-wrap items-center gap-x-5 gap-y-4">
                 <Button
                   asChild
                   size="lg"
@@ -119,7 +119,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     locale={locale}
                     showCountdown
                     layout="hero"
-                    className="shrink-0"
+                    className="min-w-0 max-w-full"
                   />
                 )}
               </div>

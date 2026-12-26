@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { usePathname } from "next/navigation";
 import { Download, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -18,6 +19,7 @@ const DISMISSED_KEY = "izdosh-pwa-install-dismissed";
  * no such event and installs purely via its own "Add to Home Screen" menu. */
 export function InstallPrompt() {
   const t = useTranslations("pwa");
+  const pathname = usePathname();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [dismissed, setDismissed] = useState(
     () => typeof window !== "undefined" && !!localStorage.getItem(DISMISSED_KEY)
@@ -47,7 +49,10 @@ export function InstallPrompt() {
     dismiss();
   }
 
-  if (dismissed || !deferredPrompt) return null;
+  // Course detail has a mobile purchase bar fixed to the bottom. Keep the
+  // install banner off that screen so it cannot cover the price or buy action.
+  const isCourseDetail = /^\/(?:uz|ru|en)\/courses\/[^/]+\/?$/.test(pathname);
+  if (dismissed || !deferredPrompt || isCourseDetail) return null;
 
   return (
     <div className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/95 p-4 shadow-xl backdrop-blur sm:inset-x-auto sm:right-4">
