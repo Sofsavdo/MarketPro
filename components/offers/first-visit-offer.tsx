@@ -147,6 +147,7 @@ export function WelcomeOfferPrice({
   locale,
   showCountdown = false,
   tone = "light",
+  layout = "card",
   className,
 }: {
   courseId: string;
@@ -154,6 +155,7 @@ export function WelcomeOfferPrice({
   locale: Locale;
   showCountdown?: boolean;
   tone?: "light" | "dark";
+  layout?: "card" | "hero";
   className?: string;
 }) {
   const offer = useFirstVisitOffer();
@@ -161,6 +163,33 @@ export function WelcomeOfferPrice({
     offer.status === "active" &&
     offer.courseId === courseId &&
     offer.regularPrice === regularPrice;
+  const discountPercent = Math.round(((regularPrice - offer.salePrice) / regularPrice) * 100);
+
+  if (showCountdown && layout === "hero") {
+    return (
+      <div aria-label={isActive ? "Birinchi tashrif taklifi" : "Kurs narxi"} className={`min-w-0 ${className ?? ""}`}>
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-[1.7rem] font-extrabold leading-none tracking-[-0.055em] text-white sm:text-3xl">
+            {formatSom(isActive ? offer.salePrice : regularPrice, locale)}
+          </span>
+          {isActive && (
+            <span className="text-xs font-semibold text-slate-400 line-through decoration-lime-300 decoration-2">
+              {formatSom(regularPrice, locale)}
+            </span>
+          )}
+        </div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 sm:text-xs">
+          <span className="font-medium text-slate-300">Bir martalik to‘lov</span>
+          {isActive && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-lime-300/15 px-1.5 py-0.5 font-semibold text-lime-200">
+              <Clock3 className="h-3 w-3" aria-hidden="true" />
+              {formatCountdown(offer.remainingSeconds)}
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (showCountdown && !isActive) {
     return (
@@ -189,7 +218,6 @@ export function WelcomeOfferPrice({
     return <span className={className}>{formatSom(regularPrice, locale)}</span>;
   }
 
-  const discountPercent = Math.round(((regularPrice - offer.salePrice) / regularPrice) * 100);
   const textColor = tone === "dark" ? "text-white" : "text-slate-950";
 
   if (showCountdown) {

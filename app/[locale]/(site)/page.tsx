@@ -68,6 +68,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const gallery = localizedBlockContent<"gallery">(blockByKey.get("gallery"), locale) as GalleryContent | null;
   const firstCourseHref = firstCourse ? `/courses/${firstCourse.slug}` : "/courses";
   const firstCourseTitle = firstCourse ? localizedField(firstCourse, "title", locale) : null;
+  const highlightedHeroTitle = locale === "uz"
+    ? hero?.title.match(/^(Uzum Market[’'`‘]da)(.*)$/i)
+    : null;
   const totalCourseLessons = courseModules.reduce((total, module) => total + module.lessons.length, 0);
   const showPricing = Boolean(
     launchSettings.subscriptionsEnabled && pricingTeaser && isVisible("pricing_teaser"),
@@ -82,77 +85,82 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <div className="absolute -right-40 -top-44 h-[34rem] w-[34rem] rounded-full bg-lime-300/[0.09] blur-3xl" />
             <div className="absolute -bottom-60 -left-40 h-[30rem] w-[30rem] rounded-full bg-cyan-700/[0.08] blur-3xl" />
           </div>
-          <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 pb-10 pt-10 sm:gap-12 sm:pb-14 sm:pt-14 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-12 xl:pb-16 xl:pt-16">
-            <div className="min-w-0">
+          <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 pb-9 pt-9 sm:gap-10 sm:pb-12 sm:pt-12 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:gap-12 xl:pb-14 xl:pt-14">
+            <div className="min-w-0 xl:py-2">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-lime-300 sm:text-sm">
                 {hero.eyebrow}
               </p>
               <h1 className="mt-4 max-w-3xl text-pretty text-4xl font-bold leading-[1.04] tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl xl:text-7xl">
-                {hero.title}
+                {highlightedHeroTitle ? (
+                  <>
+                    <span className="text-lime-300">{highlightedHeroTitle[1]}</span>
+                    {highlightedHeroTitle[2]}
+                  </>
+                ) : hero.title}
               </h1>
               <p className="mt-5 max-w-xl text-pretty text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
                 {hero.subtitle}
               </p>
-              <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+              <div className="mt-7 flex flex-row flex-wrap items-center gap-x-5 gap-y-4">
                 <Button
                   asChild
                   size="lg"
-                  className="h-12 justify-center gap-2 rounded-lg bg-lime-300 px-5 font-semibold text-slate-950 hover:bg-lime-200 focus-visible:ring-lime-300"
+                  className="h-12 shrink-0 justify-center gap-2 rounded-lg bg-lime-300 px-5 font-semibold text-slate-950 hover:bg-lime-200 focus-visible:ring-lime-300"
                 >
                   <Link href={firstCourseHref}>
                     {hero.ctaPrimary}
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
-                <Link
-                  href="#course-content"
-                  className="inline-flex min-h-11 items-center justify-center px-2 text-sm font-medium text-slate-300 underline decoration-slate-600 underline-offset-4 transition-colors hover:text-white"
-                >
-                  {t("home.launch.seeProgram")}
-                </Link>
+                {firstCourse && firstCourse.price_start > 0 && (
+                  <WelcomeOfferPrice
+                    courseId={firstCourse.id}
+                    regularPrice={firstCourse.price_start}
+                    locale={locale}
+                    showCountdown
+                    layout="hero"
+                    className="shrink-0"
+                  />
+                )}
               </div>
-
-              {firstCourse && firstCourse.price_start > 0 && (
-                <WelcomeOfferPrice
-                  courseId={firstCourse.id}
-                  regularPrice={firstCourse.price_start}
-                  locale={locale}
-                  showCountdown
-                  tone="dark"
-                  className="mt-6 max-w-xl"
-                />
-              )}
             </div>
 
             <div className="min-w-0 xl:pl-2">
-              <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111e30] shadow-2xl shadow-black/20">
-                <div className="relative aspect-video overflow-hidden bg-slate-900">
-                  {hero.imageUrl || firstCourse?.cover_url ? (
-                    <Image
-                      src={hero.imageUrl || firstCourse?.cover_url || ""}
-                      alt={firstCourseTitle ?? hero.title}
-                      fill
-                      priority
-                      sizes="(min-width: 1280px) 600px, (min-width: 768px) calc(100vw - 64px), 100vw"
-                      className="object-contain"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-lime-300/60">
-                      <ImageOff className="h-10 w-10" />
-                    </div>
-                  )}
+              <Link
+                href={firstCourseHref}
+                aria-label={`${firstCourseTitle ?? hero.title} kursini ko‘rish`}
+                className="group block overflow-hidden rounded-2xl border border-white/10 bg-[#111e30] shadow-2xl shadow-black/20 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+              >
+                <div className="relative flex min-h-[250px] flex-col justify-between overflow-hidden bg-lime-300 p-5 text-slate-950 sm:min-h-[300px] sm:p-7 xl:min-h-[340px] xl:p-8">
+                  <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full border-[28px] border-lime-200/70" />
+                  <div className="relative flex items-center justify-between gap-4">
+                    <span className="rounded-md border border-slate-950/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.13em] sm:text-xs">
+                      01 / Namuna dars
+                    </span>
+                    <span aria-hidden="true" className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-950/60">Izdosh Academy</span>
+                  </div>
+                  <div className="relative mt-8">
+                    <p className="max-w-[11ch] text-3xl font-bold leading-[1.02] tracking-[-0.045em] sm:text-4xl xl:text-5xl">
+                      Savdoga birinchi qadam
+                    </p>
+                    <span className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white transition-colors group-hover:bg-slate-800">
+                      <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                      Darsni ko‘rish
+                    </span>
+                  </div>
                 </div>
-                <div className="flex min-w-0 items-end justify-between gap-4 px-4 py-4 sm:px-5 sm:py-5">
+                <div className="flex min-w-0 items-center justify-between gap-4 px-5 py-4 sm:px-7 sm:py-5">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lime-300">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-lime-300 sm:text-[11px]">
                       {t("home.launch.courseLabel")}
                     </p>
                     <h2 className="mt-1 line-clamp-2 text-lg font-semibold leading-6 text-white sm:text-xl">
                       {firstCourseTitle ?? hero.title}
                     </h2>
                   </div>
+                  <ArrowRight className="h-5 w-5 shrink-0 text-lime-300 transition-transform group-hover:translate-x-1" aria-hidden="true" />
                 </div>
-              </div>
+              </Link>
             </div>
 
             <div className="mt-2 grid grid-cols-3 border-t border-slate-800 pt-4 sm:mt-4 sm:pt-5 xl:col-span-2">
