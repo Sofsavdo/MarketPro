@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createClient, createPublicClient } from "@/lib/supabase/server";
 import { getLessonAccess } from "@/lib/lms/access";
 import {
   FIRST_VISIT_OFFER_DURATION_MS,
@@ -18,8 +18,10 @@ export const dynamic = "force-dynamic";
 const COOKIE_MAX_AGE = 400 * 24 * 60 * 60;
 
 export async function POST(request: NextRequest) {
-  const admin = await createAdminClient();
-  const { data: course } = await admin
+  // Course metadata is public under RLS. Use the anon client here instead of
+  // opening a service-role connection for every visitor's first page view.
+  const publicClient = await createPublicClient();
+  const { data: course } = await publicClient
     .from("courses")
     .select("id, price_start, is_published")
     .eq("slug", FIRST_VISIT_OFFER_SLUG)
@@ -29,9 +31,16 @@ export async function POST(request: NextRequest) {
     return offerResponse({ status: "unavailable", courseId: course?.id ?? null, regularPrice: course?.price_start ?? FIRST_VISIT_OFFER_REGULAR_PRICE });
   }
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (user) {
+  // Anonymous visitors do not need an auth round trip. Supabase auth cookies
+  // are only created for signed-in sessions, so skip client setup for guests.
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name));
+  if (hasAuthCookie) {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return createOfferForVisitor(request, course);
+
     const { data: profile } = await supabase
       .from("profiles")
       .select("role")
@@ -45,6 +54,13 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  return createOfferForVisitor(request, course);
+}
+
+function createOfferForVisitor(
+  request: NextRequest,
+  course: { id: string; price_start: number; is_published: boolean },
+) {
   const existing = readFirstVisitOfferToken(request.cookies.get(FIRST_VISIT_OFFER_COOKIE)?.value);
   if (existing?.courseId === course.id) {
     const remainingSeconds = Math.max(0, Math.ceil((existing.expiresAt - Date.now()) / 1000));

@@ -24,13 +24,15 @@ export default async function DashboardPage({
   const { payment } = await searchParams;
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
-  const supabase = await createClient();
+  const [supabase, launchSettings] = await Promise.all([
+    createClient(),
+    getAcademyLaunchSettings(),
+  ]);
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
-  const launchSettings = await getAcademyLaunchSettings();
 
   const [profileResult, subscriptionResult, enrollmentsResult, plansResult] = await Promise.all([
     supabase.from("profiles").select("full_name, current_streak").eq("id", user.id).maybeSingle(),

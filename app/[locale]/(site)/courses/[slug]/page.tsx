@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import Image from "next/image";
@@ -12,7 +13,7 @@ import { isCourseReadyForSale } from "@/lib/lms/course-readiness";
 import { FIRST_VISIT_OFFER_SLUG } from "@/lib/offers/first-visit-config";
 import { WelcomeOfferAmount } from "@/components/offers/first-visit-offer";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createClient, createPublicClient, createAdminClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/routing";
 
@@ -116,41 +117,63 @@ export default async function CourseDetailPage({
   const { slug } = await params;
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
-  const course = await getCourseBySlug(slug);
+  const [course, authContext] = await Promise.all([
+    getCourseBySlug(slug),
+    (async () => {
+      const cookieStore = await cookies();
+      const hasAuthCookie = cookieStore
+        .getAll()
+        .some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name));
+      const supabase = hasAuthCookie ? await createClient() : await createPublicClient();
+      const { data: { user } } = hasAuthCookie
+        ? await supabase.auth.getUser()
+        : { data: { user: null } };
+      return { supabase, user };
+    })(),
+  ]);
   if (!course?.is_published) notFound();
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const modules = course.is_published ? await getCourseModulesWithLessons(course.id) : [];
-  const access = await getLessonAccess(user?.id ?? null, course.id);
-  const launchSettings = await getAcademyLaunchSettings();
+  const { supabase, user } = authContext;
+  const [modules, access, launchSettings, readyForSale, reviewResult] = await Promise.all([
+    getCourseModulesWithLessons(course.id),
+    getLessonAccess(user?.id ?? null, course.id),
+    getAcademyLaunchSettings(),
+    course.slug === FIRST_VISIT_OFFER_SLUG
+      ? Promise.resolve(true)
+      : isCourseReadyForSale(course.id),
+    supabase
+      .from("course_reviews")
+      .select("id, rating, comment, status, created_at, user_id")
+      .eq("course_id", course.id)
+      .order("created_at", { ascending: false }),
+  ]);
 
   const allLessons = modules.flatMap((m) => m.lessons);
   // The published Uzum offer is manually approved for launch. Other courses
   // stay purchase-gated until their lesson material is attached in the LMS.
-  const courseReadyForSale = course.is_published && (
-    course.slug === FIRST_VISIT_OFFER_SLUG || await isCourseReadyForSale(course.id)
-  );
+  const courseReadyForSale = course.is_published && readyForSale;
   // Lock state only affects the curriculum when the learner already has
   // course access. Avoid per-lesson progress/quiz reads for logged-in visitors
   // who have not purchased the course; their preview state is derived from
   // isFreePreview below.
-  const lockMap = access.hasCourseAccess
-    ? await getLessonLockStates(user!.id, course.id, allLessons)
-    : new Map(allLessons.map((lesson) => [lesson.id, false]));
+  const [lockMap, completedLessonCount] = await Promise.all([
+    access.hasCourseAccess
+      ? getLessonLockStates(user!.id, course.id, allLessons)
+      : Promise.resolve(new Map(allLessons.map((lesson) => [lesson.id, false]))),
+    user && allLessons.length > 0
+      ? supabase
+          .from("user_progress")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id)
+          .eq("completed", true)
+          .in("lesson_id", allLessons.map((lesson) => lesson.id))
+          .then(({ count }) => count ?? 0)
+      : Promise.resolve(0),
+  ]);
 
   // RLS already limits this to approved reviews plus the caller's own
   // (possibly still-pending) one — see course_reviews' select policy.
-  const { data: reviewRows } = course.is_published
-    ? await supabase
-        .from("course_reviews")
-        .select("id, rating, comment, status, created_at, user_id")
-        .eq("course_id", course.id)
-        .order("created_at", { ascending: false })
-    : { data: [] };
+  const { data: reviewRows } = reviewResult;
   // Reviews are public, so displaying the reviewer's name needs the
   // service-role client — RLS on `profiles` only lets a session read its
   // own row, and full_name isn't sensitive enough to warrant a broader
@@ -178,21 +201,7 @@ export default async function CourseDetailPage({
   // Reviewing requires finishing every lesson, not merely having access —
   // mirrors has_completed_course(), the actual enforcement point (this is
   // only for the UI to decide whether to show the form at all).
-  const canReview =
-    !!user && allLessons.length > 0
-      ? await (async () => {
-          const { count } = await supabase
-            .from("user_progress")
-            .select("id", { count: "exact", head: true })
-            .eq("user_id", user.id)
-            .eq("completed", true)
-            .in(
-              "lesson_id",
-              allLessons.map((l) => l.id),
-            );
-          return (count ?? 0) >= allLessons.length;
-        })()
-      : false;
+  const canReview = !!user && allLessons.length > 0 && completedLessonCount >= allLessons.length;
 
   return (
     <div className="bg-amber-50 text-slate-950">

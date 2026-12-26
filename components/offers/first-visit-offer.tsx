@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { BadgePercent, Clock3, Flame } from "lucide-react";
 import { formatSom } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -14,14 +15,22 @@ const INITIAL_OFFER: FirstVisitOfferSnapshot = {
   regularPrice: 699_000,
   remainingSeconds: 0,
 };
+const INACTIVE_OFFER: FirstVisitOfferSnapshot = { ...INITIAL_OFFER, status: "unavailable" };
 
 const OfferContext = createContext<FirstVisitOfferSnapshot>(INITIAL_OFFER);
 
 export function FirstVisitOfferProvider({ children }: { children: React.ReactNode }) {
   const [offer, setOffer] = useState(INITIAL_OFFER);
   const lastCheckedAt = useRef(0);
+  const pathname = usePathname();
+  // The offer is only displayed on marketing and course detail pages. Keeping
+  // its auth listener and polling off account, lesson, and policy pages avoids
+  // an extra authenticated Supabase client and API request on those routes.
+  const offerEnabled = /^\/(?:uz|ru|en)(?:\/courses(?:\/[^/]+)?)?\/?$/.test(pathname);
 
   useEffect(() => {
+    if (!offerEnabled) return;
+
     let cancelled = false;
     let intervalId: number | undefined;
     let requestSequence = 0;
@@ -96,9 +105,9 @@ export function FirstVisitOfferProvider({ children }: { children: React.ReactNod
       document.removeEventListener("visibilitychange", refreshOnReturn);
       if (intervalId !== undefined) window.clearInterval(intervalId);
     };
-  }, []);
+  }, [offerEnabled]);
 
-  return <OfferContext.Provider value={offer}>{children}</OfferContext.Provider>;
+  return <OfferContext.Provider value={offerEnabled ? offer : INACTIVE_OFFER}>{children}</OfferContext.Provider>;
 }
 
 export function useFirstVisitOffer() {

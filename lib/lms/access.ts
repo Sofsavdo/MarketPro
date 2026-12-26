@@ -35,12 +35,25 @@ export async function getLessonAccess(
 
   const supabase = await createClient();
 
-  const { data: enrollment } = await supabase
-    .from("enrollments")
-    .select("tier")
-    .eq("user_id", userId)
-    .eq("course_id", courseId)
-    .maybeSingle();
+  // These reads do not depend on each other. Run them together so a signed-in
+  // course page pays one database round trip instead of two.
+  const [{ data: enrollment }, { data: subscription }] = await Promise.all([
+    supabase
+      .from("enrollments")
+      .select("tier")
+      .eq("user_id", userId)
+      .eq("course_id", courseId)
+      .maybeSingle(),
+    supabase
+      .from("subscriptions")
+      .select("status, current_period_end")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .gt("current_period_end", new Date().toISOString())
+      .order("current_period_end", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   if (enrollment) {
     if (await hasOverdueInstallment(userId, courseId)) {
@@ -48,16 +61,6 @@ export async function getLessonAccess(
     }
     return { hasCourseAccess: true, accessLevel: enrollment.tier, source: "purchase" };
   }
-
-  const { data: subscription } = await supabase
-    .from("subscriptions")
-    .select("status, current_period_end")
-    .eq("user_id", userId)
-    .eq("status", "active")
-    .gt("current_period_end", new Date().toISOString())
-    .order("current_period_end", { ascending: false })
-    .limit(1)
-    .maybeSingle();
 
   if (subscription) {
     return { hasCourseAccess: true, accessLevel: "start", source: "subscription" };

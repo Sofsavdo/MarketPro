@@ -19,13 +19,12 @@ export default async function ProfilePage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const [referralStats, launchSettings] = await Promise.all([
+  const [{ data: profile }, referralStats, launchSettings] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle(),
     getMyReferralStats(),
     getAcademyLaunchSettings(),
   ]);

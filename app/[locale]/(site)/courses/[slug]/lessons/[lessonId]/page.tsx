@@ -21,33 +21,39 @@ export default async function LessonPage({
   const t = await getTranslations();
   const locale = (await getLocale()) as Locale;
 
-  const course = await getCourseBySlug(slug);
+  const [course, launchSettings, authContext] = await Promise.all([
+    getCourseBySlug(slug),
+    getAcademyLaunchSettings(),
+    (async () => {
+      const supabase = await createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      return { supabase, user };
+    })(),
+  ]);
   if (!course?.is_published) notFound();
-  const launchSettings = await getAcademyLaunchSettings();
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = authContext;
   if (!user) redirect("/login");
 
-  const { data: lesson } = await supabase
-    .from("lessons")
-    .select("*")
-    .eq("id", lessonId)
-    .eq("course_id", course.id)
-    .maybeSingle();
+  const [lessonResult, access, navResult] = await Promise.all([
+    supabase
+      .from("lessons")
+      .select("*")
+      .eq("id", lessonId)
+      .eq("course_id", course.id)
+      .maybeSingle(),
+    getLessonAccess(user.id, course.id),
+    supabase
+      .from("lessons")
+      .select("id, order_index, is_free_preview")
+      .eq("course_id", course.id)
+      .order("order_index", { ascending: true }),
+  ]);
+  const { data: lesson } = lessonResult;
   if (!lesson) notFound();
-
-  const access = await getLessonAccess(user.id, course.id);
   // Sequential prev/next navigation: order_index is unique and continuous
   // across the whole course (spans module boundaries — see seed.sql), so a
   // single course read gives us both navigation and the batch lock check.
-  const { data: navLessons } = await supabase
-    .from("lessons")
-    .select("id, order_index, is_free_preview")
-    .eq("course_id", course.id)
-    .order("order_index", { ascending: true });
+  const { data: navLessons } = navResult;
   const lockStates = access.hasCourseAccess
     ? await getLessonLockStates(user.id, course.id, navLessons ?? [])
     : null;
