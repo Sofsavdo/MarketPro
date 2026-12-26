@@ -55,14 +55,20 @@ export async function getCourseModulesWithLessons(courseId: string) {
         // Do not fetch video URLs/content for the public curriculum preview.
         supabase
           .from("lessons")
-          .select("id, course_id, module_id, title_uz, title_ru, title_en, thumbnail_url, order_index, is_free_preview")
+          // Keep the public curriculum query compatible with databases that
+          // do not have the optional thumbnail_url column yet. Selecting a
+          // missing PostgREST column fails the whole query and hides every
+          // lesson on the landing and course pages.
+          .select("id, course_id, module_id, title_uz, title_ru, title_en, order_index, is_free_preview")
           .eq("course_id", courseId)
           .order("order_index", { ascending: true }),
       ]);
 
       return (modules ?? []).map((mod) => ({
         ...mod,
-        lessons: (lessons ?? []).filter((l) => l.module_id === mod.id),
+        lessons: (lessons ?? [])
+          .filter((lesson) => lesson.module_id === mod.id)
+          .map((lesson) => ({ ...lesson, thumbnail_url: null as string | null })),
       }));
     },
     ["course-modules-with-lessons", courseId],
