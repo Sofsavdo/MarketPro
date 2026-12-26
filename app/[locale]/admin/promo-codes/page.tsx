@@ -15,8 +15,7 @@ export default async function AdminPromoCodesPage() {
     <div>
       <h1 className="text-2xl font-bold text-white">Promo-kodlar</h1>
       <p className="mt-1 text-sm text-slate-500">
-        Kurs va obuna narxlariga chegirma beruvchi kodlar. Bir marta ishlatilgan to&apos;lov
-        (status=&quot;paid&quot;) uchun avtomatik hisoblanadi.
+        Kurs xaridida chegirma qo‘llaydigan kodlar. Chegirma to‘lov tasdiqlanganda hisobga olinadi.
       </p>
 
       <form

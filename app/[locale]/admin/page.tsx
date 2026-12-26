@@ -5,15 +5,21 @@ import { PublishToggle } from "@/components/admin/publish-toggle";
 import { ScrollFadeX } from "@/components/admin/scroll-fade-x";
 import { moveCourse } from "@/lib/lms/admin-actions";
 import { formatSom } from "@/lib/utils";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { ArrowUpRight, BookOpen, ChevronUp, ChevronDown, CirclePlus, Eye, FilePenLine } from "lucide-react";
 
 export default async function AdminCoursesPage() {
   const supabase = await createAdminClient();
-  const { data: courses } = await supabase
-    .from("courses")
-    .select("*")
-    .order("order_index", { ascending: true });
+  const [{ data: courses }, launchSettings] = await Promise.all([
+    supabase.from("courses").select("*").order("order_index", { ascending: true }),
+    getAcademyLaunchSettings(),
+  ]);
   const allCourses = courses ?? [];
+  const visibleTiers = [
+    { label: "Start", key: "price_start" as const },
+    ...(launchSettings.enabledCourseTiers.includes("standard") ? [{ label: "Standart", key: "price_standard" as const }] : []),
+    ...(launchSettings.enabledCourseTiers.includes("pro") ? [{ label: "Pro", key: "price_pro" as const }] : []),
+  ];
   const publishedCount = allCourses.filter((course) => course.is_published).length;
   const draftCount = allCourses.length - publishedCount;
 
@@ -74,15 +80,11 @@ export default async function AdminCoursesPage() {
                 {course.is_published ? "Chop etilgan" : "Qoralama"}
               </Badge>
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-white/[0.06] bg-black/10 p-3">
-              {[
-                ["Start", course.price_start],
-                ["Standart", course.price_standard],
-                ["Pro", course.price_pro],
-              ].map(([label, price]) => (
-                <div key={String(label)} className="min-w-0">
+            <div className={`mt-4 grid gap-2 rounded-xl border border-white/[0.06] bg-black/10 p-3 ${visibleTiers.length === 1 ? "grid-cols-1" : visibleTiers.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+              {visibleTiers.map(({ label, key }) => (
+                <div key={key} className="min-w-0">
                   <p className="text-[10px] uppercase tracking-wide text-slate-500">{label}</p>
-                  <p className="mt-1 break-words text-xs font-semibold text-slate-200">{formatSom(Number(price))}</p>
+                  <p className="mt-1 break-words text-xs font-semibold text-slate-200">{formatSom(course[key])}</p>
                 </div>
               ))}
             </div>
@@ -114,7 +116,7 @@ export default async function AdminCoursesPage() {
             <tr className="border-b border-slate-800 text-left text-slate-400">
               <th className="py-2 pr-4">Tartib</th>
               <th className="py-2 pr-4">Nomi</th>
-              <th className="py-2 pr-4">Narxlar (Start / Standart / Pro)</th>
+              <th className="py-2 pr-4">Narx ({visibleTiers.map((tier) => tier.label).join(" / ")})</th>
               <th className="py-2 pr-4">Holat</th>
               <th className="py-2 pr-4"></th>
             </tr>
@@ -150,10 +152,7 @@ export default async function AdminCoursesPage() {
                   <Link href={`/admin/courses/${course.id}`} className="block font-semibold text-white hover:text-amber-200">{course.title_uz}</Link>
                   <span className="mt-1 block text-[11px] text-slate-500">{course.slug}</span>
                 </td>
-                <td className="py-3 pr-4 text-slate-400">
-                  {formatSom(course.price_start)} / {formatSom(course.price_standard)} /{" "}
-                  {formatSom(course.price_pro)}
-                </td>
+                <td className="py-3 pr-4 text-slate-400">{visibleTiers.map(({ key }) => formatSom(course[key])).join(" / ")}</td>
                 <td className="py-3 pr-4">
                   <Badge variant={course.is_published ? "default" : "outline"}>
                     {course.is_published ? "Chop etilgan" : "Qoralama"}

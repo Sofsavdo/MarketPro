@@ -116,11 +116,14 @@ export default async function AdminLessonEditPage({
       </div>
 
       <form action={updateLessonWithId} className="mt-8 max-w-2xl space-y-6">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Sarlavha (UZ)" name="title_uz" defaultValue={lesson.title_uz} />
-          <Field label="Sarlavha (RU)" name="title_ru" defaultValue={lesson.title_ru} />
-          <Field label="Sarlavha (EN)" name="title_en" defaultValue={lesson.title_en} />
-        </div>
+        <Field label="Dars sarlavhasi (o‘zbekcha)" name="title_uz" defaultValue={lesson.title_uz} />
+        <details className="rounded-xl border border-slate-800 p-4">
+          <summary className="cursor-pointer text-sm font-medium text-slate-300">Ruscha yoki inglizcha sarlavha</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Sarlavha (RU)" name="title_ru" defaultValue={lesson.title_ru} />
+            <Field label="Sarlavha (EN)" name="title_en" defaultValue={lesson.title_en} />
+          </div>
+        </details>
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="thumbnail_file">
@@ -143,11 +146,14 @@ export default async function AdminLessonEditPage({
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Matn (UZ)" name="content_uz" defaultValue={lesson.content_uz ?? ""} textarea />
-          <Field label="Matn (RU)" name="content_ru" defaultValue={lesson.content_ru ?? ""} textarea />
-          <Field label="Matn (EN)" name="content_en" defaultValue={lesson.content_en ?? ""} textarea />
-        </div>
+        <Field label="Dars matni (o‘zbekcha)" name="content_uz" defaultValue={lesson.content_uz ?? ""} textarea />
+        <details className="rounded-xl border border-slate-800 p-4">
+          <summary className="cursor-pointer text-sm font-medium text-slate-300">Ruscha yoki inglizcha dars matni</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Matn (RU)" name="content_ru" defaultValue={lesson.content_ru ?? ""} textarea />
+            <Field label="Matn (EN)" name="content_en" defaultValue={lesson.content_en ?? ""} textarea />
+          </div>
+        </details>
 
         <label className="flex items-center gap-2 text-sm text-slate-300">
           <input
@@ -202,11 +208,14 @@ export default async function AdminLessonEditPage({
           + Material qo&apos;shish
         </summary>
         <form action={addLessonMaterialWithId} className="mt-4 max-w-2xl space-y-4">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Nomi (UZ)" name="title_uz" />
-            <Field label="Nomi (RU)" name="title_ru" />
-            <Field label="Nomi (EN)" name="title_en" />
-          </div>
+          <Field label="Material nomi (o‘zbekcha)" name="title_uz" />
+          <details className="rounded-lg border border-slate-800 p-3">
+            <summary className="cursor-pointer text-xs font-medium text-slate-400">Ruscha yoki inglizcha nom</summary>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <Field label="Nomi (RU)" name="title_ru" />
+              <Field label="Nomi (EN)" name="title_en" />
+            </div>
+          </details>
           <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
             <Field label="Fayl havolasi (URL)" name="file_url" placeholder="https://.../fayl.pdf" />
             <div className="flex flex-col gap-1.5">
@@ -270,28 +279,17 @@ export default async function AdminLessonEditPage({
           + Yangi savol qo&apos;shish
         </summary>
         <form action={addQuizQuestionWithId} className="mt-4 max-w-2xl space-y-4">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Savol (UZ)" name="question_uz" />
-            <Field label="Savol (RU)" name="question_ru" />
-            <Field label="Savol (EN)" name="question_en" />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field
-              label="Variantlar (UZ, har biri yangi qatorda)"
-              name="options_uz"
-              textarea
-            />
-            <Field
-              label="Variantlar (RU, har biri yangi qatorda)"
-              name="options_ru"
-              textarea
-            />
-            <Field
-              label="Variantlar (EN, har biri yangi qatorda)"
-              name="options_en"
-              textarea
-            />
-          </div>
+          <Field label="Savol (o‘zbekcha)" name="question_uz" />
+          <Field label="Variantlar (o‘zbekcha, har biri yangi qatorda)" name="options_uz" textarea />
+          <details className="rounded-lg border border-slate-800 p-3">
+            <summary className="cursor-pointer text-xs font-medium text-slate-400">Ruscha yoki inglizcha tarjimalar</summary>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <Field label="Savol (RU)" name="question_ru" />
+              <Field label="Savol (EN)" name="question_en" />
+              <Field label="Variantlar (RU, har biri yangi qatorda)" name="options_ru" textarea />
+              <Field label="Variantlar (EN, har biri yangi qatorda)" name="options_en" textarea />
+            </div>
+          </details>
           <Field
             label="To'g'ri javob raqami (0 dan boshlab)"
             name="correct_index"

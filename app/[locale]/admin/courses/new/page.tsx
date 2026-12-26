@@ -13,20 +13,26 @@ export default function AdminNewCoursePage() {
       <h1 className="mt-2 text-2xl font-bold text-white">Yangi kurs qo&apos;shish</h1>
 
       <form action={createCourse} className="mt-8 max-w-2xl space-y-6">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Nomi (UZ)" name="title_uz" required />
-          <Field label="Nomi (RU)" name="title_ru" />
-          <Field label="Nomi (EN)" name="title_en" />
-        </div>
+        <Field label="Kurs nomi (o‘zbekcha)" name="title_uz" required />
+        <details className="rounded-xl border border-slate-800 p-4">
+          <summary className="cursor-pointer text-sm font-medium text-slate-300">Keyinchalik ruscha yoki inglizcha qo‘shish</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Nomi (RU)" name="title_ru" />
+            <Field label="Nomi (EN)" name="title_en" />
+          </div>
+        </details>
         <p className="text-xs text-slate-500">
           Tavsif ixtiyoriy — kerak bo&apos;lmasa bo&apos;sh qoldirishingiz mumkin, keyinroq
           qo&apos;shib qo&apos;ysangiz ham bo&apos;ladi.
         </p>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Tavsif (UZ)" name="description_uz" textarea />
-          <Field label="Tavsif (RU)" name="description_ru" textarea />
-          <Field label="Tavsif (EN)" name="description_en" textarea />
-        </div>
+        <Field label="Tavsif (o‘zbekcha)" name="description_uz" textarea />
+        <details className="rounded-xl border border-slate-800 p-4">
+          <summary className="cursor-pointer text-sm font-medium text-slate-300">Ruscha yoki inglizcha tavsif</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Tavsif (RU)" name="description_ru" textarea />
+            <Field label="Tavsif (EN)" name="description_en" textarea />
+          </div>
+        </details>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="cover_file">Cover rasm (JPG/PNG/WEBP, 5 MB gacha)</Label>
           <input

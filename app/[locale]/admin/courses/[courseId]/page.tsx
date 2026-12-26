@@ -64,31 +64,22 @@ export default async function AdminCourseEditPage({
       )}
 
       <form action={updateCourseWithId} className="mt-8 max-w-2xl space-y-6">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Nomi (UZ)" name="title_uz" defaultValue={course.title_uz} />
-          <Field label="Nomi (RU)" name="title_ru" defaultValue={course.title_ru} />
-          <Field label="Nomi (EN)" name="title_en" defaultValue={course.title_en} />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field
-            label="Tavsif (UZ)"
-            name="description_uz"
-            defaultValue={course.description_uz}
-            textarea
-          />
-          <Field
-            label="Tavsif (RU)"
-            name="description_ru"
-            defaultValue={course.description_ru}
-            textarea
-          />
-          <Field
-            label="Tavsif (EN)"
-            name="description_en"
-            defaultValue={course.description_en}
-            textarea
-          />
-        </div>
+        <Field label="Kurs nomi (o‘zbekcha)" name="title_uz" defaultValue={course.title_uz} />
+        <details className="rounded-xl border border-slate-800 p-4">
+          <summary className="cursor-pointer text-sm font-medium text-slate-300">Keyinchalik ruscha yoki inglizcha nom qo‘shish</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Nomi (RU)" name="title_ru" defaultValue={course.title_ru} />
+            <Field label="Nomi (EN)" name="title_en" defaultValue={course.title_en} />
+          </div>
+        </details>
+        <Field label="Tavsif (o‘zbekcha)" name="description_uz" defaultValue={course.description_uz} textarea />
+        <details className="rounded-xl border border-slate-800 p-4">
+          <summary className="cursor-pointer text-sm font-medium text-slate-300">Ruscha yoki inglizcha tavsif</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Tavsif (RU)" name="description_ru" defaultValue={course.description_ru} textarea />
+            <Field label="Tavsif (EN)" name="description_en" defaultValue={course.description_en} textarea />
+          </div>
+        </details>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="cover_file">Cover rasm (JPG/PNG/WEBP, 5 MB gacha)</Label>
           {course.cover_url && (
@@ -129,27 +120,17 @@ export default async function AdminCourseEditPage({
           defaultValue={String(course.duration_months)}
         />
         <div>
-          <Label>Tarif narxlari (umrbod kirish)</Label>
-          <div className="mt-1.5 grid gap-4 sm:grid-cols-3">
-            <Field
-              label="Start"
-              name="price_start"
-              type="number"
-              defaultValue={String(course.price_start)}
-            />
-            <Field
-              label="Standart"
-              name="price_standard"
-              type="number"
-              defaultValue={String(course.price_standard)}
-            />
-            <Field
-              label="Pro"
-              name="price_pro"
-              type="number"
-              defaultValue={String(course.price_pro)}
-            />
+          <Label>Tarif narxlari</Label>
+          <div className="mt-1.5 max-w-sm">
+            <Field label="Start · so‘m" name="price_start" type="number" defaultValue={String(course.price_start)} />
           </div>
+          <details className="mt-3 rounded-xl border border-slate-800 p-4">
+            <summary className="cursor-pointer text-sm font-medium text-slate-300">Kelajakdagi tarif narxlari</summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Field label="Standart · so‘m" name="price_standard" type="number" defaultValue={String(course.price_standard)} />
+              <Field label="Pro · so‘m" name="price_pro" type="number" defaultValue={String(course.price_pro)} />
+            </div>
+          </details>
         </div>
         <Button type="submit">Saqlash</Button>
       </form>
@@ -253,14 +234,13 @@ export default async function AdminCourseEditPage({
                     <Label htmlFor={`lesson_title_uz_${mod.id}`}>Dars nomi (UZ)</Label>
                     <Input id={`lesson_title_uz_${mod.id}`} name="title_uz" required />
                   </div>
-                  <div className="flex flex-1 flex-col gap-1.5">
-                    <Label htmlFor={`lesson_title_ru_${mod.id}`}>Dars nomi (RU)</Label>
-                    <Input id={`lesson_title_ru_${mod.id}`} name="title_ru" />
-                  </div>
-                  <div className="flex flex-1 flex-col gap-1.5">
-                    <Label htmlFor={`lesson_title_en_${mod.id}`}>Dars nomi (EN)</Label>
-                    <Input id={`lesson_title_en_${mod.id}`} name="title_en" />
-                  </div>
+                  <details className="w-full rounded-lg border border-slate-800 p-3">
+                    <summary className="cursor-pointer text-xs font-medium text-slate-400">Kelajakda boshqa til nomlari</summary>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <div className="flex flex-col gap-1.5"><Label htmlFor={`lesson_title_ru_${mod.id}`}>Dars nomi (RU)</Label><Input id={`lesson_title_ru_${mod.id}`} name="title_ru" /></div>
+                      <div className="flex flex-col gap-1.5"><Label htmlFor={`lesson_title_en_${mod.id}`}>Dars nomi (EN)</Label><Input id={`lesson_title_en_${mod.id}`} name="title_en" /></div>
+                    </div>
+                  </details>
                   <Button type="submit" variant="outline" size="sm">
                     Qo&apos;shish
                   </Button>
@@ -280,14 +260,13 @@ export default async function AdminCourseEditPage({
             <Label htmlFor="module_title_uz">Modul nomi (UZ)</Label>
             <Input id="module_title_uz" name="title_uz" required />
           </div>
-          <div className="flex flex-1 flex-col gap-1.5">
-            <Label htmlFor="module_title_ru">Modul nomi (RU)</Label>
-            <Input id="module_title_ru" name="title_ru" />
-          </div>
-          <div className="flex flex-1 flex-col gap-1.5">
-            <Label htmlFor="module_title_en">Modul nomi (EN)</Label>
-            <Input id="module_title_en" name="title_en" />
-          </div>
+          <details className="w-full rounded-lg border border-slate-800 p-3">
+            <summary className="cursor-pointer text-xs font-medium text-slate-400">Kelajakda boshqa til nomlari</summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5"><Label htmlFor="module_title_ru">Modul nomi (RU)</Label><Input id="module_title_ru" name="title_ru" /></div>
+              <div className="flex flex-col gap-1.5"><Label htmlFor="module_title_en">Modul nomi (EN)</Label><Input id="module_title_en" name="title_en" /></div>
+            </div>
+          </details>
           <Button type="submit" variant="outline" size="sm">
             Qo&apos;shish
           </Button>

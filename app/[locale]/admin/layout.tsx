@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/lms/is-admin";
+import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { Link } from "@/i18n/navigation";
 import { AdminNav } from "@/components/admin/admin-nav";
 
@@ -8,7 +9,10 @@ import { AdminNav } from "@/components/admin/admin-nav";
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, profile } = await getCurrentProfile();
+  const [{ user, profile }, launchSettings] = await Promise.all([
+    getCurrentProfile(),
+    getAcademyLaunchSettings(),
+  ]);
 
   if (!user) redirect("/login");
   if (profile?.role !== "admin") redirect("/dashboard");
@@ -36,20 +40,23 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="sticky top-[92px] rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3">
             <div className="mb-5 px-3 pt-2">
               <p className="text-xs font-semibold text-white">Ish maydoni</p>
-              <p className="mt-1 text-[11px] leading-5 text-slate-500">Platforma va jamoa boshqaruvi</p>
+              <p className="mt-1 text-[11px] leading-5 text-slate-500">Kurs va savdo boshqaruvi</p>
             </div>
-            <AdminNav />
-            <div className="mt-6 rounded-xl border border-emerald-400/10 bg-emerald-400/[0.05] px-3 py-3">
-              <span className="inline-flex items-center gap-2 text-[11px] font-medium text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
-                Platforma faol
-              </span>
-              <p className="mt-1.5 text-[10px] leading-4 text-slate-500">O‘zgarishlar saqlanganda darhol saytda ko‘rinadi.</p>
-            </div>
+            <AdminNav
+              idPrefix="desktop"
+              liveSessionsEnabled={launchSettings.liveSessionsEnabled}
+              installmentsEnabled={launchSettings.installmentEnabledTiers.length > 0}
+            />
           </div>
         </aside>
         <div className="min-w-0">
-          <div className="admin-mobile-navigation mb-5 xl:hidden"><AdminNav /></div>
+          <div className="admin-mobile-navigation mb-5 xl:hidden">
+            <AdminNav
+              idPrefix="mobile"
+              liveSessionsEnabled={launchSettings.liveSessionsEnabled}
+              installmentsEnabled={launchSettings.installmentEnabledTiers.length > 0}
+            />
+          </div>
           <main className="admin-content min-w-0">{children}</main>
         </div>
       </div>

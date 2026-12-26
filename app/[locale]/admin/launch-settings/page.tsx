@@ -116,14 +116,13 @@ export default async function LaunchSettingsPage({
         <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:p-6">
           <h2 className="font-semibold text-white">Tariflar</h2>
           <p className="mt-1 text-sm text-slate-400">Hozir faqat Start ko‘rsatiladi. Keyingi tariflarni tayyor bo‘lganda yoqing.</p>
+          <div className="mt-4 rounded-xl border border-emerald-400/10 bg-emerald-400/[0.04] p-4">
+            <p className="text-sm font-semibold text-white">Start · hozir sotuvda</p>
+            <p className="mt-1 text-xs leading-5 text-slate-400">Yagona faol tarif. Narxni Uzum Market kursini tahrirlash sahifasidan boshqaring.</p>
+          </div>
+          <details className="mt-3 rounded-xl border border-slate-800 p-4">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-300">Keyingi tariflarni sozlash</summary>
           <div className="mt-4 space-y-3">
-            <div className="flex items-start justify-between gap-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.04] p-4">
-              <div>
-                <p className="text-sm font-semibold text-white">Start · doim yoqilgan</p>
-                <p className="mt-1 text-xs leading-5 text-slate-400">Kurs sahifasidagi Start narxi olinadi. Narxni har bir kursni tahrirlash bo‘limidan o‘zgartiring.</p>
-              </div>
-              <span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">Yoqilgan</span>
-            </div>
             {([
               ["standard_enabled", "Standart", settings.enabledCourseTiers.includes("standard")],
               ["pro_enabled", "Pro", settings.enabledCourseTiers.includes("pro")],
@@ -152,10 +151,12 @@ export default async function LaunchSettingsPage({
               </label>
             ))}
           </div>
+          </details>
         </section>
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:p-6">
-          <h2 className="font-semibold text-white">Keyingi bosqichlar</h2>
+        <details className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:p-6">
+          <summary className="cursor-pointer list-none font-semibold text-white">Keyingi bosqichlar <span className="ml-2 text-xs font-normal text-slate-500">obuna, jonli dars va bo‘lib to‘lash</span></summary>
+          <p className="mt-2 text-xs leading-5 text-slate-500">Hozirgi Start sotuviga ta’sir qilmaydi. Kerak bo‘lganda funksiyalarni shu yerdan yoqing.</p>
           <div className="mt-4 space-y-3">
             <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-800 p-4 hover:border-slate-700">
               <span>
@@ -172,11 +173,8 @@ export default async function LaunchSettingsPage({
               <input type="checkbox" name="live_sessions_enabled" defaultChecked={settings.liveSessionsEnabled} className="h-5 w-5 accent-amber-400" />
             </label>
           </div>
-        </section>
-
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:p-6">
-          <h2 className="font-semibold text-white">Bo‘lib to‘lash</h2>
-          <p className="mt-1 text-sm leading-6 text-slate-400">Start tarifi uchun bo‘lib to‘lash yoqilmaydi. Faqat yuqori tariflardan keraklisiga admin ruxsat beradi. O‘chirilgan tariflarda yangi bo‘lib to‘lash rejasini rasmiylashtirib bo‘lmaydi.</p>
+          <h3 className="mt-6 font-semibold text-white">Bo‘lib to‘lash</h3>
+          <p className="mt-1 text-sm leading-6 text-slate-400">Start tarifi uchun bo‘lib to‘lash yoqilmaydi. Yuqori tarifni yoqqaningizdan keyin shu tarifga ruxsat bering.</p>
           <div className="mt-4 space-y-3">
             {([
               ["installment_standard_enabled", "Standart", settings.installmentEnabledTiers.includes("standard")],
@@ -191,7 +189,7 @@ export default async function LaunchSettingsPage({
               </label>
             ))}
           </div>
-        </section>
+        </details>
 
         <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:p-6">
           <h2 className="font-semibold text-white">Telegram yordam</h2>
