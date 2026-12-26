@@ -844,6 +844,7 @@ export async function moveCourse(courseId: string, direction: "up" | "down") {
   await admin.from("courses").update({ order_index: b.order_index }).eq("id", a.id);
   await admin.from("courses").update({ order_index: a.order_index }).eq("id", b.id);
 
+  invalidatePublicCourseCatalog();
   revalidatePath("/admin");
   revalidatePath("/[locale]", "page");
   revalidatePath("/[locale]/courses", "page");
