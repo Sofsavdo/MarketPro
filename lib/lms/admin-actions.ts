@@ -223,7 +223,7 @@ export async function updateLesson(lessonId: string, formData: FormData) {
     formData.get("thumbnail_file") as File | null,
   );
 
-  await admin
+  const { error: updateError } = await admin
     .from("lessons")
     .update({
       title_uz: String(formData.get("title_uz") ?? ""),
@@ -236,6 +236,13 @@ export async function updateLesson(lessonId: string, formData: FormData) {
       is_free_preview: formData.get("is_free_preview") === "on",
     })
     .eq("id", lessonId);
+
+  if (updateError) {
+    if (newThumbnailUrl && /thumbnail_url|schema cache|column/i.test(updateError.message)) {
+      redirect(`/admin/lessons/${lessonId}?error=thumbnail-schema`);
+    }
+    throw new Error("Darsni saqlab bo‘lmadi. Qayta urinib ko‘ring.");
+  }
 
   if (lesson?.course_id) invalidateCourseSaleReadiness(lesson.course_id);
   invalidatePublicCourseMaterials();

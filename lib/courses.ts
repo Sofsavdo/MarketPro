@@ -45,7 +45,7 @@ export async function getCourseModulesWithLessons(courseId: string) {
   const getCachedCourseModules = unstable_cache(
     async () => {
       const supabase = await createPublicClient();
-      const [{ data: modules }, { data: lessons }] = await Promise.all([
+      const [modulesResult, lessonsResult] = await Promise.all([
         supabase
           .from("modules")
           .select("id, title_uz, title_ru, title_en, order_index")
@@ -55,20 +55,27 @@ export async function getCourseModulesWithLessons(courseId: string) {
         // Do not fetch video URLs/content for the public curriculum preview.
         supabase
           .from("lessons")
-          // Keep the public curriculum query compatible with databases that
-          // do not have the optional thumbnail_url column yet. Selecting a
-          // missing PostgREST column fails the whole query and hides every
-          // lesson on the landing and course pages.
-          .select("id, course_id, module_id, title_uz, title_ru, title_en, order_index, is_free_preview")
+          .select("id, course_id, module_id, title_uz, title_ru, title_en, thumbnail_url, order_index, is_free_preview")
           .eq("course_id", courseId)
           .order("order_index", { ascending: true }),
       ]);
 
-      return (modules ?? []).map((mod) => ({
+      // Keep published lessons visible if a live database is missing the
+      // optional thumbnail migration. Once deployed, the full query above
+      // returns thumbnails; before that, retry the small curriculum query.
+      let lessons = lessonsResult.data;
+      if (lessonsResult.error) {
+        const fallback = await supabase
+          .from("lessons")
+          .select("id, course_id, module_id, title_uz, title_ru, title_en, order_index, is_free_preview")
+          .eq("course_id", courseId)
+          .order("order_index", { ascending: true });
+        lessons = fallback.data?.map((lesson) => ({ ...lesson, thumbnail_url: null })) ?? null;
+      }
+
+      return (modulesResult.data ?? []).map((mod) => ({
         ...mod,
-        lessons: (lessons ?? [])
-          .filter((lesson) => lesson.module_id === mod.id)
-          .map((lesson) => ({ ...lesson, thumbnail_url: null as string | null })),
+        lessons: (lessons ?? []).filter((lesson) => lesson.module_id === mod.id),
       }));
     },
     ["course-modules-with-lessons", courseId],

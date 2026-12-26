@@ -31,10 +31,10 @@ export default async function AdminLessonEditPage({
   searchParams,
 }: {
   params: Promise<{ lessonId: string }>;
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string }>;
 }) {
   const { lessonId } = await params;
-  const { saved } = await searchParams;
+  const { saved, error } = await searchParams;
   const supabase = await createAdminClient();
   const { data: lesson } = await supabase
     .from("lessons")
@@ -80,6 +80,11 @@ export default async function AdminLessonEditPage({
       {saved === "1" && (
         <div className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400">
           <CheckCircle2 className="h-4 w-4 shrink-0" /> Saqlandi!
+        </div>
+      )}
+      {error === "thumbnail-schema" && (
+        <div role="alert" className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-200">
+          Dars rasmi saqlanmadi: Supabase’da `supabase/migrations/202612260001_lesson_thumbnail_url.sql` migratsiyasini qo‘llang, so‘ng qayta urinib ko‘ring.
         </div>
       )}
 
