@@ -340,7 +340,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </div>
 
             <p className="mt-4 max-w-4xl rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs leading-5 text-slate-300 sm:text-sm sm:leading-6">
-              Bu raqamlar amaliy maqsad ko‘rsatkichlari. Natija topshiriqlarni bajarish, mahsulot va xarajatlarni to‘g‘ri tanlash, yetarli aylanma mablag‘ hamda bozor talabiga bog‘liq; har bir o‘quvchi uchun daromad kafolatlanmaydi.
+              Bu ko‘rsatkichlarga chiqish uchun darslardagi amaliy topshiriqlarni to‘liq bajaring, mahsulot va xarajatlarni puxta hisoblang, aylanma mablag‘ni reja asosida yo‘naltiring. Natija mahsulot tanlovi, mablag‘ va bozor talabiga qarab shakllanadi.
             </p>
           </div>
         </section>
