@@ -4,7 +4,6 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { BadgePercent, Clock3, Flame } from "lucide-react";
 import { formatSom } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
 import type { Locale } from "@/i18n/routing";
 import type { FirstVisitOfferSnapshot } from "@/lib/offers/first-visit-config";
 
@@ -34,6 +33,7 @@ export function FirstVisitOfferProvider({ children }: { children: React.ReactNod
     let cancelled = false;
     let intervalId: number | undefined;
     let requestSequence = 0;
+    let unsubscribeAuth: (() => void) | undefined;
 
     async function loadOffer(force = false) {
       const now = performance.now();
@@ -88,10 +88,16 @@ export function FirstVisitOfferProvider({ children }: { children: React.ReactNod
 
     void loadOffer(true);
 
-    const supabase = createClient();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT") void loadOffer(true);
-    });
+    // This SDK is needed only on offer pages; split it out of the shared
+    // marketing/student bundle so login and lesson routes avoid loading it.
+    void import("@/lib/supabase/client").then(({ createClient }) => {
+      if (cancelled) return;
+      const supabase = createClient();
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_IN" || event === "SIGNED_OUT") void loadOffer(true);
+      });
+      unsubscribeAuth = () => subscription.unsubscribe();
+    }).catch(() => {});
     const refreshOnReturn = () => {
       if (document.visibilityState === "visible") void loadOffer();
     };
@@ -100,7 +106,7 @@ export function FirstVisitOfferProvider({ children }: { children: React.ReactNod
 
     return () => {
       cancelled = true;
-      subscription.unsubscribe();
+      unsubscribeAuth?.();
       window.removeEventListener("focus", refreshOnReturn);
       document.removeEventListener("visibilitychange", refreshOnReturn);
       if (intervalId !== undefined) window.clearInterval(intervalId);

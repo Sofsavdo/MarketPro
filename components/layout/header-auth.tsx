@@ -6,7 +6,6 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { MobileNav } from "@/components/layout/mobile-nav";
-import { createClient } from "@/lib/supabase/client";
 
 type Labels = {
   live: string;
@@ -29,27 +28,39 @@ export function HeaderAuthProvider({ children }: { children: ReactNode }) {
   const [adminUserId, setAdminUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    const supabase = createClient();
     let active = true;
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      if (active) setUserId(session?.user.id ?? null);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUserId(session?.user.id ?? null);
+    let unsubscribe: (() => void) | undefined;
+
+    // Keep the Supabase browser SDK out of the initial shared header chunk.
+    // It is only needed after hydration to reveal account-specific controls.
+    void import("@/lib/supabase/client").then(({ createClient }) => {
+      if (!active) return;
+      const supabase = createClient();
+      void supabase.auth.getSession().then(({ data: { session } }) => {
+        if (active) setUserId(session?.user.id ?? null);
+      });
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (active) setUserId(session?.user.id ?? null);
+      });
+      unsubscribe = () => subscription.unsubscribe();
+    }).catch(() => {
+      if (active) setUserId(null);
     });
     return () => {
       active = false;
-      subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 
   useEffect(() => {
     if (!userId) return;
-    const supabase = createClient();
     let active = true;
-    void supabase.from("profiles").select("role").eq("id", userId).maybeSingle().then(({ data: profile }) => {
-      if (active && profile?.role === "admin") setAdminUserId(userId);
-    });
+    void import("@/lib/supabase/client").then(({ createClient }) => {
+      if (!active) return;
+      void createClient().from("profiles").select("role").eq("id", userId).maybeSingle().then(({ data: profile }) => {
+        if (active && profile?.role === "admin") setAdminUserId(userId);
+      });
+    }).catch(() => {});
     return () => {
       active = false;
     };
