@@ -3,12 +3,12 @@ import { getTranslations, getLocale, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ImageOff, ShieldCheck, TrendingUp } from "lucide-react";
-import { getPublishedCourses, localizedField } from "@/lib/courses";
+import { ArrowRight, BookOpen, ChevronDown, ImageOff, PlayCircle, ShieldCheck, TrendingUp } from "lucide-react";
+import { getCourseModulesWithLessons, getPublishedCourses, localizedField } from "@/lib/courses";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import type { Locale } from "@/i18n/routing";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
-import { WelcomeOfferPrice } from "@/components/offers/first-visit-offer";
+import { WelcomeOfferAmount, WelcomeOfferPrice } from "@/components/offers/first-visit-offer";
 import {
   getLandingBlocks,
   localizedBlockContent,
@@ -41,6 +41,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     getLandingBlocks(),
     getAcademyLaunchSettings(),
   ]);
+  const firstCourse = courses[0];
+  const courseModules = firstCourse ? await getCourseModulesWithLessons(firstCourse.id) : [];
 
   const blockByKey = new Map(blocks.map((block) => [block.key, block]));
   const isVisible = (key: string) => blocks.find((block) => block.key === key)?.isVisible ?? false;
@@ -64,19 +66,23 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   ) as GuaranteeContent | null;
   const faq = localizedBlockContent<"faq">(blockByKey.get("faq"), locale) as FaqContent | null;
   const gallery = localizedBlockContent<"gallery">(blockByKey.get("gallery"), locale) as GalleryContent | null;
-  const firstCourse = courses[0];
   const firstCourseHref = firstCourse ? `/courses/${firstCourse.slug}` : "/courses";
   const firstCourseTitle = firstCourse ? localizedField(firstCourse, "title", locale) : null;
+  const totalCourseLessons = courseModules.reduce((total, module) => total + module.lessons.length, 0);
   const showPricing = Boolean(
     launchSettings.subscriptionsEnabled && pricingTeaser && isVisible("pricing_teaser"),
   );
   const showGuarantee = Boolean(guarantee && isVisible("guarantee"));
 
   return (
-    <div className="bg-slate-50 text-slate-950">
+    <div className={`bg-slate-50 text-slate-950 ${locale === "uz" && firstCourse ? "pb-24 sm:pb-0" : ""}`}>
       {hero && isVisible("hero") && (
-        <section className="overflow-hidden bg-slate-950 text-white">
-          <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 pb-10 pt-10 sm:gap-12 sm:pb-14 sm:pt-14 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-12 xl:pb-16 xl:pt-16">
+        <section className="relative isolate overflow-hidden bg-slate-950 text-white">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="absolute -right-40 -top-44 h-[34rem] w-[34rem] rounded-full bg-amber-500/[0.11] blur-3xl" />
+            <div className="absolute -bottom-60 -left-40 h-[30rem] w-[30rem] rounded-full bg-cyan-700/[0.08] blur-3xl" />
+          </div>
+          <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 pb-10 pt-10 sm:gap-12 sm:pb-14 sm:pt-14 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-12 xl:pb-16 xl:pt-16">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-300 sm:text-sm">
                 {hero.eyebrow}
@@ -313,6 +319,92 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </section>
       )}
 
+      {locale === "uz" && firstCourse && courseModules.length > 0 && (
+        <section id="course-path" className="overflow-hidden bg-amber-50 py-14 sm:py-18">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-start lg:gap-12">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-800">Kurs dasturi</p>
+              <h2 className="mt-3 max-w-xl text-balance text-3xl font-bold tracking-[-0.04em] text-slate-950 sm:text-4xl">
+                Mahsulot tanlashdan savdoni yuritishgacha
+              </h2>
+              <p className="mt-4 max-w-xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+                Darslar tartib bilan joylangan. Har bir modulni ochib, ichidagi mavzular bilan tanishing.
+              </p>
+
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-amber-200 bg-white p-4 shadow-sm shadow-amber-950/[0.03]">
+                  <BookOpen className="h-5 w-5 text-amber-700" aria-hidden="true" />
+                  <p className="mt-3 text-2xl font-black tracking-tight text-slate-950">{courseModules.length}</p>
+                  <p className="mt-0.5 text-xs font-medium text-slate-500">modul</p>
+                </div>
+                <div className="rounded-xl border border-amber-200 bg-white p-4 shadow-sm shadow-amber-950/[0.03]">
+                  <PlayCircle className="h-5 w-5 text-amber-700" aria-hidden="true" />
+                  <p className="mt-3 text-2xl font-black tracking-tight text-slate-950">{totalCourseLessons}</p>
+                  <p className="mt-0.5 text-xs font-medium text-slate-500">dars</p>
+                </div>
+              </div>
+
+              <div className="mt-5 rounded-xl bg-slate-950 p-5 text-white sm:p-6">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-amber-300">O‘qish tartibi</p>
+                <p className="mt-2 text-sm leading-6 text-slate-300">
+                  To‘lovdan keyin mavjud darslar va materiallar kabinetingizda ochiladi. Telefon yoki kompyuterdan o‘z vaqtingizda davom eting.
+                </p>
+                <Button asChild size="lg" className="mt-5 h-11 gap-2 px-5">
+                  <Link href={firstCourseHref}>
+                    Kurs sahifasini ko‘rish
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            </div>
+
+            <div className="relative min-w-0">
+              <div aria-hidden="true" className="absolute -right-16 -top-12 h-40 w-40 rounded-full bg-amber-200/60 blur-3xl" />
+              <div className="relative space-y-3">
+                {courseModules.map((module, index) => {
+                  const moduleTitle = localizedField(module, "title", locale);
+                  return (
+                    <details
+                      key={module.id}
+                      open={index === 0}
+                      className="group overflow-hidden rounded-xl border border-amber-200 bg-white shadow-sm shadow-amber-950/[0.04] open:border-amber-400"
+                    >
+                      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 marker:hidden sm:gap-4 sm:px-5">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-sm font-black text-amber-900">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-bold leading-5 text-slate-950 sm:text-base">{moduleTitle}</span>
+                          <span className="mt-1 block text-xs text-slate-500">{module.lessons.length} ta dars</span>
+                        </span>
+                        <ChevronDown className="h-5 w-5 shrink-0 text-amber-800 transition-transform group-open:rotate-180" aria-hidden="true" />
+                      </summary>
+                      <div className="border-t border-amber-100 px-4 pb-4 pt-3 sm:px-5">
+                        {module.lessons.length > 0 ? (
+                          <ul className="space-y-2">
+                            {module.lessons.slice(0, 4).map((lesson) => (
+                              <li key={lesson.id} className="flex min-w-0 items-start gap-2.5 text-sm leading-5 text-slate-700">
+                                <PlayCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                                <span className="min-w-0">{localizedField(lesson, "title", locale)}</span>
+                              </li>
+                            ))}
+                            {module.lessons.length > 4 && (
+                              <li className="pl-6 text-xs font-medium text-slate-500">Yana {module.lessons.length - 4} ta dars</li>
+                            )}
+                          </ul>
+                        ) : (
+                          <p className="text-sm text-slate-500">Darslar tayyorlanmoqda.</p>
+                        )}
+                      </div>
+                    </details>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {locale === "uz" && (
         <section className="bg-slate-950 py-12 text-white sm:py-16">
           <div className="mx-auto max-w-6xl px-4">
@@ -496,6 +588,25 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </a>
         </div>
       </section>
+
+      {locale === "uz" && firstCourse && firstCourse.price_start > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-700 bg-slate-950/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_30px_rgba(2,6,23,0.22)] backdrop-blur md:hidden">
+          <Link
+            href={`${firstCourseHref}#purchase`}
+            aria-label="Uzum Market kursini sotib olish"
+            className="flex min-h-12 items-center justify-between gap-3 rounded-lg bg-amber-500 px-4 text-slate-950"
+          >
+            <span className="min-w-0">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.09em] text-slate-800">Uzum Market kursi</span>
+              <WelcomeOfferAmount courseId={firstCourse.id} regularPrice={firstCourse.price_start} locale={locale} className="mt-0.5 block text-base font-black leading-5" />
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold">
+              Sotib olish
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
