@@ -43,23 +43,23 @@ export default async function AdminLessonEditPage({
     .maybeSingle();
   if (!lesson) notFound();
 
-  const { data: course } = await supabase
-    .from("courses")
-    .select("id, slug, title_uz")
-    .eq("id", lesson.course_id)
-    .maybeSingle();
-
-  const { data: questions } = await supabase
-    .from("quiz_questions")
-    .select("*")
-    .eq("lesson_id", lessonId)
-    .order("order_index", { ascending: true });
-
-  const { data: materials } = await supabase
-    .from("lesson_materials")
-    .select("*")
-    .eq("lesson_id", lessonId)
-    .order("order_index", { ascending: true });
+  const [{ data: course }, { data: questions }, { data: materials }] = await Promise.all([
+    supabase
+      .from("courses")
+      .select("id, slug, title_uz")
+      .eq("id", lesson.course_id)
+      .maybeSingle(),
+    supabase
+      .from("quiz_questions")
+      .select("*")
+      .eq("lesson_id", lessonId)
+      .order("order_index", { ascending: true }),
+    supabase
+      .from("lesson_materials")
+      .select("*")
+      .eq("lesson_id", lessonId)
+      .order("order_index", { ascending: true }),
+  ]);
 
   const updateLessonWithId = updateLesson.bind(null, lessonId);
   const addQuizQuestionWithId = addQuizQuestion.bind(null, lessonId);

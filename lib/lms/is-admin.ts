@@ -1,6 +1,10 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
-export async function getCurrentProfile() {
+// The admin layout and an admin page can both need the same verified session.
+// Share that lookup only within the current server render; never persist it
+// between visitors or requests.
+export const getCurrentProfile = cache(async () => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -14,7 +18,7 @@ export async function getCurrentProfile() {
     .maybeSingle();
 
   return { user, profile };
-}
+});
 
 // The public header only uses this for navigation visibility. Middleware has
 // already refreshed the signed cookie, so reading its session avoids another

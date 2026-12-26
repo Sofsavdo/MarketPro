@@ -29,48 +29,49 @@ export default async function AdminLeadsPage({
 
   const admin = await createAdminClient();
 
-  const {
-    data: profiles,
-    count: totalStudents,
-  } = await admin
-    .from("profiles")
-    .select("*", { count: "exact" })
-    .eq("role", "student")
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const [{ data: profiles, count: totalStudents }, { data: courses }] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("id, full_name, phone, lead_status, created_at", { count: "exact" })
+      .eq("role", "student")
+      .order("created_at", { ascending: false })
+      .range(from, to),
+    admin
+      .from("courses")
+      .select("id, title_uz")
+      .eq("is_published", true)
+      .order("order_index", { ascending: true }),
+  ]);
 
   const profileIds = (profiles ?? []).map((p) => p.id);
-
-  const { data: subscriptions } = profileIds.length
-    ? await admin
-        .from("subscriptions")
-        .select("user_id, status, current_period_end")
-        .eq("status", "active")
-        .in("user_id", profileIds)
-    : { data: [] };
+  const [subscriptionResult, enrollmentResult, callLogResult] = await Promise.all([
+    profileIds.length
+      ? admin
+          .from("subscriptions")
+          .select("user_id, status, current_period_end")
+          .eq("status", "active")
+          .in("user_id", profileIds)
+      : Promise.resolve({ data: [] }),
+    profileIds.length
+      ? admin.from("enrollments").select("user_id, course_id").in("user_id", profileIds)
+      : Promise.resolve({ data: [] }),
+    profileIds.length
+      ? admin
+          .from("operator_call_logs")
+          .select("id, user_id, note, created_at")
+          .in("user_id", profileIds)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+  ]);
+  const subscriptions = subscriptionResult.data;
   const subByUser = new Map((subscriptions ?? []).map((s) => [s.user_id, s]));
-
-  const { data: enrollments } = profileIds.length
-    ? await admin.from("enrollments").select("user_id, course_id").in("user_id", profileIds)
-    : { data: [] };
+  const enrollments = enrollmentResult.data;
   const vipCountByUser = new Map<string, number>();
   for (const e of enrollments ?? []) {
     vipCountByUser.set(e.user_id, (vipCountByUser.get(e.user_id) ?? 0) + 1);
   }
 
-  const { data: courses } = await admin
-    .from("courses")
-    .select("id, title_uz")
-    .eq("is_published", true)
-    .order("order_index", { ascending: true });
-
-  const { data: callLogs } = profileIds.length
-    ? await admin
-        .from("operator_call_logs")
-        .select("*")
-        .in("user_id", profileIds)
-        .order("created_at", { ascending: false })
-    : { data: [] };
+  const callLogs = callLogResult.data;
   const logsByUser = new Map<string, typeof callLogs>();
   for (const log of callLogs ?? []) {
     const list = logsByUser.get(log.user_id) ?? [];

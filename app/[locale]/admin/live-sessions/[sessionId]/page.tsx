@@ -13,18 +13,19 @@ export default async function AdminSessionQuestionsPage({
   const { sessionId } = await params;
   const supabase = await createAdminClient();
 
-  const { data: session } = await supabase
-    .from("live_sessions")
-    .select("*")
-    .eq("id", sessionId)
-    .maybeSingle();
+  const [{ data: session }, { data: questions }] = await Promise.all([
+    supabase
+      .from("live_sessions")
+      .select("*")
+      .eq("id", sessionId)
+      .maybeSingle(),
+    supabase
+      .from("session_questions")
+      .select("*")
+      .eq("session_id", sessionId)
+      .order("created_at", { ascending: true }),
+  ]);
   if (!session) notFound();
-
-  const { data: questions } = await supabase
-    .from("session_questions")
-    .select("*")
-    .eq("session_id", sessionId)
-    .order("created_at", { ascending: true });
 
   return (
     <div>

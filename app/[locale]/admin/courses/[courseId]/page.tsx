@@ -33,16 +33,18 @@ export default async function AdminCourseEditPage({
     .maybeSingle();
   if (!course) notFound();
 
-  const { data: moduleRows } = await supabase
-    .from("modules")
-    .select("*")
-    .eq("course_id", course.id)
-    .order("order_index", { ascending: true });
-  const { data: lessonRows } = await supabase
-    .from("lessons")
-    .select("*")
-    .eq("course_id", course.id)
-    .order("order_index", { ascending: true });
+  const [{ data: moduleRows }, { data: lessonRows }] = await Promise.all([
+    supabase
+      .from("modules")
+      .select("*")
+      .eq("course_id", course.id)
+      .order("order_index", { ascending: true }),
+    supabase
+      .from("lessons")
+      .select("*")
+      .eq("course_id", course.id)
+      .order("order_index", { ascending: true }),
+  ]);
 
   const modules = (moduleRows ?? []).map((mod) => ({
     ...mod,

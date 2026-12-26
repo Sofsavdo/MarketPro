@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/lms/is-admin";
 import { uploadImage } from "@/lib/supabase/storage";
 import { deleteBunnyVideo } from "@/lib/video/bunny";
 import { revokeAccessForPayment } from "@/lib/payments/grant-access";
@@ -60,17 +61,8 @@ async function renumberCourseLessons(
 }
 
 export async function requireAdmin(): Promise<{ userId: string }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, profile } = await getCurrentProfile();
   if (!user) throw new Error("unauthorized");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
   if (profile?.role !== "admin") throw new Error("forbidden");
 
   return { userId: user.id };

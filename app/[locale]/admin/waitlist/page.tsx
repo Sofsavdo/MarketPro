@@ -5,13 +5,14 @@ import { formatDate } from "@/lib/utils";
 export default async function AdminWaitlistPage() {
   const supabase = await createAdminClient();
 
-  const { data: entries } = await supabase
-    .from("waitlist")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(300);
-
-  const { data: courses } = await supabase.from("courses").select("id, title_uz");
+  const [{ data: entries }, { data: courses }] = await Promise.all([
+    supabase
+      .from("waitlist")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(300),
+    supabase.from("courses").select("id, title_uz"),
+  ]);
   const courseById = new Map((courses ?? []).map((c) => [c.id, c.title_uz]));
 
   return (

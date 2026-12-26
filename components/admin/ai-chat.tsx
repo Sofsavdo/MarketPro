@@ -118,6 +118,7 @@ export function AiChat({ initialConversations }: { initialConversations: Convers
   const [showAgentPicker, setShowAgentPicker] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollInFlightRef = useRef(false);
 
   const activeConversation = conversations.find((c) => c.id === activeId);
   const directAgentKey = activeConversation?.agent_key ?? null;
@@ -156,7 +157,14 @@ export function AiChat({ initialConversations }: { initialConversations: Convers
   function startPolling(id: string, agentKey: string | null) {
     stopPolling();
     pollRef.current = setInterval(() => {
-      refreshConversation(id, agentKey);
+      // Skip background tabs and never overlap slow server-action requests.
+      if (document.visibilityState !== "visible" || pollInFlightRef.current) return;
+      pollInFlightRef.current = true;
+      void refreshConversation(id, agentKey)
+        .catch(() => {})
+        .finally(() => {
+          pollInFlightRef.current = false;
+        });
     }, 3000);
   }
 

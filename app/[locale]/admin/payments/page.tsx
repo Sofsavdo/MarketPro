@@ -23,13 +23,14 @@ export default async function AdminPaymentsPage({
   const supabase = await createAdminClient();
   const tezcheck = getTezCheckStatus();
 
-  const { data: payments, count: totalPayments } = await supabase
-    .from("payments")
-    .select("id, created_at, provider, course_id, subscription_plan, discount_amount, amount, status", { count: "exact" })
-    .order("created_at", { ascending: false })
-    .range(from, to);
-
-  const { data: courses } = await supabase.from("courses").select("id, title_uz");
+  const [{ data: payments, count: totalPayments }, { data: courses }] = await Promise.all([
+    supabase
+      .from("payments")
+      .select("id, created_at, provider, course_id, subscription_plan, discount_amount, amount, status", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(from, to),
+    supabase.from("courses").select("id, title_uz"),
+  ]);
   const courseById = new Map((courses ?? []).map((c) => [c.id, c.title_uz]));
 
   const paid = (payments ?? []).filter((p) => p.status === "paid");
