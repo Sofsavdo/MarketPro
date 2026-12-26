@@ -166,10 +166,10 @@ export function WelcomeOfferPrice({
     return (
       <section
         aria-label="Kurs narxi"
-        className={`w-full min-w-0 rounded-2xl border border-amber-200/25 bg-gradient-to-br from-amber-300/[0.18] via-orange-400/[0.12] to-rose-400/[0.12] p-4 shadow-lg shadow-amber-950/10 sm:p-5 ${className ?? ""}`}
+        className={`w-full min-w-0 rounded-2xl border border-lime-200/20 bg-gradient-to-br from-lime-300/[0.14] via-slate-800/90 to-slate-900 p-4 shadow-lg shadow-black/10 sm:p-5 ${className ?? ""}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex min-h-7 items-center rounded-full border border-amber-200/25 bg-amber-200/10 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-amber-200 sm:text-xs">
+          <span className="inline-flex min-h-7 items-center rounded-full border border-lime-200/25 bg-lime-200/10 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-lime-200 sm:text-xs">
             Kurs narxi
           </span>
           <span className="text-xs font-medium text-slate-300">Bir martalik to‘lov</span>
@@ -196,33 +196,33 @@ export function WelcomeOfferPrice({
     return (
       <section
         aria-label="Birinchi tashrif taklifi"
-        className={`w-full min-w-0 rounded-2xl border border-amber-200/25 bg-gradient-to-br from-amber-300/[0.18] via-orange-400/[0.12] to-rose-400/[0.12] p-4 shadow-lg shadow-amber-950/10 sm:p-5 ${className ?? ""}`}
+        className={`w-full min-w-0 rounded-2xl border border-lime-200/20 bg-gradient-to-br from-lime-300/[0.14] via-slate-800/90 to-slate-900 p-4 shadow-lg shadow-black/10 sm:p-5 ${className ?? ""}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-amber-200/25 bg-amber-200/10 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-amber-200 sm:text-xs">
+          <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-lime-200/25 bg-lime-200/10 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-lime-200 sm:text-xs">
             <Flame className="h-3.5 w-3.5" aria-hidden="true" /> Birinchi tashrif taklifi
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500 px-2.5 py-1 text-xs font-extrabold text-white shadow-sm">
+          <span className="inline-flex items-center gap-1 rounded-full bg-lime-300 px-2.5 py-1 text-xs font-extrabold text-slate-950 shadow-sm">
             <BadgePercent className="h-3.5 w-3.5" aria-hidden="true" /> −{discountPercent}%
           </span>
         </div>
 
         <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-1">
-          <span className="text-4xl font-black leading-none tracking-[-0.05em] text-white sm:text-5xl">
+          <span className="text-4xl font-black leading-none tracking-[-0.055em] text-white sm:text-5xl">
             {formatSom(offer.salePrice, locale)}
           </span>
-          <span className="pb-0.5 text-sm font-semibold text-slate-300 line-through decoration-rose-300 decoration-2 sm:text-base">
+          <span className="pb-0.5 text-sm font-semibold text-slate-300 line-through decoration-lime-300 decoration-2 sm:text-base">
             {formatSom(regularPrice, locale)}
           </span>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-100 sm:text-sm">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-lime-100 sm:text-sm">
             <Clock3 className="h-4 w-4" aria-hidden="true" /> Taklif tugashiga
           </span>
           <span
             aria-label={`${formatCountdown(offer.remainingSeconds)} qoldi`}
-            className="rounded-lg border border-amber-200/20 bg-slate-950/55 px-2.5 py-1 font-mono text-2xl font-bold tabular-nums tracking-[0.04em] text-amber-200 shadow-inner sm:px-3 sm:text-3xl"
+            className="rounded-lg border border-lime-200/25 bg-slate-950/65 px-2.5 py-1 font-mono text-2xl font-bold tabular-nums tracking-[0.04em] text-lime-200 shadow-inner sm:px-3 sm:text-3xl"
           >
             {formatCountdown(offer.remainingSeconds)}
           </span>

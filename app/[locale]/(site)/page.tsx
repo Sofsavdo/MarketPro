@@ -8,7 +8,7 @@ import { getCourseModulesWithLessons, getPublishedCourses, localizedField } from
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import type { Locale } from "@/i18n/routing";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
-import { WelcomeOfferAmount, WelcomeOfferPrice } from "@/components/offers/first-visit-offer";
+import { WelcomeOfferPrice } from "@/components/offers/first-visit-offer";
 import {
   getLandingBlocks,
   localizedBlockContent,
@@ -75,16 +75,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const showGuarantee = Boolean(guarantee && isVisible("guarantee"));
 
   return (
-    <div className={`bg-slate-50 text-slate-950 ${locale === "uz" && firstCourse ? "pb-24 sm:pb-0" : ""}`}>
+    <div className="bg-slate-50 text-slate-950">
       {hero && isVisible("hero") && (
-        <section className="relative isolate overflow-hidden bg-slate-950 text-white">
+        <section className="relative isolate overflow-hidden bg-[#0b1423] text-white">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -right-40 -top-44 h-[34rem] w-[34rem] rounded-full bg-amber-500/[0.11] blur-3xl" />
+            <div className="absolute -right-40 -top-44 h-[34rem] w-[34rem] rounded-full bg-lime-300/[0.09] blur-3xl" />
             <div className="absolute -bottom-60 -left-40 h-[30rem] w-[30rem] rounded-full bg-cyan-700/[0.08] blur-3xl" />
           </div>
-          <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 pb-10 pt-10 sm:gap-12 sm:pb-14 sm:pt-14 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-12 xl:pb-16 xl:pt-16">
+          <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 pb-10 pt-10 sm:gap-12 sm:pb-14 sm:pt-14 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-12 xl:pb-16 xl:pt-16">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-300 sm:text-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-lime-300 sm:text-sm">
                 {hero.eyebrow}
               </p>
               <h1 className="mt-4 max-w-3xl text-pretty text-4xl font-bold leading-[1.04] tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl xl:text-7xl">
@@ -94,7 +94,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 {hero.subtitle}
               </p>
               <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-                <Button asChild size="lg" className="h-12 justify-center gap-2 rounded-lg px-5">
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-12 justify-center gap-2 rounded-lg bg-lime-300 px-5 font-semibold text-slate-950 hover:bg-lime-200 focus-visible:ring-lime-300"
+                >
                   <Link href={firstCourseHref}>
                     {hero.ctaPrimary}
                     <ArrowRight className="h-4 w-4" />
@@ -107,10 +111,21 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {t("home.launch.seeProgram")}
                 </Link>
               </div>
+
+              {firstCourse && firstCourse.price_start > 0 && (
+                <WelcomeOfferPrice
+                  courseId={firstCourse.id}
+                  regularPrice={firstCourse.price_start}
+                  locale={locale}
+                  showCountdown
+                  tone="dark"
+                  className="mt-6 max-w-xl"
+                />
+              )}
             </div>
 
-            <div className="grid min-w-0 gap-4 xl:pl-2">
-              <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+            <div className="min-w-0 xl:pl-2">
+              <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111e30] shadow-2xl shadow-black/20">
                 <div className="relative aspect-video overflow-hidden bg-slate-900">
                   {hero.imageUrl || firstCourse?.cover_url ? (
                     <Image
@@ -122,14 +137,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       className="object-contain"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-slate-500">
+                    <div className="flex h-full items-center justify-center text-lime-300/60">
                       <ImageOff className="h-10 w-10" />
                     </div>
                   )}
                 </div>
-                <div className="flex min-w-0 items-end justify-between gap-4 px-4 py-4 sm:px-5">
+                <div className="flex min-w-0 items-end justify-between gap-4 px-4 py-4 sm:px-5 sm:py-5">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-300">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lime-300">
                       {t("home.launch.courseLabel")}
                     </p>
                     <h2 className="mt-1 line-clamp-2 text-lg font-semibold leading-6 text-white sm:text-xl">
@@ -138,16 +153,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   </div>
                 </div>
               </div>
-
-              {firstCourse && firstCourse.price_start > 0 && (
-                <WelcomeOfferPrice
-                  courseId={firstCourse.id}
-                  regularPrice={firstCourse.price_start}
-                  locale={locale}
-                  showCountdown
-                  tone="dark"
-                />
-              )}
             </div>
 
             <div className="mt-2 grid grid-cols-3 border-t border-slate-800 pt-4 sm:mt-4 sm:pt-5 xl:col-span-2">
@@ -245,18 +250,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   <p className="mt-3 line-clamp-4 text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
                     {localizedField(firstCourse, "description", locale)}
                   </p>
-                  <div className="mt-5 flex flex-col gap-4 border-t border-slate-200 pt-5 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                      <p className="text-xs text-slate-500">{t("home.launch.oneTimePrice")}</p>
-                      <WelcomeOfferPrice
-                        courseId={firstCourse.id}
-                        regularPrice={firstCourse.price_start}
-                        locale={locale}
-                        tone="light"
-                        className="mt-1"
-                      />
-                    </div>
-                    <Button asChild size="lg" className="h-11 justify-center gap-2 rounded-lg px-5">
+                  <div className="mt-5 flex flex-col gap-4 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm text-slate-500">{t("home.launch.oneTimePrice")}</p>
+                    <Button asChild size="lg" className="h-11 justify-center gap-2 rounded-lg bg-lime-300 px-5 font-semibold text-slate-950 hover:bg-lime-200 focus-visible:ring-lime-400">
                       <Link href={`/courses/${firstCourse.slug}`}>
                         {t("home.coursesSection.viewCourse")}
                         <ArrowRight className="h-4 w-4" />
@@ -589,24 +585,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      {locale === "uz" && firstCourse && firstCourse.price_start > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-700 bg-slate-950/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_30px_rgba(2,6,23,0.22)] backdrop-blur md:hidden">
-          <Link
-            href={`${firstCourseHref}#purchase`}
-            aria-label="Uzum Market kursini sotib olish"
-            className="flex min-h-12 items-center justify-between gap-3 rounded-lg bg-amber-500 px-4 text-slate-950"
-          >
-            <span className="min-w-0">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.09em] text-slate-800">Uzum Market kursi</span>
-              <WelcomeOfferAmount courseId={firstCourse.id} regularPrice={firstCourse.price_start} locale={locale} className="mt-0.5 block text-base font-black leading-5" />
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold">
-              Sotib olish
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </span>
-          </Link>
-        </div>
-      )}
     </div>
   );
 }
