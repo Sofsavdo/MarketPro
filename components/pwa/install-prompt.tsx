@@ -51,8 +51,8 @@ export function InstallPrompt() {
 
   // Course detail has a mobile purchase bar fixed to the bottom. Keep the
   // install banner off that screen so it cannot cover the price or buy action.
-  const isCourseDetail = /^\/(?:uz|ru|en)\/courses\/[^/]+\/?$/.test(pathname);
-  if (dismissed || !deferredPrompt || isCourseDetail) return null;
+  const isCoursePurchaseFlow = /^\/(?:uz|ru|en)\/courses(?:\/[^/]+)?\/?$/.test(pathname);
+  if (dismissed || !deferredPrompt || isCoursePurchaseFlow) return null;
 
   return (
     <div className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/95 p-4 shadow-xl backdrop-blur sm:inset-x-auto sm:right-4">
