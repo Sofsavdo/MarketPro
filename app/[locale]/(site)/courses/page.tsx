@@ -101,7 +101,7 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
                     {t("course.instructorLabel")}: {course.instructor_name}
                   </p>
                 )}
-                <div className={`mt-5 flex min-w-0 flex-col gap-4 border-t border-slate-200 pt-5 ${courses.length === 1 ? "sm:flex-row sm:items-end sm:justify-between" : ""}`}>
+                <div className="mt-5 flex min-w-0 flex-col gap-4 border-t border-slate-200 pt-5">
                   {course.price_start > 0 && (
                     <div className="min-w-0">
                       <p className="text-xs text-slate-500">{t("home.launch.oneTimePrice")}</p>
@@ -114,7 +114,7 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
                       />
                     </div>
                   )}
-                  <span className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-amber-500 px-5 text-sm font-semibold text-slate-950 transition-colors group-hover:bg-amber-400 ${isFeatured ? "w-full sm:w-auto" : "w-full"}`}>
+                  <span className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-amber-500 px-5 text-sm font-semibold text-slate-950 transition-colors group-hover:bg-amber-400">
                     {t("home.coursesSection.viewCourse")}
                     <ArrowRight className="h-4 w-4" />
                   </span>
