@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/lms/admin-actions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { createClient } from "@/lib/supabase/server";
+import { createConversation, sendChatMessage } from "@/lib/ai-department/chat-actions";
 import { applyIzdoshSalesVoice, createIzdoshVoiceAgent, createOutboundCampaign, getConfiguredVoiceAgent, getElevenLabsStatus, updateCampaign } from "@/lib/voice-sales/elevenlabs";
 import { SALES_ROP_PROMPT } from "@/lib/voice-sales/rop-prompt";
 
@@ -28,14 +29,14 @@ export async function provisionVoiceAgent(_previous: VoiceCampaignActionState, _
       const status = await getElevenLabsStatus();
       if (status.agentReady) {
         const voice = await applyIzdoshSalesVoice(current.agentId);
-        revalidatePath("/admin/ai-department/voice-sales");
+        revalidatePath("/admin/voice-sales");
         return { error: null, success: `Agent yangilandi: ${status.agentName || current.agentId} · ${voice.voiceName} · kurs ma’lumotlari va sotuv ssenariysi yangilandi` };
       }
     }
     const created = await createIzdoshVoiceAgent();
     const { error } = await admin.from("voice_sales_settings").upsert({ id: "default", agent_id: created.agentId, agent_name: created.agentName, updated_at: new Date().toISOString() });
     if (error) throw new Error(`Agent ElevenLabs’da yaratildi (${created.agentId}), ammo Supabase’da saqlanmadi: ${error.message}. Migratsiyani qo‘llang va yana urinib ko‘ring.`);
-    revalidatePath("/admin/ai-department/voice-sales");
+    revalidatePath("/admin/voice-sales");
     return { error: null, success: `Agent yaratildi va ulandi: ${created.agentName} · ${created.voiceName} ayol ovozi · ${created.agentId}` };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "ElevenLabs agentini yaratib bo‘lmadi.", success: null };
@@ -78,7 +79,7 @@ export async function startVoiceCampaign(_previous: VoiceCampaignActionState, fo
       phoneNumberId: status.phoneNumberId,
       phones: eligible,
     });
-    revalidatePath("/admin/ai-department/voice-sales");
+    revalidatePath("/admin/voice-sales");
     return { error: null, success: `${eligible.length} ta lead kampaniyaga yuborildi.` };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Kampaniya yaratishda xato yuz berdi.", success: null };
@@ -138,7 +139,7 @@ export async function importColdVoiceLeads(_previous: VoiceCampaignActionState, 
     const admin = await createAdminClient();
     const { data, error } = await admin.from("voice_sales_prospects").upsert(rows, { onConflict: "phone", ignoreDuplicates: true }).select("id");
     if (error) throw error;
-    revalidatePath("/admin/ai-department/voice-sales");
+    revalidatePath("/admin/voice-sales");
     return { error: null, success: `${data?.length ?? 0} ta sovuq kontakt import qilindi. Takroriy raqamlar qayta faollashtirilmadi.` };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Sovuq bazani import qilib bo‘lmadi.", success: null };
@@ -168,7 +169,7 @@ export async function manageVoiceCampaign(formData: FormData) {
   const action = String(formData.get("campaignAction") ?? "");
   if (action !== "pause" && action !== "resume" && action !== "stop") throw new Error("Noma’lum kampaniya amali.");
   await updateCampaign(id, action);
-  revalidatePath("/admin/ai-department/voice-sales");
+  revalidatePath("/admin/voice-sales");
 }
 
 export type VoiceQaActionState = { error: string | null; success: string | null };
@@ -186,18 +187,32 @@ export async function saveVoiceQaFinding(_previous: VoiceQaActionState, formData
       understanding: "Tushunish", language: "Til/sheva", response: "Javob sifati",
       sales: "Sotuv", latency: "Tezlik", tool: "Tool/harakat", other: "Boshqa",
     };
-    const admin = await createAdminClient();
-    const { error } = await admin.from("ai_tasks").insert({
-      title: `Ovozli agent QA: ${areaLabels[area] || "Suhbat"} — ${languageLabel}`,
-      description: `Sinov qaydi:\n${note}${correction ? `\n\nTaklif etilgan tuzatish:\n${correction}` : ""}`,
-      brand: "izdosh_academy",
-      priority: area === "sales" || area === "understanding" ? "high" : "normal",
-      status: "backlog",
-    });
-    if (error) throw error;
-    revalidatePath("/admin/ai-department/tasks");
-    revalidatePath("/admin/ai-department/voice-sales");
-    return { error: null, success: "Qayd AI Department → Tasklar ro‘yxatiga qo‘shildi." };
+    const configuredProvider = process.env.AI_DEPARTMENT_PROVIDER?.toLowerCase();
+    const provider = configuredProvider ?? (process.env.ANTHROPIC_API_KEY ? "anthropic" : process.env.GEMINI_API_KEY ? "gemini" : "none");
+    if (provider === "anthropic" && !process.env.ANTHROPIC_API_KEY) {
+      throw new Error("AI yordamchi uchun Railway’da ANTHROPIC_API_KEY sozlanmagan.");
+    }
+    if (provider === "gemini" && !process.env.GEMINI_API_KEY) {
+      throw new Error("AI yordamchi uchun Railway’da GEMINI_API_KEY sozlanmagan.");
+    }
+    if (provider !== "anthropic" && provider !== "gemini") {
+      throw new Error("AI yordamchi provider sozlanmagan. AI Department holatini tekshiring.");
+    }
+    const conversationId = await createConversation();
+    await sendChatMessage(
+      conversationId,
+      `OVOZLI AGENT QA QAYDI — ${languageLabel} / ${areaLabels[area] || "Suhbat"}
+
+ROP va tegishli ichki rollarni jalb qilib, qaydni tekshir. Dalil va taxminni ajrat. Mijoz nimani aytdi, agent nimaga noto‘g‘ri javob berdi, sotuv qayerda yo‘qolishi mumkin va buni tuzatishning eng kichik yo‘lini qisqa yoz.
+
+Faqat qayta-qayta ishlatiladigan, faktlarni o‘zgartirmaydigan xulq yoki skript tuzatishi dalil bilan tasdiqlansa update_voice_sales_guidance orqali ovozli agentga qo‘lla. Agar qayd yetarli bo‘lmasa, agentni o‘zgartirma va qanday sinov kerakligini so‘ra. Qo‘lda bajariladigan task yaratma.
+
+Sinov qaydi:
+${note}${correction ? `\n\nAdmin kutgan javob yoki tuzatish:\n${correction}` : ""}`,
+    );
+    revalidatePath("/admin/voice-sales");
+    revalidatePath("/admin/ai-department");
+    return { error: null, success: "Qayd AI yordamchiga yuborildi. Tahlil natijasi AI yordamchi suhbatlarida chiqadi." };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "QA qaydini saqlab bo‘lmadi.", success: null };
   }

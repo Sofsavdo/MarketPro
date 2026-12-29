@@ -53,7 +53,7 @@ export function AdminNav({
     },
     {
       label: "AI savdo",
-      items: [{ href: "/admin/ai-department/voice-sales", label: "Ovozli agent", icon: Sparkles }],
+      items: [{ href: "/admin/voice-sales", label: "Ovozli agent", icon: Sparkles }],
     },
   ];
 
@@ -74,7 +74,7 @@ export function AdminNav({
   const activeItem = allItems.find((item) => isActive(pathname, item.href));
   const selectValue = activeItem?.href ?? (pathname.startsWith("/admin/ai-department") ? "/admin/ai-department" : "");
   const extraIsActive = extraItems.some((item) => isActive(pathname, item.href)) ||
-    (pathname.startsWith("/admin/ai-department/") && !pathname.startsWith("/admin/ai-department/voice-sales"));
+    pathname === "/admin/ai-department" || pathname.startsWith("/admin/ai-department/");
 
   return (
     <nav aria-label="Admin bo‘limlari" className="admin-navigation">
@@ -150,9 +150,6 @@ function isActive(pathname: string, href: string) {
   if (href === "/admin") {
     return pathname === "/admin" || pathname.startsWith("/admin/courses") || pathname.startsWith("/admin/lessons");
   }
-  if (href === "/admin/ai-department") {
-    return pathname === href ||
-      (pathname.startsWith(`${href}/`) && !pathname.startsWith(`${href}/voice-sales`));
-  }
+  if (href === "/admin/ai-department") return pathname === href || pathname.startsWith(`${href}/`);
   return pathname === href || pathname.startsWith(`${href}/`);
 }

@@ -7,30 +7,22 @@ import {
   MessageSquare,
   Lightbulb,
   Users,
-  ListChecks,
   BrainCircuit,
   ShieldQuestion,
   FileBarChart,
-  UsersRound,
-  CalendarClock,
   Send,
-  PhoneCall,
 } from "lucide-react";
 
 const CORE_TABS = [
   { href: "/admin/ai-department", label: "AI yordamchi", icon: MessageSquare },
   { href: "/admin/ai-department/content", label: "Kontent", icon: Lightbulb },
-  { href: "/admin/ai-department/tasks", label: "Vazifalar", icon: ListChecks },
-  { href: "/admin/ai-department/voice-sales", label: "Ovozli sotuv", icon: PhoneCall },
   { href: "/admin/ai-department/reports", label: "Hisobotlar", icon: FileBarChart },
 ] as const;
 
 const EXTRA_TABS = [
   { href: "/admin/ai-department/competitors", label: "Raqobatchilar", icon: Users },
   { href: "/admin/ai-department/objections", label: "E'tirozlar", icon: ShieldQuestion },
-  { href: "/admin/ai-department/meetings", label: "Yig‘ilishlar", icon: CalendarClock },
   { href: "/admin/ai-department/telegram", label: "Telegram", icon: Send },
-  { href: "/admin/ai-department/agents", label: "Mutaxassislar", icon: UsersRound },
   { href: "/admin/ai-department/brand", label: "Brend xotirasi", icon: BrainCircuit },
 ] as const;
 

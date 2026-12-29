@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { runWeeklyMeeting } from "@/lib/ai-department/meeting";
 
 /**
- * Triggered by a Supabase pg_cron job (via pg_net) every Monday morning —
- * see the ai_weekly_meeting_cron migration. Not reachable without the
- * shared secret, since this kicks off several real Claude calls per
- * request (one per specialist plus a synthesis call) and must never be a
- * public, unauthenticated way to run up the API bill.
+ * Retired legacy endpoint. Weekly multi-agent meetings duplicated report
+ * generation and caused model calls without a concrete admin request. Keep
+ * the route temporarily so an old Supabase cron job receives a clear stop
+ * response instead of spending tokens.
  */
 export async function POST(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -17,6 +15,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const result = await runWeeklyMeeting();
-  return NextResponse.json(result);
+  return NextResponse.json(
+    { error: "weekly_meeting_disabled", message: "Haftalik AI yig‘ilishi o‘chirilgan. Umumiy topshiriqni AI yordamchiga yuboring." },
+    { status: 410 },
+  );
 }

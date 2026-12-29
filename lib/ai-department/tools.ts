@@ -128,7 +128,8 @@ export const AI_DEPARTMENT_TOOLS: Anthropic.ToolUnion[] = [
   },
   {
     name: "create_task",
-    description: "Admin uchun task yaratadi (task manager'da ko'rinadi).",
+    description:
+      "Faqat keyinroq inson tasdig‘i yoki alohida bajarilishi kerak bo‘lgan keyingi ishni saqlaydi. Hozirgi so‘rov ichida o‘zing bajarishing mumkin bo‘lgan ishni vazifa qilib qoldirma; dublikat vazifa yaratma.",
     input_schema: {
       type: "object",
       properties: {
@@ -218,7 +219,7 @@ export const AI_DEPARTMENT_TOOLS: Anthropic.ToolUnion[] = [
   {
     name: "save_competitor_note",
     description:
-      "Raqobatchi haqidagi tahlil/kuzatuvni saqlaydi. Agar raqobatchi hali mavjud bo'lmasa, avval uni yaratadi.",
+      "Faqat URL va sana bilan hozir tekshirilgan raqib qaydini saqlaydi. Xuddi shu raqib va URL uchun eski yozuv bo‘lsa uni yangilaydi. Manbasiz yoki taxminiy qaydni saqlama.",
     input_schema: {
       type: "object",
       properties: {
@@ -230,7 +231,7 @@ export const AI_DEPARTMENT_TOOLS: Anthropic.ToolUnion[] = [
         summary: { type: "string" },
         source_url: { type: "string" },
       },
-      required: ["competitor_name", "summary"],
+      required: ["competitor_name", "summary", "source_url"],
       additionalProperties: false,
     },
   },
@@ -525,12 +526,37 @@ export async function executeAiDepartmentTool(
           competitor = created;
         }
 
-        const { error } = await admin.from("ai_competitor_notes").insert({
-          competitor_id: competitor.id,
-          summary: input.summary as string,
-          source_url: (input.source_url as string) ?? null,
-          agent_key: agentKey,
-        });
+        const sourceUrl = String(input.source_url ?? "").trim();
+        const summary = String(input.summary ?? "").trim();
+        if (!summary || !sourceUrl) throw new Error("Manbali qisqa xulosa va URL kerak.");
+        let parsedSource: URL;
+        try {
+          parsedSource = new URL(sourceUrl);
+        } catch {
+          throw new Error("Manba URL noto‘g‘ri formatda.");
+        }
+        if (parsedSource.protocol !== "https:" && parsedSource.protocol !== "http:") {
+          throw new Error("Manba http yoki https URL bo‘lishi kerak.");
+        }
+        const existingNoteQuery = admin
+          .from("ai_competitor_notes")
+          .select("id")
+          .eq("competitor_id", competitor.id)
+          .eq("source_url", sourceUrl)
+          .limit(1);
+        const { data: existingNote } = await existingNoteQuery.maybeSingle();
+        const write = existingNote
+          ? admin
+              .from("ai_competitor_notes")
+              .update({ summary, retrieved_at: new Date().toISOString(), agent_key: agentKey })
+              .eq("id", existingNote.id)
+          : admin.from("ai_competitor_notes").insert({
+              competitor_id: competitor.id,
+              summary,
+              source_url: sourceUrl,
+              agent_key: agentKey,
+            });
+        const { error } = await write;
         if (error) throw error;
         return { tool_use_id: toolUse.id, content: "Raqobatchi tahlili saqlandi." };
       }

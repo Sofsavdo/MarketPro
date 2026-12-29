@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Link } from "@/i18n/navigation";
 import { saveVoiceQaFinding } from "@/lib/voice-sales/actions";
 
 export function VoiceQaFeedbackForm() {
@@ -13,7 +14,7 @@ export function VoiceQaFeedbackForm() {
     <label className="block space-y-1 text-xs text-slate-400"><span>Agent qaysi joyda xato qildi? Imkon bo‘lsa, siz aytgan gap va agent javobini yozing.</span><textarea name="note" required maxLength={4000} rows={3} placeholder="Mijoz: ‘Aaa, haligi, kursni ...’\nAgent: ..." className="w-full resize-y rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600" /></label>
     <label className="block space-y-1 text-xs text-slate-400"><span>Qanday javob bergani ma’qul edi?</span><textarea name="correction" maxLength={2000} rows={2} className="w-full resize-y rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600" /></label>
     {state.error && <p role="alert" className="text-sm text-rose-300">{state.error}</p>}
-    {state.success && <p role="status" className="text-sm text-emerald-300">{state.success}</p>}
-    <button disabled={pending} className="rounded-lg border border-amber-500/40 px-3 py-2 text-sm font-medium text-amber-300 hover:bg-amber-500/10 disabled:opacity-50">{pending ? "Saqlanmoqda…" : "Xatoni AI Tasklar’ga yuborish"}</button>
+    {state.success && <p role="status" className="text-sm text-emerald-300">{state.success} <Link href="/admin/ai-department" className="font-semibold underline underline-offset-2">Suhbatni ochish</Link></p>}
+    <button disabled={pending} className="rounded-lg border border-amber-500/40 px-3 py-2 text-sm font-medium text-amber-300 hover:bg-amber-500/10 disabled:opacity-50">{pending ? "AI’ga yuborilmoqda…" : "AI yordamchiga tahlil uchun yuborish"}</button>
   </form>;
 }

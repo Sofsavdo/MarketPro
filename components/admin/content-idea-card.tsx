@@ -49,11 +49,9 @@ function averageScore(idea: ContentIdea): number | null {
 export function ContentIdeaCard({
   idea,
   brandLabel,
-  agentName,
 }: {
   idea: ContentIdea;
   brandLabel: string;
-  agentName?: string;
 }) {
   const [isPending, startTransition] = useTransition();
   const next = NEXT_STATUS[idea.status];
@@ -66,7 +64,6 @@ export function ContentIdeaCard({
           <Badge variant="outline">{brandLabel}</Badge>
           {idea.pillar && <Badge variant="outline">{idea.pillar}</Badge>}
           <span className="text-xs text-slate-500">{STATUS_LABELS[idea.status]}</span>
-          {agentName && <span className="text-xs text-slate-600">· {agentName}</span>}
           {avg !== null && (
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-semibold ${

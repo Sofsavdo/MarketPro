@@ -1,6 +1,6 @@
 # Izdosh voice sales setup
 
-The admin page at `/admin/ai-department/voice-sales` uses ElevenLabs Campaign Manager for outbound phone campaigns and reads campaign/call status from ElevenLabs. Inbound calls reach the same agent after the phone number is assigned to it in ElevenLabs.
+The admin page at `/admin/voice-sales` uses ElevenLabs Campaign Manager for outbound phone campaigns and reads campaign/call status from ElevenLabs. Inbound calls reach the same agent after the phone number is assigned to it in ElevenLabs. The old `/admin/ai-department/voice-sales` path redirects here so saved links keep working.
 
 ## Railway and ElevenLabs
 

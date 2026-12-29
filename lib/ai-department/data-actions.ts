@@ -8,10 +8,16 @@ import type { PersonMemory, AmaliyBiznesMemory, IzdoshMemory, VoiceRulesMemory }
 export async function listContentIdeas() {
   await requireAdmin();
   const admin = await createAdminClient();
-  const [{ data: ideas }, { data: scripts }] = await Promise.all([
-    admin.from("ai_content_ideas").select("*").order("created_at", { ascending: false }),
-    admin.from("ai_scripts").select("*").order("created_at", { ascending: false }),
-  ]);
+  const { data: ideas } = await admin
+    .from("ai_content_ideas")
+    .select("*")
+    .gte("created_at", new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(40);
+  const ideaIds = (ideas ?? []).map((idea) => idea.id);
+  const { data: scripts } = ideaIds.length
+    ? await admin.from("ai_scripts").select("*").in("content_idea_id", ideaIds).order("created_at", { ascending: false })
+    : { data: [] };
   return (ideas ?? []).map((idea) => ({
     ...idea,
     scripts: (scripts ?? []).filter((s) => s.content_idea_id === idea.id),
@@ -28,62 +34,35 @@ export async function updateContentIdeaStatus(
   revalidatePath("/admin/ai-department/content");
 }
 
-export async function listTasks() {
-  await requireAdmin();
-  const admin = await createAdminClient();
-  const { data } = await admin.from("ai_tasks").select("*").order("created_at", { ascending: false });
-  return data ?? [];
-}
-
-export async function updateTaskStatus(
-  id: string,
-  status: "backlog" | "planned" | "in_progress" | "review" | "approved" | "published",
-) {
-  await requireAdmin();
-  const admin = await createAdminClient();
-  await admin.from("ai_tasks").update({ status }).eq("id", id);
-  revalidatePath("/admin/ai-department/tasks");
-}
-
 export async function listCompetitorsWithNotes() {
   await requireAdmin();
   const admin = await createAdminClient();
   const [{ data: competitors }, { data: notes }] = await Promise.all([
-    admin.from("ai_competitors").select("*").order("created_at", { ascending: false }),
-    admin.from("ai_competitor_notes").select("*").order("created_at", { ascending: false }),
+    admin.from("ai_competitors").select("*").order("created_at", { ascending: false }).limit(100),
+    admin.from("ai_competitor_notes").select("*").order("retrieved_at", { ascending: false }).limit(150),
   ]);
   return (competitors ?? []).map((c) => ({
     ...c,
-    notes: (notes ?? []).filter((n) => n.competitor_id === c.id),
+    notes: (notes ?? []).filter((n) => n.competitor_id === c.id).slice(0, 2),
   }));
 }
 
 export async function listObjections() {
   await requireAdmin();
   const admin = await createAdminClient();
-  const { data } = await admin.from("ai_objections").select("*").order("created_at", { ascending: false });
+  const { data } = await admin.from("ai_objections").select("*").order("created_at", { ascending: false }).limit(50);
   return data ?? [];
 }
 
 export async function listReports() {
   await requireAdmin();
   const admin = await createAdminClient();
-  const { data } = await admin.from("ai_reports").select("*").order("period_start", { ascending: false });
-  return data ?? [];
-}
-
-/** Weekly agent "meetings" — see runWeeklyMeeting: each specialist's own contribution plus the orchestrator's synthesis. */
-export async function listMeetings() {
-  await requireAdmin();
-  const admin = await createAdminClient();
-  const { data } = await admin.from("ai_meetings").select("*").order("week_start", { ascending: false });
-  return data ?? [];
-}
-
-export async function listAgentsForAdmin() {
-  await requireAdmin();
-  const admin = await createAdminClient();
-  const { data } = await admin.from("ai_agents").select("*").order("created_at");
+  const { data } = await admin
+    .from("ai_reports")
+    .select("*")
+    .gte("period_end", new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10))
+    .order("period_start", { ascending: false })
+    .limit(12);
   return data ?? [];
 }
 
@@ -123,18 +102,10 @@ export async function getAiProviderStatus() {
 
 /** key -> display name, for attributing a content idea/task/note/report/objection to the specialist that produced it. */
 export async function getAgentNameMap(): Promise<Record<string, string>> {
-  const agents = await listAgentsForAdmin();
-  return Object.fromEntries(agents.map((a) => [a.key, a.name]));
-}
-
-export async function updateAgentPrompt(key: string, fields: { name: string; role_title: string; system_prompt: string }) {
   await requireAdmin();
   const admin = await createAdminClient();
-  await admin
-    .from("ai_agents")
-    .update({ name: fields.name, role_title: fields.role_title, system_prompt: fields.system_prompt })
-    .eq("key", key);
-  revalidatePath("/admin/ai-department/agents");
+  const { data: agents } = await admin.from("ai_agents").select("key, name");
+  return Object.fromEntries((agents ?? []).map((a) => [a.key, a.name]));
 }
 
 export async function getBrandMemory() {

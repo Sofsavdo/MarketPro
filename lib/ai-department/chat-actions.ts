@@ -9,13 +9,13 @@ import { repairDanglingToolUse } from "@/lib/ai-department/repair";
 
 export type ChatMessage = { role: "user" | "assistant"; content: Anthropic.MessageParam["content"] };
 
-/** agentKey unset/null starts the usual orchestrator chat; set, it starts a direct 1:1 with that specialist. */
-export async function createConversation(agentKey?: string | null): Promise<string> {
+/** Every admin chat uses the orchestrator; specialists remain internal implementation details. */
+export async function createConversation(): Promise<string> {
   await requireAdmin();
   const admin = await createAdminClient();
   const { data, error } = await admin
     .from("ai_conversations")
-    .insert({ messages: [], agent_key: agentKey ?? null })
+    .insert({ messages: [], agent_key: null, channel: "web" })
     .select("id")
     .single();
   if (error) throw error;
@@ -28,7 +28,9 @@ export async function listConversations() {
   const admin = await createAdminClient();
   const { data } = await admin
     .from("ai_conversations")
-    .select("id, title, agent_key, updated_at")
+    .select("id, title, updated_at")
+    .eq("channel", "web")
+    .is("agent_key", null)
     .order("updated_at", { ascending: false })
     .limit(30);
   return data ?? [];
