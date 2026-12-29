@@ -1,6 +1,12 @@
 /** Provider-neutral types for the persisted AI conversation/tool format. */
-export type AiTextBlock = { type: "text"; text: string };
-export type AiToolUseBlock = { type: "tool_use"; id: string; name: string; input: unknown };
+export type AiTextBlock = { type: "text"; text: string; thought?: boolean; thoughtSignature?: string };
+export type AiToolUseBlock = {
+  type: "tool_use";
+  id: string;
+  name: string;
+  input: unknown;
+  thoughtSignature?: string;
+};
 export type AiToolResultBlock = {
   type: "tool_result";
   tool_use_id: string;

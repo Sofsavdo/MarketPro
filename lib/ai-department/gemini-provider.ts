@@ -76,6 +76,18 @@ function buildToolNameById(messages: AiMessage[]): Map<string, string> {
 
 function toGeminiContents(messages: AiMessage[]): Content[] {
   const toolNameById = buildToolNameById(messages);
+  // Older transcripts were saved before thought signatures were preserved.
+  // Remove those unmatched historical calls and their results from the API
+  // replay; they already ran and must not poison new turns.
+  const unsignedToolUseIds = new Set(
+    messages.flatMap((message) =>
+      message.role === "assistant" && Array.isArray(message.content)
+        ? message.content
+            .filter((block) => block.type === "tool_use" && !block.thoughtSignature)
+            .map((block) => (block as { id: string }).id)
+        : [],
+    ),
+  );
   const contents: Content[] = [];
 
   for (const message of messages) {
@@ -89,10 +101,19 @@ function toGeminiContents(messages: AiMessage[]): Content[] {
     const parts: Part[] = [];
     for (const block of message.content) {
       if (block.type === "text") {
-        parts.push({ text: block.text });
+        parts.push({
+          text: block.text,
+          ...(block.thought ? { thought: true } : {}),
+          ...(block.thoughtSignature ? { thoughtSignature: block.thoughtSignature } : {}),
+        });
       } else if (block.type === "tool_use") {
-        parts.push({ functionCall: { name: block.name, args: block.input as Record<string, unknown> } });
+        if (unsignedToolUseIds.has(block.id)) continue;
+        parts.push({
+          functionCall: { name: block.name, args: block.input as Record<string, unknown> },
+          thoughtSignature: block.thoughtSignature,
+        });
       } else if (block.type === "tool_result") {
+        if (unsignedToolUseIds.has(block.tool_use_id)) continue;
         const name = toolNameById.get(block.tool_use_id) ?? "unknown_function";
         const resultText = block.content;
         parts.push({
@@ -119,7 +140,12 @@ function fromGeminiResponse(response: {
 
   for (const part of parts) {
     if (part.text) {
-      content.push({ type: "text", text: part.text });
+      content.push({
+        type: "text",
+        text: part.text,
+        ...(part.thought ? { thought: true } : {}),
+        ...(part.thoughtSignature ? { thoughtSignature: part.thoughtSignature } : {}),
+      });
     } else if (part.functionCall) {
       toolCallCount++;
       content.push({
@@ -127,6 +153,7 @@ function fromGeminiResponse(response: {
         id: `gemini_${part.functionCall.name ?? "call"}_${Date.now()}_${toolCallCount}`,
         name: part.functionCall.name ?? "",
         input: part.functionCall.args ?? {},
+        ...(part.thoughtSignature ? { thoughtSignature: part.thoughtSignature } : {}),
       });
     }
   }

@@ -62,7 +62,7 @@ function extractDisplayMessages(
       out.push({ kind: "user", text: message.content });
     } else if (message.role === "assistant" && Array.isArray(message.content)) {
       const text = message.content
-        .filter((block): block is { type: "text"; text: string } => block.type === "text")
+        .filter((block): block is { type: "text"; text: string } => block.type === "text" && !block.thought)
         .map((block) => block.text)
         .join("\n")
         .trim();

@@ -68,7 +68,7 @@ export async function runSpecialistAgent(agentKey: string, taskInstruction: stri
     );
 
     finalText = response.content
-      .filter((block): block is AiTextBlock => block.type === "text")
+      .filter((block): block is AiTextBlock => block.type === "text" && !block.thought)
       .map((block) => block.text)
       .join("\n");
 
@@ -162,7 +162,7 @@ export async function runOrchestrator(
     );
 
     finalText = response.content
-      .filter((block): block is AiTextBlock => block.type === "text")
+      .filter((block): block is AiTextBlock => block.type === "text" && !block.thought)
       .map((block) => block.text)
       .join("\n");
 
@@ -242,7 +242,7 @@ export async function runDirectAgentChat(agentKey: string, messages: AiMessage[]
     );
 
     finalText = response.content
-      .filter((block): block is AiTextBlock => block.type === "text")
+      .filter((block): block is AiTextBlock => block.type === "text" && !block.thought)
       .map((block) => block.text)
       .join("\n");
 
