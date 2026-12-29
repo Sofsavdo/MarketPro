@@ -71,8 +71,11 @@ async function renumberCourseLessons(
 
 export async function requireAdmin(): Promise<{ userId: string }> {
   const { user, profile } = await getCurrentProfile();
-  if (!user) throw new Error("unauthorized");
-  if (profile?.role !== "admin") throw new Error("forbidden");
+  // Server components may start rendering their data actions at the same
+  // time as the admin layout checks the session. Redirect here as well so
+  // an expired/anonymous session does not surface as a logged server error.
+  if (!user) redirect("/login");
+  if (profile?.role !== "admin") redirect("/dashboard");
 
   return { userId: user.id };
 }
