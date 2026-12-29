@@ -69,35 +69,14 @@ export async function listReports() {
 /** Safe runtime status for the admin UI; never returns an API key or secret. */
 export async function getAiProviderStatus() {
   await requireAdmin();
-  const configured = process.env.AI_DEPARTMENT_PROVIDER?.toLowerCase();
-  const hasAnthropic = Boolean(process.env.ANTHROPIC_API_KEY);
   const hasGemini = Boolean(process.env.GEMINI_API_KEY);
-  const provider = configured ?? (hasAnthropic ? "anthropic" : hasGemini ? "gemini" : "none");
-
-  if (provider === "gemini") {
-    return {
-      provider: "Gemini",
-      ready: hasGemini,
-      detail: hasGemini
-        ? `Tayyor · ${process.env.GEMINI_MODEL || "gemini-3.6-flash"}`
-        : "GEMINI_API_KEY sozlanmagan",
-    };
-  }
-  if (provider === "anthropic") {
-    return {
-      provider: "Anthropic",
-      ready: hasAnthropic,
-      detail: hasAnthropic
-        ? hasGemini
-          ? "Tayyor · xato bo‘lsa Gemini zaxiraga o‘tadi"
-          : "Tayyor · Gemini zaxira kaliti ulanmagan"
-        : "ANTHROPIC_API_KEY sozlanmagan",
-    };
-  }
-  if (provider === "none") {
-    return { provider: "Ulanmagan", ready: false, detail: "Railway Variables’da AI provider kalitini sozlang" };
-  }
-  return { provider: "Noto‘g‘ri provider", ready: false, detail: "AI_DEPARTMENT_PROVIDER: anthropic yoki gemini bo‘lishi kerak" };
+  return {
+    provider: "Gemini",
+    ready: hasGemini,
+    detail: hasGemini
+      ? `Tayyor · ${process.env.GEMINI_MODEL || "gemini-3.6-flash"}`
+      : "Railway Variables’da GEMINI_API_KEY sozlang",
+  };
 }
 
 /** key -> display name, for attributing a content idea/task/note/report/objection to the specialist that produced it. */

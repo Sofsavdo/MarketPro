@@ -1,5 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { AI_DEPARTMENT_TOOLS, executeAiDepartmentTool } from "@/lib/ai-department/tools";
+import type { AiMessage, AiTool, AiToolUseBlock, AiTextBlock } from "@/lib/ai-department/types";
 import {
   buildDirectChatSystemPrompt,
   buildOrchestratorSystemPrompt,
@@ -7,35 +7,11 @@ import {
   getAgent,
   getAgentRoster,
 } from "@/lib/ai-department/agents";
-import { createMessageWithFallback } from "@/lib/ai-department/gemini-fallback";
+import { createGeminiMessage } from "@/lib/ai-department/gemini-provider";
 
-const MODEL = "claude-opus-5";
 const MAX_ORCHESTRATOR_ITERATIONS = 4;
 const MAX_SPECIALIST_ITERATIONS = 6;
 const MAX_DIRECT_CHAT_ITERATIONS = 6;
-
-let client: Anthropic | null = null;
-function getClient(): Anthropic | null {
-  // Gemini can be selected explicitly for AI Department usage without
-  // requiring an Anthropic key. Default remains Anthropic with Gemini as
-  // fallback, preserving existing production behavior.
-  const requestedProvider = process.env.AI_DEPARTMENT_PROVIDER?.toLowerCase();
-  if (
-    requestedProvider === "gemini" ||
-    (!requestedProvider && !process.env.ANTHROPIC_API_KEY && Boolean(process.env.GEMINI_API_KEY))
-  ) {
-    return null;
-  }
-  if (!process.env.ANTHROPIC_API_KEY) return null;
-  if (!client) {
-    // This account's API key isn't scoped to a workspace on its own (an
-    // org-level key), so Anthropic requires the workspace to be named
-    // explicitly via this header on every request.
-    const workspaceId = process.env.ANTHROPIC_WORKSPACE_ID;
-    client = new Anthropic(workspaceId ? { defaultHeaders: { "anthropic-workspace-id": workspaceId } } : {});
-  }
-  return client;
-}
 
 export type SpecialistRun = {
   agentKey: string;
@@ -46,7 +22,7 @@ export type SpecialistRun = {
 
 export type OrchestratorHooks = {
   /** Fired once, right after the orchestrator decides what to delegate — before any specialist has run. Lets the caller persist the delegation itself so it isn't lost if everything after this point dies. */
-  onDelegationStarted?: (messages: Anthropic.MessageParam[]) => Promise<void>;
+  onDelegationStarted?: (messages: AiMessage[]) => Promise<void>;
   /** Fired once per specialist, as soon as that specialist finishes (success or failure) — independent of whether the rest of the turn ever completes. */
   onSpecialistDone?: (run: SpecialistRun) => Promise<void>;
 };
@@ -72,31 +48,27 @@ export async function runSpecialistAgent(agentKey: string, taskInstruction: stri
     };
   }
 
-  const anthropic = getClient();
   const system = await buildSpecialistSystemPrompt(agent, taskInstruction);
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: taskInstruction }];
+  const messages: AiMessage[] = [{ role: "user", content: taskInstruction }];
   const actions: string[] = [];
 
   let finalText = "";
   for (let i = 0; i < MAX_SPECIALIST_ITERATIONS; i++) {
-    const response = await createMessageWithFallback(anthropic, {
-      model: MODEL,
+    const response = await createGeminiMessage({
       max_tokens: 8192,
       system,
       messages,
       tools: AI_DEPARTMENT_TOOLS,
-      thinking: { type: "adaptive" },
-      output_config: { effort: "medium" },
     });
 
     messages.push({ role: "assistant", content: response.content });
 
     const toolUses = response.content.filter(
-      (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
+      (block): block is AiToolUseBlock => block.type === "tool_use",
     );
 
     finalText = response.content
-      .filter((block): block is Anthropic.TextBlock => block.type === "text")
+      .filter((block): block is AiTextBlock => block.type === "text")
       .map((block) => block.text)
       .join("\n");
 
@@ -104,8 +76,8 @@ export async function runSpecialistAgent(agentKey: string, taskInstruction: stri
 
     const toolResults = await Promise.all(
       toolUses.map(async (toolUse) => {
-        // web_search never reaches here (Anthropic-hosted, resolved inline
-        // in the response) — every tool_use that does is one of our own
+        // Search is handled by Gemini grounding; every tool_use that reaches
+        // here is one of our own
         // persistence tools, so it's always worth logging as an action.
         const result = await executeAiDepartmentTool(toolUse, agentKey);
         actions.push(`${toolUse.name}: ${result.content}`);
@@ -135,7 +107,7 @@ export type OrchestratorResult = { finalText: string; specialistRuns: Specialist
  * The CEO/Orchestrator agent: reads the admin's message (with full chat
  * history in `messages`), decides which specialist(s) the request needs,
  * and calls each via the delegate_to_agent tool — possibly several in
- * parallel, since Claude can emit multiple tool_use blocks in one turn.
+ * parallel, since Gemini can emit multiple function calls in one turn.
  * Each delegated specialist runs its own isolated tool loop
  * (runSpecialistAgent); its full result (text + concrete action log) comes
  * back both to the orchestrator (as a compact tool_result, so it can
@@ -147,14 +119,13 @@ export type OrchestratorResult = { finalText: string; specialistRuns: Specialist
  * transcript) so the caller can persist it for chat history.
  */
 export async function runOrchestrator(
-  messages: Anthropic.MessageParam[],
+  messages: AiMessage[],
   hooks: OrchestratorHooks = {},
 ): Promise<OrchestratorResult> {
-  const anthropic = getClient();
   const [system, roster] = await Promise.all([buildOrchestratorSystemPrompt(), getAgentRoster()]);
   const specialistKeys = roster.filter((a) => a.key !== "orchestrator").map((a) => a.key);
 
-  const delegateTool: Anthropic.Tool = {
+  const delegateTool: AiTool = {
     name: "delegate_to_agent",
     description:
       "Vazifani mos mutaxassisga topshiradi va uning yakuniy natijasini qaytaradi. Bir xabar davomida bir nechta mutaxassisga parallel (bir vaqtda, bir nechta chaqiruv bilan) topshiriq berish mumkin.",
@@ -177,24 +148,21 @@ export async function runOrchestrator(
   let finalText = "";
 
   for (let i = 0; i < MAX_ORCHESTRATOR_ITERATIONS; i++) {
-    const response = await createMessageWithFallback(anthropic, {
-      model: MODEL,
+    const response = await createGeminiMessage({
       max_tokens: 8192,
       system,
       messages,
       tools: [delegateTool],
-      thinking: { type: "adaptive" },
-      output_config: { effort: "medium" },
     });
 
     messages.push({ role: "assistant", content: response.content });
 
     const toolUses = response.content.filter(
-      (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
+      (block): block is AiToolUseBlock => block.type === "tool_use",
     );
 
     finalText = response.content
-      .filter((block): block is Anthropic.TextBlock => block.type === "text")
+      .filter((block): block is AiTextBlock => block.type === "text")
       .map((block) => block.text)
       .join("\n");
 
@@ -252,33 +220,29 @@ export async function runOrchestrator(
  * the specialist remembers everything G'ayratjon has told it across the
  * whole thread.
  */
-export async function runDirectAgentChat(agentKey: string, messages: Anthropic.MessageParam[]): Promise<string> {
+export async function runDirectAgentChat(agentKey: string, messages: AiMessage[]): Promise<string> {
   const agent = await getAgent(agentKey);
   if (!agent) return `Xatolik: "${agentKey}" nomli mutaxassis topilmadi.`;
 
-  const anthropic = getClient();
   const system = await buildDirectChatSystemPrompt(agent);
 
   let finalText = "";
   for (let i = 0; i < MAX_DIRECT_CHAT_ITERATIONS; i++) {
-    const response = await createMessageWithFallback(anthropic, {
-      model: MODEL,
+    const response = await createGeminiMessage({
       max_tokens: 8192,
       system,
       messages,
       tools: AI_DEPARTMENT_TOOLS,
-      thinking: { type: "adaptive" },
-      output_config: { effort: "medium" },
     });
 
     messages.push({ role: "assistant", content: response.content });
 
     const toolUses = response.content.filter(
-      (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
+      (block): block is AiToolUseBlock => block.type === "tool_use",
     );
 
     finalText = response.content
-      .filter((block): block is Anthropic.TextBlock => block.type === "text")
+      .filter((block): block is AiTextBlock => block.type === "text")
       .map((block) => block.text)
       .join("\n");
 

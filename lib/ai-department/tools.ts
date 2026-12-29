@@ -1,4 +1,4 @@
-import type Anthropic from "@anthropic-ai/sdk";
+import type { AiTool, AiToolUseBlock } from "@/lib/ai-department/types";
 import { createAdminClient } from "@/lib/supabase/server";
 import { analyzeVoiceConversationAudio, applyIzdoshSalesGuidance, getConfiguredVoiceAgent, getVoiceConversation, listCampaignCalls, listCampaigns } from "@/lib/voice-sales/elevenlabs";
 
@@ -9,17 +9,11 @@ import { analyzeVoiceConversationAudio, applyIzdoshSalesGuidance, getConfiguredV
  * with the calling agent's key (see executeAiDepartmentTool's agentKey
  * param) so the admin UI can show which specialist produced what.
  *
- * web_search is Anthropic's own server-side tool (no execution code
- * needed here) for current-info research. Deliberately the *basic*
- * 20250305 variant, not the newer 20260209 dynamic-filtering one: that
- * variant runs on an internal code-execution container and requires
- * echoing a container_id back on the next turn — our conversation
- * history round-trips through Postgres JSONB storage between turns,
- * which doesn't preserve that linkage, so the newer variant fails with
- * "container_id is required..." as soon as a second turn follows a
- * web_search call. The basic variant has no such requirement.
+ * web_search is a marker that enables Gemini's Google Search grounding on
+ * turns that do not also need database tools. Gemini does not combine search
+ * grounding and custom function declarations in one request.
  */
-export const AI_DEPARTMENT_TOOLS: Anthropic.ToolUnion[] = [
+export const AI_DEPARTMENT_TOOLS: AiTool[] = [
   {
     type: "web_search_20250305",
     name: "web_search",
@@ -250,7 +244,7 @@ type VoiceCallRecord = {
 };
 
 export async function executeAiDepartmentTool(
-  toolUse: Anthropic.ToolUseBlock,
+  toolUse: AiToolUseBlock,
   agentKey: string,
 ): Promise<ToolResult> {
   const admin = await createAdminClient();

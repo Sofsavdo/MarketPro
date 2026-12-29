@@ -187,16 +187,8 @@ export async function saveVoiceQaFinding(_previous: VoiceQaActionState, formData
       understanding: "Tushunish", language: "Til/sheva", response: "Javob sifati",
       sales: "Sotuv", latency: "Tezlik", tool: "Tool/harakat", other: "Boshqa",
     };
-    const configuredProvider = process.env.AI_DEPARTMENT_PROVIDER?.toLowerCase();
-    const provider = configuredProvider ?? (process.env.ANTHROPIC_API_KEY ? "anthropic" : process.env.GEMINI_API_KEY ? "gemini" : "none");
-    if (provider === "anthropic" && !process.env.ANTHROPIC_API_KEY) {
-      throw new Error("AI yordamchi uchun Railway’da ANTHROPIC_API_KEY sozlanmagan.");
-    }
-    if (provider === "gemini" && !process.env.GEMINI_API_KEY) {
+    if (!process.env.GEMINI_API_KEY) {
       throw new Error("AI yordamchi uchun Railway’da GEMINI_API_KEY sozlanmagan.");
-    }
-    if (provider !== "anthropic" && provider !== "gemini") {
-      throw new Error("AI yordamchi provider sozlanmagan. AI Department holatini tekshiring.");
     }
     const conversationId = await createConversation();
     await sendChatMessage(

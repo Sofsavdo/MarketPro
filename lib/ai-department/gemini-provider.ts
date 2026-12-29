@@ -1,56 +1,29 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI, type Content, type Part, type Tool as GeminiTool } from "@google/genai";
+import type { AiContentBlock, AiMessage, AiTool, AiFunctionTool } from "@/lib/ai-department/types";
 
 /**
- * Provider adapter: uses Gemini directly when explicitly selected, or as a
- * fallback when the Anthropic API is unavailable (out of credit, overloaded,
- * rate-limited). It translates enough of the request/response shape that the
+ * Gemini-only provider adapter. It translates enough of the internal message shape that the
  * orchestrator/specialist loops in orchestrator.ts don't need to know which
  * provider actually answered. It engages when GEMINI_API_KEY is set, either
- * as the selected provider or as a fallback. With no Gemini key, Anthropic
- * failures surface directly.
+ * orchestrator and specialist loops do not need to know provider-specific details.
  *
  * This is deliberately not a full multi-provider abstraction — it converts
  * only what AI_DEPARTMENT_TOOLS and the orchestrator's own delegate_to_agent
- * tool actually use (JSON-Schema function tools, Anthropic's hosted
- * web_search, plain text/tool_use/tool_result turns). Thinking blocks are
- * dropped on the way in (Gemini has no equivalent) and never produced on the
- * way out.
+ * tool actually use (JSON-Schema function tools, Google Search grounding,
+ * and plain text/function-call/function-result turns).
  */
 
 export type ModelResponse = {
-  content: Anthropic.ContentBlock[];
-  stop_reason: Anthropic.Message["stop_reason"];
+  content: AiContentBlock[];
+  stop_reason: "tool_use" | "end_turn";
 };
 
 export type CreateMessageParams = {
-  model: string;
   max_tokens: number;
   system: string;
-  messages: Anthropic.MessageParam[];
-  tools: Anthropic.ToolUnion[];
-  thinking?: Anthropic.ThinkingConfigParam;
-  output_config?: Anthropic.MessageCreateParams["output_config"];
+  messages: AiMessage[];
+  tools: AiTool[];
 };
-
-function shouldFallbackToGemini(err: unknown): boolean {
-  if (err instanceof Anthropic.APIError) {
-    // A bad/missing Anthropic key should not block the department when the
-    // workspace has a separately configured Gemini key. This is especially
-    // useful when Gemini is the intended provider and Anthropic is optional.
-    if (err.status === 401) return true;
-    // "credit balance too low" is a 400 invalid_request_error — the one
-    // case this fallback exists for in the first place.
-    if (err.status === 400 && /credit balance/i.test(err.message)) return true;
-    if (err.status === 429) return true;
-    if (err.status === 529) return true;
-    if (typeof err.status === "number" && err.status >= 500) return true;
-    return false;
-  }
-  // Network-level failures (fetch throwing, DNS, timeout) never reach the
-  // API at all, so there's no status to check — worth failing over too.
-  return true;
-}
 
 let genAI: GoogleGenAI | null = null;
 function getGenAI(): GoogleGenAI {
@@ -58,7 +31,7 @@ function getGenAI(): GoogleGenAI {
   return genAI;
 }
 
-function toGeminiTools(tools: Anthropic.ToolUnion[]): GeminiTool[] {
+function toGeminiTools(tools: AiTool[]): GeminiTool[] {
   const functionDeclarations: { name: string; description?: string; parametersJsonSchema?: unknown }[] = [];
   let hasWebSearch = false;
 
@@ -67,7 +40,7 @@ function toGeminiTools(tools: Anthropic.ToolUnion[]): GeminiTool[] {
       hasWebSearch = true;
       continue;
     }
-    const t = tool as Anthropic.Tool;
+    const t = tool as AiFunctionTool;
     functionDeclarations.push({
       name: t.name,
       description: t.description,
@@ -88,11 +61,11 @@ function toGeminiTools(tools: Anthropic.ToolUnion[]): GeminiTool[] {
   return geminiTools;
 }
 
-/** Anthropic's tool_result blocks reference tool_use_id, not the tool's
+/** Persisted tool_result blocks reference tool_use_id, not the tool's
  * name — Gemini's functionResponse needs the name instead, so this scans
  * every prior tool_use block in the conversation to resolve one to the
  * other before converting message history. */
-function buildToolNameById(messages: Anthropic.MessageParam[]): Map<string, string> {
+function buildToolNameById(messages: AiMessage[]): Map<string, string> {
   const byId = new Map<string, string>();
   for (const message of messages) {
     if (!Array.isArray(message.content)) continue;
@@ -103,7 +76,7 @@ function buildToolNameById(messages: Anthropic.MessageParam[]): Map<string, stri
   return byId;
 }
 
-function toGeminiContents(messages: Anthropic.MessageParam[]): Content[] {
+function toGeminiContents(messages: AiMessage[]): Content[] {
   const toolNameById = buildToolNameById(messages);
   const contents: Content[] = [];
 
@@ -123,12 +96,7 @@ function toGeminiContents(messages: Anthropic.MessageParam[]): Content[] {
         parts.push({ functionCall: { name: block.name, args: block.input as Record<string, unknown> } });
       } else if (block.type === "tool_result") {
         const name = toolNameById.get(block.tool_use_id) ?? "unknown_function";
-        const resultText =
-          typeof block.content === "string"
-            ? block.content
-            : (block.content ?? [])
-                .map((c) => (c.type === "text" ? c.text : ""))
-                .join("\n");
+        const resultText = block.content;
         parts.push({
           functionResponse: {
             name,
@@ -148,12 +116,12 @@ function fromGeminiResponse(response: {
   candidates?: { content?: Content }[];
 }): ModelResponse {
   const parts = response.candidates?.[0]?.content?.parts ?? [];
-  const content: Anthropic.ContentBlock[] = [];
+  const content: AiContentBlock[] = [];
   let toolCallCount = 0;
 
   for (const part of parts) {
     if (part.text) {
-      content.push({ type: "text", text: part.text, citations: null } as Anthropic.TextBlock);
+      content.push({ type: "text", text: part.text });
     } else if (part.functionCall) {
       toolCallCount++;
       content.push({
@@ -161,7 +129,7 @@ function fromGeminiResponse(response: {
         id: `gemini_${part.functionCall.name ?? "call"}_${Date.now()}_${toolCallCount}`,
         name: part.functionCall.name ?? "",
         input: part.functionCall.args ?? {},
-      } as Anthropic.ToolUseBlock);
+      });
     }
   }
 
@@ -172,7 +140,7 @@ function fromGeminiResponse(response: {
 }
 
 async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
-  if (!process.env.GEMINI_API_KEY) throw new Error("AI provayder sozlanmagan. Railway Variables’da GEMINI_API_KEY yoki amaldagi ANTHROPIC_API_KEY kiriting.");
+  if (!process.env.GEMINI_API_KEY) throw new Error("AI yordamchi uchun Railway Variables’da GEMINI_API_KEY sozlanmagan.");
   const ai = getGenAI();
   // Keep this default aligned with the supported model for the configured
   // Gemini API key; override it in Railway with GEMINI_MODEL if needed.
@@ -212,54 +180,8 @@ async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
 }
 
 /**
- * Drop-in replacement for `anthropic.messages.create(...)` in
- * orchestrator.ts — tries Anthropic first and only reaches for Gemini on a
- * failure worth failing over (see shouldFallbackToGemini). Returns just the
- * two fields callers actually read (`content`, `stop_reason`), so the
- * calling loop doesn't need to know which provider answered.
+ * Calls Gemini and returns the two fields the orchestration loops consume.
  */
-export async function createMessageWithFallback(
-  anthropic: Anthropic | null,
-  params: CreateMessageParams,
-): Promise<ModelResponse> {
-  const preferredProvider = (
-    process.env.AI_DEPARTMENT_PROVIDER ?? (anthropic ? "anthropic" : "gemini")
-  ).toLowerCase();
-  if (preferredProvider === "gemini") return callGemini(params);
-  if (preferredProvider !== "anthropic") {
-    throw new Error("AI_DEPARTMENT_PROVIDER qiymati 'anthropic' yoki 'gemini' bo‘lishi kerak.");
-  }
-  if (!anthropic) {
-    throw new Error("Anthropic client sozlanmagan. AI_DEPARTMENT_PROVIDER yoki API kalitini tekshiring.");
-  }
-  try {
-    const response = await anthropic.messages.create({
-      model: params.model,
-      max_tokens: params.max_tokens,
-      system: params.system,
-      messages: params.messages,
-      tools: params.tools,
-      thinking: params.thinking,
-      output_config: params.output_config,
-    } as Anthropic.MessageCreateParamsNonStreaming);
-    return { content: response.content, stop_reason: response.stop_reason };
-  } catch (err) {
-    if (err instanceof Anthropic.APIError && err.status === 401 && !process.env.GEMINI_API_KEY) {
-      throw new Error("Anthropic API key yaroqsiz (401). Railway Variables’da amaldagi ANTHROPIC_API_KEY yoki GEMINI_API_KEY kiriting; keyin redeploy qiling.");
-    }
-    if (!process.env.GEMINI_API_KEY || !shouldFallbackToGemini(err)) throw err;
-    console.error(
-      "[ai-department] Anthropic call failed, falling back to Gemini:",
-      err instanceof Error ? err.message : err,
-    );
-    try {
-      return await callGemini(params);
-    } catch (fallbackError) {
-      if (fallbackError instanceof Error && fallbackError.message.startsWith("Gemini API kaliti")) throw fallbackError;
-      if (err instanceof Anthropic.APIError && err.status === 401) {
-        throw new Error("Anthropic API key yaroqsiz (401), Gemini zaxira ulanishi ham javob bermadi. Railway Variables’da GEMINI_API_KEY’ni tekshiring yoki amaldagi ANTHROPIC_API_KEY ulang.");
-      }
-      throw fallbackError;
-    }
-  }
+export async function createGeminiMessage(params: CreateMessageParams): Promise<ModelResponse> {
+  return callGemini(params);
 }

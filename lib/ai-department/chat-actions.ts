@@ -1,13 +1,13 @@
 "use server";
 
-import type Anthropic from "@anthropic-ai/sdk";
+import type { AiMessage } from "@/lib/ai-department/types";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/lms/admin-actions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { runOrchestrator, runDirectAgentChat, type SpecialistRun } from "@/lib/ai-department/orchestrator";
 import { repairDanglingToolUse } from "@/lib/ai-department/repair";
 
-export type ChatMessage = { role: "user" | "assistant"; content: Anthropic.MessageParam["content"] };
+export type ChatMessage = AiMessage;
 
 /** Every admin chat uses the orchestrator; specialists remain internal implementation details. */
 export async function createConversation(): Promise<string> {
@@ -70,7 +70,7 @@ export async function sendChatMessage(conversationId: string, userText: string):
     .maybeSingle();
   if (!conversation) throw new Error("conversation_not_found");
 
-  const messages = (conversation.messages as unknown as Anthropic.MessageParam[]) ?? [];
+  const messages = (conversation.messages as unknown as AiMessage[]) ?? [];
   repairDanglingToolUse(messages);
   messages.push({ role: "user", content: userText });
 
@@ -90,7 +90,7 @@ export async function sendChatMessage(conversationId: string, userText: string):
 async function runTurnInBackground(
   admin: Awaited<ReturnType<typeof createAdminClient>>,
   conversationId: string,
-  messages: Anthropic.MessageParam[],
+  messages: AiMessage[],
   title: string,
   agentKey: string | null,
 ): Promise<void> {

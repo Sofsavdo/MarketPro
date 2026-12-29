@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import type Anthropic from "@anthropic-ai/sdk";
+import type { AiMessage } from "@/lib/ai-department/types";
 import { createAdminClient } from "@/lib/supabase/server";
 import { runOrchestrator } from "@/lib/ai-department/orchestrator";
 import { repairDanglingToolUse } from "@/lib/ai-department/repair";
@@ -92,7 +92,7 @@ async function runTelegramTurnInBackground(
       conversation = created;
     }
 
-    const messages = (conversation.messages as unknown as Anthropic.MessageParam[]) ?? [];
+    const messages = (conversation.messages as unknown as AiMessage[]) ?? [];
     repairDanglingToolUse(messages);
     messages.push({ role: "user", content: userText });
     await admin.from("ai_conversations").update({ messages: messages as unknown as never, processing: true }).eq("id", conversation.id);
