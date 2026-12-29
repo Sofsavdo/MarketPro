@@ -137,6 +137,7 @@ function fromGeminiResponse(response: {
   const parts = response.candidates?.[0]?.content?.parts ?? [];
   const content: AiContentBlock[] = [];
   let toolCallCount = 0;
+  let unsignedToolCallCount = 0;
 
   for (const part of parts) {
     if (part.text) {
@@ -147,6 +148,14 @@ function fromGeminiResponse(response: {
         ...(part.thoughtSignature ? { thoughtSignature: part.thoughtSignature } : {}),
       });
     } else if (part.functionCall) {
+      // Gemini can return several parallel function calls but attach a
+      // thought signature only to the first. Replay only signed calls; after
+      // the first result, the model can request any remaining tool in a new,
+      // correctly signed turn.
+      if (!part.thoughtSignature) {
+        unsignedToolCallCount++;
+        continue;
+      }
       toolCallCount++;
       content.push({
         type: "tool_use",
@@ -156,6 +165,13 @@ function fromGeminiResponse(response: {
         ...(part.thoughtSignature ? { thoughtSignature: part.thoughtSignature } : {}),
       });
     }
+  }
+
+  if (unsignedToolCallCount > 0 && toolCallCount === 0) {
+    throw new Error("Gemini tool chaqiruviga imzo qo‘shmadi. Yangi topshiriqda qayta urinib ko‘ring.");
+  }
+  if (unsignedToolCallCount > 0) {
+    console.warn(`[ai-department] Gemini returned ${unsignedToolCallCount} unsigned parallel tool call(s); they will be requested sequentially.`);
   }
 
   if (content.length === 0) {
@@ -176,9 +192,8 @@ function fromGeminiResponse(response: {
 async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
   if (!process.env.GEMINI_API_KEY) throw new Error("AI yordamchi uchun Railway Variables’da GEMINI_API_KEY sozlanmagan.");
   const ai = getGenAI();
-  const primaryModel = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-  const fallbackModel = primaryModel === "gemini-3.5-flash-lite" ? "gemini-3.6-flash" : "gemini-3.5-flash-lite";
-  const models = [...new Set([primaryModel, fallbackModel])];
+  const primaryModel = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
+  const models = [...new Set([primaryModel, "gemini-3.5-flash-lite", "gemini-3.6-flash"])];
   const tools = toGeminiTools(params.tools);
   const hasSearch = params.tools.some(
     (tool) => "type" in tool && typeof tool.type === "string" && tool.type.startsWith("web_search"),
@@ -190,6 +205,9 @@ async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
     hasSearch && hasCustomFunctions
       ? "\n\n=== GEMINI PROVIDER LIMIT ===\nUshbu so‘rovda saqlash/yangilash funksiyalari ham bor. Gemini API qidiruvni bu funksiyalar bilan birga yoqmaydi, shu sabab bu chaqiruvda jonli web qidiruv mavjud emas. Joriy fakt, raqobatchi yoki trendni qidirgan deb da’vo qilma va manbasiz yangilikni fakt sifatida bermagin; keyingi so‘rovda faqat qidiruv kerak bo‘lsa, uni alohida tekshirish zarurligini aniq ayt.\n"
       : "";
+  const sequentialToolCallNote = hasCustomFunctions
+    ? "\n\n=== TOOL CALL TARTIBI ===\nHar bir javobda faqat bitta tool/function chaqiruvini yubor. Uning natijasini olgandan keyin keyingi chaqiruvni qil. Bir javob ichida parallel tool chaqiruvlarini yuborma.\n"
+    : "";
 
   let lastError: unknown;
   for (let index = 0; index < models.length; index++) {
@@ -199,7 +217,7 @@ async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
         model,
         contents: toGeminiContents(params.messages),
         config: {
-          systemInstruction: `${params.system}${searchCapabilityNote}`,
+          systemInstruction: `${params.system}${searchCapabilityNote}${sequentialToolCallNote}`,
           tools: tools.length > 0 ? tools : undefined,
           maxOutputTokens: params.max_tokens,
           httpOptions: { timeout: 15_000 },
@@ -215,10 +233,21 @@ async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
       const status = typeof error === "object" && error !== null && "status" in error
         ? Number((error as { status?: unknown }).status)
         : NaN;
-      const retryable = [404, 429, 500, 502, 503, 504].includes(status);
-      if (!retryable || index === models.length - 1) throw error;
-      console.warn(`[ai-department] Gemini ${model} returned ${status}; trying ${models[index + 1]}.`);
+      const retryable = [404, 429, 500, 502, 503, 504].includes(status) || /fetch failed|timeout|timed out/i.test(detail);
+      if (!retryable) throw error;
+      if (index < models.length - 1) {
+        console.warn(`[ai-department] Gemini ${model} returned ${Number.isFinite(status) ? status : "network error"}; trying ${models[index + 1]}.`);
+      }
     }
+  }
+  const status = typeof lastError === "object" && lastError !== null && "status" in lastError
+    ? Number((lastError as { status?: unknown }).status)
+    : NaN;
+  if ([429, 500, 502, 503, 504].includes(status)) {
+    throw new Error("Gemini modellari hozir band. Xabaringiz saqlandi — bir daqiqadan keyin yangi topshiriq qilib qayta yuboring.");
+  }
+  if (/fetch failed|timeout|timed out/i.test(lastError instanceof Error ? lastError.message : "")) {
+    throw new Error("Gemini xizmatiga vaqtincha ulanib bo‘lmadi. Xabaringiz saqlandi — birozdan keyin qayta yuboring.");
   }
   throw lastError instanceof Error ? lastError : new Error("Gemini javob bermadi.");
 }
