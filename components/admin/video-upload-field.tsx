@@ -20,6 +20,11 @@ export function VideoUploadField({ lessonId }: { lessonId: string }) {
   const [errorMessage, setErrorMessage] = useState("");
 
   async function handleFile(file: File) {
+    if (!file.type.startsWith("video/") || file.size === 0) {
+      setStage("error");
+      setErrorMessage("Yaroqli video fayl tanlang.");
+      return;
+    }
     setStage("starting");
     setErrorMessage("");
     try {
@@ -28,8 +33,16 @@ export function VideoUploadField({ lessonId }: { lessonId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: file.name }),
       });
-      if (!initRes.ok) throw new Error("Yuklashni boshlab bo'lmadi");
-      const { videoId, libraryId, expire, signature } = (await initRes.json()) as {
+      const initData = await initRes.json().catch(() => null) as { error?: string; videoId?: string; libraryId?: string; expire?: number; signature?: string } | null;
+      if (!initRes.ok || !initData?.videoId || !initData.libraryId || !initData.signature || !initData.expire) {
+        const message = initData?.error === "bunny_not_configured"
+          ? "Bunny Stream sozlanmagan. Admin dars sahifasida ‘Ulanishni tekshirish’ni bosing."
+          : initData?.error === "lesson_not_found"
+            ? "Dars topilmadi. Sahifani yangilang va qayta urinib ko‘ring."
+            : "Bunny yuklashni boshlay olmadi. Ulanishni tekshirib, qayta urinib ko‘ring.";
+        throw new Error(message);
+      }
+      const { videoId, libraryId, expire, signature } = initData as {
         videoId: string;
         libraryId: string;
         expire: number;
@@ -84,6 +97,7 @@ export function VideoUploadField({ lessonId }: { lessonId: string }) {
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
+              e.currentTarget.value = "";
               if (file) handleFile(file);
             }}
           />

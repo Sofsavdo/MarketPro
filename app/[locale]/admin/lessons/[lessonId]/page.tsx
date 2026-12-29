@@ -17,6 +17,7 @@ import { VideoUploadField } from "@/components/admin/video-upload-field";
 import { DeleteVideoButton } from "@/components/admin/delete-video-button";
 import { ConfirmDeleteForm } from "@/components/admin/confirm-delete-form";
 import { getBunnyEmbedUrlSafe } from "@/lib/video/bunny";
+import { BunnyConnectionCheck } from "@/components/admin/bunny-connection-check";
 
 const FILE_TYPE_LABELS: Record<string, string> = {
   pdf: "PDF",
@@ -92,6 +93,7 @@ export default async function AdminLessonEditPage({
       <p className="mt-1 text-sm text-slate-500">
         Ixtiyoriy — faqat matn/material bilan ham dars bo&apos;lishi mumkin.
       </p>
+      <div className="mt-4 max-w-2xl"><BunnyConnectionCheck /></div>
       <div className="mt-4 max-w-md">
         {lesson.bunny_video_id ? (
           <div className="space-y-2">

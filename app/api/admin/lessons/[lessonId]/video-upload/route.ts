@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/lms/admin-actions";
 import { createBunnyVideo, getBunnyUploadAuth } from "@/lib/video/bunny";
+import { createAdminClient } from "@/lib/supabase/server";
 
 /**
  * Creates the Bunny Stream video object up front and hands the browser
@@ -22,13 +23,34 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  // lessonId isn't used here (see comment above) — kept in the route path
-  // so the URL still identifies which lesson the upload belongs to.
-  await params;
-  const { title } = (await request.json()) as { title: string };
+  const { lessonId } = await params;
+  let title: unknown;
+  try {
+    ({ title } = await request.json());
+  } catch {
+    return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  }
 
-  const videoId = await createBunnyVideo(title || "Dars videosi");
-  const { libraryId, expire, signature } = getBunnyUploadAuth(videoId);
+  const admin = await createAdminClient();
+  const { data: lesson, error: lessonError } = await admin.from("lessons").select("id").eq("id", lessonId).maybeSingle();
+  if (lessonError || !lesson) {
+    return NextResponse.json({ error: "lesson_not_found" }, { status: 404 });
+  }
 
-  return NextResponse.json({ videoId, libraryId, expire, signature });
+  try {
+    const cleanTitle = typeof title === "string" ? title.trim().slice(0, 180) : "";
+    const videoId = await createBunnyVideo(cleanTitle || "Dars videosi");
+    const { libraryId, expire, signature } = getBunnyUploadAuth(videoId);
+
+    return NextResponse.json({ videoId, libraryId, expire, signature }, {
+      headers: { "Cache-Control": "no-store, max-age=0" },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    const notConfigured = /BUNNY_STREAM_(?:LIBRARY_ID|API_KEY) sozlanmagan/.test(message);
+    return NextResponse.json(
+      { error: notConfigured ? "bunny_not_configured" : "bunny_upload_setup_failed" },
+      { status: notConfigured ? 503 : 502 },
+    );
+  }
 }

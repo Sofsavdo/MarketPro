@@ -257,17 +257,19 @@ export async function removeLessonVideo(lessonId: string) {
   await requireAdmin();
   const admin = await createAdminClient();
 
-  const { data: lesson } = await admin
+  const { data: lesson, error: lessonError } = await admin
     .from("lessons")
     .select("bunny_video_id, course_id")
     .eq("id", lessonId)
     .maybeSingle();
+  if (lessonError || !lesson) throw new Error("Dars topilmadi. Sahifani yangilang.");
 
   if (lesson?.bunny_video_id) {
     await deleteBunnyVideo(lesson.bunny_video_id);
   }
 
-  await admin.from("lessons").update({ bunny_video_id: null }).eq("id", lessonId);
+  const { error: updateError } = await admin.from("lessons").update({ bunny_video_id: null }).eq("id", lessonId);
+  if (updateError) throw new Error("Video o‘chirildi, lekin dars ma’lumotini yangilab bo‘lmadi. Sahifani yangilang.");
   if (lesson?.course_id) invalidateCourseSaleReadiness(lesson.course_id);
   invalidatePublicCourseMaterials();
   revalidatePath(`/admin/lessons/${lessonId}`);
@@ -281,9 +283,14 @@ export async function removeLessonVideo(lessonId: string) {
  */
 export async function finalizeLessonVideo(lessonId: string, videoId: string) {
   await requireAdmin();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(videoId)) {
+    throw new Error("Bunny video ID noto‘g‘ri. Yuklashni qayta boshlang.");
+  }
   const admin = await createAdminClient();
-  const { data: lesson } = await admin.from("lessons").select("course_id").eq("id", lessonId).maybeSingle();
-  await admin.from("lessons").update({ bunny_video_id: videoId }).eq("id", lessonId);
+  const { data: lesson, error: lessonError } = await admin.from("lessons").select("course_id").eq("id", lessonId).maybeSingle();
+  if (lessonError || !lesson) throw new Error("Dars topilmadi. Sahifani yangilang.");
+  const { error: updateError } = await admin.from("lessons").update({ bunny_video_id: videoId }).eq("id", lessonId);
+  if (updateError) throw new Error("Video yuklandi, lekin darsga biriktirib bo‘lmadi. Sahifani yangilang.");
   if (lesson?.course_id) invalidateCourseSaleReadiness(lesson.course_id);
   invalidatePublicCourseMaterials();
   revalidatePath(`/admin/lessons/${lessonId}`);

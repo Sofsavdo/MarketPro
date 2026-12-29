@@ -16,6 +16,54 @@ function requireEnv(name: string): string {
 
 const STREAM_API_BASE = "https://video.bunnycdn.com/library";
 
+export type BunnyStreamConfigStatus = {
+  libraryConfigured: boolean;
+  apiKeyConfigured: boolean;
+  tokenAuthKeyConfigured: boolean;
+};
+
+/** Reports presence only; never return or log Bunny credentials to the browser. */
+export function getBunnyStreamConfigStatus(): BunnyStreamConfigStatus {
+  return {
+    libraryConfigured: Boolean(process.env.BUNNY_STREAM_LIBRARY_ID?.trim()),
+    apiKeyConfigured: Boolean(process.env.BUNNY_STREAM_API_KEY?.trim()),
+    tokenAuthKeyConfigured: Boolean(process.env.BUNNY_STREAM_TOKEN_AUTH_KEY?.trim()),
+  };
+}
+
+/** Verifies the library ID and Stream API key using Bunny's read-only list call. */
+export async function checkBunnyStreamConnection(): Promise<{
+  apiReachable: boolean;
+  tokenAuthKeyConfigured: boolean;
+  error?: "missing_configuration" | "unauthorized" | "library_not_found" | "bunny_unavailable";
+}> {
+  const config = getBunnyStreamConfigStatus();
+  if (!config.libraryConfigured || !config.apiKeyConfigured) {
+    return { apiReachable: false, tokenAuthKeyConfigured: config.tokenAuthKeyConfigured, error: "missing_configuration" };
+  }
+
+  try {
+    const libraryId = requireEnv("BUNNY_STREAM_LIBRARY_ID");
+    const response = await fetch(`${STREAM_API_BASE}/${libraryId}/videos?page=1&itemsPerPage=1`, {
+      headers: { AccessKey: requireEnv("BUNNY_STREAM_API_KEY"), Accept: "application/json" },
+      signal: AbortSignal.timeout(10_000),
+      cache: "no-store",
+    });
+    if (response.status === 401) {
+      return { apiReachable: false, tokenAuthKeyConfigured: config.tokenAuthKeyConfigured, error: "unauthorized" };
+    }
+    if (response.status === 404) {
+      return { apiReachable: false, tokenAuthKeyConfigured: config.tokenAuthKeyConfigured, error: "library_not_found" };
+    }
+    if (!response.ok) {
+      return { apiReachable: false, tokenAuthKeyConfigured: config.tokenAuthKeyConfigured, error: "bunny_unavailable" };
+    }
+    return { apiReachable: true, tokenAuthKeyConfigured: config.tokenAuthKeyConfigured };
+  } catch {
+    return { apiReachable: false, tokenAuthKeyConfigured: config.tokenAuthKeyConfigured, error: "bunny_unavailable" };
+  }
+}
+
 /** Creates an empty video object in the library; returns its GUID (videoId). */
 export async function createBunnyVideo(title: string): Promise<string> {
   const libraryId = requireEnv("BUNNY_STREAM_LIBRARY_ID");
@@ -30,9 +78,7 @@ export async function createBunnyVideo(title: string): Promise<string> {
     },
     body: JSON.stringify({ title }),
   });
-  if (!res.ok) {
-    throw new Error(`Bunny video yaratilmadi (${res.status}): ${await res.text()}`);
-  }
+  if (!res.ok) throw new Error(`Bunny video yaratilmadi (${res.status})`);
   const data = (await res.json()) as { guid: string };
   return data.guid;
 }
@@ -42,10 +88,13 @@ export async function deleteBunnyVideo(videoId: string): Promise<void> {
   const libraryId = requireEnv("BUNNY_STREAM_LIBRARY_ID");
   const apiKey = requireEnv("BUNNY_STREAM_API_KEY");
 
-  await fetch(`${STREAM_API_BASE}/${libraryId}/videos/${videoId}`, {
+  const response = await fetch(`${STREAM_API_BASE}/${libraryId}/videos/${videoId}`, {
     method: "DELETE",
     headers: { AccessKey: apiKey },
   });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Bunny videoni o‘chira olmadi (${response.status})`);
+  }
 }
 
 /**
@@ -88,7 +137,7 @@ export function getBunnyEmbedUrl(videoId: string, ttlSeconds = 4 * 3600): string
   // segment as soon as the iframe loads instead of waiting for the play
   // click — without it, the black screen a student sees before playback
   // starts includes both HLS startup latency *and* this initial fetch.
-  return `https://iframe.mediadelivery.net/embed/${libraryId}/${videoId}?token=${token}&expires=${expires}&autoplay=false&preload=true`;
+  return `https://player.mediadelivery.net/embed/${libraryId}/${videoId}?token=${token}&expires=${expires}&autoplay=false&preload=true`;
 }
 
 /**
