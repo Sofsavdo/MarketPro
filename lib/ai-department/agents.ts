@@ -16,7 +16,7 @@ const GLOBAL_RULES = `=== ENG MUHIM QOIDALAR (barcha mutaxassislar uchun) ===
 10. Har bir natijani mos tool orqali bazaga SAQLA — faqat chatda aytib qo'ymay. Tool chaqirmasdan berilgan javob yo'qoladi va admin panelda ko'rinmaydi.
 11. BARCHA javoblar O'ZBEK TILIDA va O'ZBEKISTON KONTEKSTIDA (Uzum, Wildberries, Yandex, Telegram, Instagram, mahalla, nasiya).
 12. Daromad, to'lov, ro'yxatga olish, muddatli to'lov yoki kutish ro'yxati haqida gapirishdan OLDIN get_business_snapshot tool'ini chaqir — bu haqiqiy DB raqamlari, taxmin emas. Bu tool bermagan raqamni hech qachon o'zing to'qib gapirma.
-13. Raqobatchi yoki vazifa saqlashdan oldin yuqoridagi "MAVJUD RAQOBATCHILAR" va "OCHIQ VAZIFALAR" ro'yxatini albatta o'qi. Xuddi shu narsa (hatto boshqacharoq nom/so'z bilan yozilgan bo'lsa ham) allaqachon bo'lsa — qayta yaratma, kerak bo'lsa mavjudiga yangi izoh qo'sh yoki uni yangila. Bazada bir xil narsa ikki marta bo'lishi — chalkashlik va ishonchsizlik belgisi.`;
+13. Raqobatchi, vazifa yoki kontent g‘oyasini saqlashdan oldin yuqoridagi mavjud ro‘yxatlarni albatta o‘qi. Xuddi shu narsa allaqachon bo‘lsa — qayta yaratma; mavjudiga yangi izoh qo‘sh yoki uni yangila. Bazada takror yozuv chalkashlik tug‘diradi.`;
 
 /**
  * Shared factual context (brand memory, product/pricing facts, objection
@@ -26,7 +26,14 @@ const GLOBAL_RULES = `=== ENG MUHIM QOIDALAR (barcha mutaxassislar uchun) ===
  */
 export async function buildBrandContext(): Promise<string> {
   const admin = await createAdminClient();
-  const [{ data: memory }, { data: products }, { data: objections }, { data: competitors }, { data: openTasks }] =
+  const [
+    { data: memory },
+    { data: products },
+    { data: objections },
+    { data: competitors },
+    { data: openTasks },
+    { data: recentContentIdeas },
+  ] =
     await Promise.all([
       admin.from("ai_brand_memory").select("*").eq("singleton", true).maybeSingle(),
       admin.from("ai_products").select("*").order("status"),
@@ -39,6 +46,11 @@ export async function buildBrandContext(): Promise<string> {
         .from("ai_tasks")
         .select("title, status")
         .in("status", ["backlog", "planned", "in_progress"])
+        .order("created_at", { ascending: false })
+        .limit(40),
+      admin
+        .from("ai_content_ideas")
+        .select("title, pillar, status, created_at")
         .order("created_at", { ascending: false })
         .limit(40),
     ]);
@@ -57,6 +69,9 @@ export async function buildBrandContext(): Promise<string> {
   const objectionsJson = JSON.stringify(objections ?? [], null, 2);
   const competitorNames = (competitors ?? []).map((c) => `- ${c.name} (${c.category})`).join("\n") || "(hali yo'q)";
   const openTaskTitles = (openTasks ?? []).map((t) => `- [${t.status}] ${t.title}`).join("\n") || "(hali yo'q)";
+  const recentIdeaTitles = (recentContentIdeas ?? [])
+    .map((idea) => `- [${idea.status}] ${idea.pillar ?? "rukn yo‘q"}: ${idea.title} (${idea.created_at.slice(0, 10)})`)
+    .join("\n") || "(hali yo‘q)";
 
   return `=== BREND XOTIRASI (DB'dan, har doim eng yangi) ===
 ${memoryJson}
@@ -72,6 +87,9 @@ ${competitorNames}
 
 === OCHIQ VAZIFALAR (create_task'dan oldin BU YERNI tekshir — shunga o'xshash mavzuda vazifa allaqachon bo'lsa, qayta yaratma) ===
 ${openTaskTitles}
+
+=== SO‘NGGI KONTENT G‘OYALARI (save_content_idea’dan oldin takrorini tekshir) ===
+${recentIdeaTitles}
 
 ${GLOBAL_RULES}`;
 }

@@ -258,11 +258,31 @@ export async function executeAiDepartmentTool(
   try {
     switch (toolUse.name) {
       case "save_content_idea": {
+        const brand = input.brand as "amaliy_biznes" | "izdosh_academy";
+        const title = String(input.title ?? "").trim();
+        if (!title) throw new Error("Kontent g‘oyasiga sarlavha kiriting.");
+
+        // The prompt carries recent ideas for semantic duplicate checking;
+        // this exact normalized check closes the common repeat-save path at
+        // the database boundary too.
+        const { data: existingIdeas, error: existingError } = await admin
+          .from("ai_content_ideas")
+          .select("id, title")
+          .eq("brand", brand)
+          .order("created_at", { ascending: false })
+          .limit(100);
+        if (existingError) throw existingError;
+        const normalizeTitle = (value: string) => value.toLocaleLowerCase("uz-UZ").replace(/\s+/g, " ").trim();
+        const duplicate = existingIdeas?.find((idea) => normalizeTitle(idea.title) === normalizeTitle(title));
+        if (duplicate) {
+          return { tool_use_id: toolUse.id, content: `Takror g‘oya saqlanmadi. Mavjud yozuv id=${duplicate.id}` };
+        }
+
         const { data, error } = await admin
           .from("ai_content_ideas")
           .insert({
-            brand: input.brand as "amaliy_biznes" | "izdosh_academy",
-            title: input.title as string,
+            brand,
+            title,
             pillar: (input.pillar as string) ?? null,
             format: (input.format as string) ?? null,
             hook: (input.hook as string) ?? null,

@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Send, Plus, Loader2, ChevronDown } from "lucide-react";
+import { Send, Plus, Loader2, ChevronDown, Sparkles, Search, Clapperboard, Timer, Bot } from "lucide-react";
 import {
   createConversation,
   getConversation,
@@ -13,6 +13,38 @@ import { getAgentNameMap, listAgentsForAdmin } from "@/lib/ai-department/data-ac
 
 type ConversationSummary = { id: string; title: string | null; agent_key: string | null; updated_at: string };
 type AgentOption = { key: string; name: string; role_title: string };
+type ProviderStatus = { provider: string; ready: boolean; detail: string };
+
+const QUICK_STARTS = [
+  {
+    title: "G‘oya topish",
+    detail: "Pul va tadbirkorlik bo‘yicha 5 ta farqli mavzu",
+    icon: Sparkles,
+    prompt:
+      "@amaliy.biznes uchun pul va tadbirkorlik bo‘yicha 5 ta bir-biridan farqli qisqa video g‘oyasi ber. Har biriga aniq auditoriya, hook, bitta asosiy xulosa va nima uchun odam saqlashi yoki ulashishini yoz. Takror g‘oyalarni oldin tekshir va natijani bazaga saqla.",
+  },
+  {
+    title: "Video ssenariy",
+    detail: "Bitta mavzuni tabiiy 45–60 soniyaga aylantirish",
+    icon: Clapperboard,
+    prompt:
+      "@amaliy.biznes uchun pul yoki tadbirkorlikka oid bitta original 45–60 soniyalik Reels/Shorts ssenariysi yoz. Birinchi jumla aniq qiziqtirsin; keyin bitta real misol, bitta xulosa va tabiiy savol bilan yakunla. Kamera oldida aytishga yengil, sodda o‘zbekcha bo‘lsin. O‘ylab topilgan raqam ishlatma, ssenariyni saqla.",
+  },
+  {
+    title: "Bozorni o‘rganish",
+    detail: "Raqib yoki yangilikni manbalari bilan tekshirish",
+    icon: Search,
+    prompt:
+      "O‘zbek tadbirkorlari uchun pul, biznes yoki marketing bo‘yicha hozir dolzarb bo‘lgan bitta mavzuni ishonchli va yangi manbalar bilan tekshir. Fakt, tahlil va taxminni ajrat; havola va sanalarni ber. Keyin shu mavzu uchun ko‘chirmasiz, mahalliy nuqtayi nazardan 3 ta video burchagi taklif qil. Jonli qidiruv mavjud bo‘lmasa, buni boshida ayt.",
+  },
+  {
+    title: "Bugungi kichik qadam",
+    detail: "15–30 daqiqada bajariladigan aniq ish",
+    icon: Timer,
+    prompt:
+      "Bugun yangi loyiha boshlamasdan Izdosh yoki Sellzen sotuviga va shaxsiy brendimga foyda beradigan 15–30 daqiqalik bitta aniq vazifa tanla. Mavjud ochiq ishlarni avval tekshir. Vazifa, bajarilganini bilish mezoni va qachon tekshirishni yoz; bazaga takror vazifa yaratma.",
+  },
+];
 
 type DisplayMessage =
   | { kind: "user"; text: string }
@@ -105,7 +137,13 @@ function SpecialistBubble({ agentName, text, actions }: { agentName: string; tex
   );
 }
 
-export function AiChat({ initialConversations }: { initialConversations: ConversationSummary[] }) {
+export function AiChat({
+  initialConversations,
+  providerStatus,
+}: {
+  initialConversations: ConversationSummary[];
+  providerStatus: ProviderStatus;
+}) {
   const [conversations, setConversations] = useState(initialConversations);
   const [activeId, setActiveId] = useState<string | null>(initialConversations[0]?.id ?? null);
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
@@ -117,8 +155,10 @@ export function AiChat({ initialConversations }: { initialConversations: Convers
   const [agentOptions, setAgentOptions] = useState<AgentOption[]>([]);
   const [showAgentPicker, setShowAgentPicker] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollInFlightRef = useRef(false);
+  const pollFailuresRef = useRef(0);
 
   const activeConversation = conversations.find((c) => c.id === activeId);
   const directAgentKey = activeConversation?.agent_key ?? null;
@@ -156,12 +196,25 @@ export function AiChat({ initialConversations }: { initialConversations: Convers
   // the work finished, even though the server kept going.
   function startPolling(id: string, agentKey: string | null) {
     stopPolling();
+    pollFailuresRef.current = 0;
     pollRef.current = setInterval(() => {
       // Skip background tabs and never overlap slow server-action requests.
       if (document.visibilityState !== "visible" || pollInFlightRef.current) return;
       pollInFlightRef.current = true;
       void refreshConversation(id, agentKey)
-        .catch(() => {})
+        .then(() => {
+          pollFailuresRef.current = 0;
+        })
+        .catch(() => {
+          pollFailuresRef.current += 1;
+          if (pollFailuresRef.current >= 5) {
+            stopPolling();
+            setMessages((prev) => [
+              ...prev,
+              { kind: "notice", text: "Serverdan holatni olib bo‘lmadi. Internetni tekshiring va suhbatni qayta oching." },
+            ]);
+          }
+        })
         .finally(() => {
           pollInFlightRef.current = false;
         });
@@ -180,6 +233,9 @@ export function AiChat({ initialConversations }: { initialConversations: Convers
         setMessages(extractDisplayMessages(raw, liveRuns, stillProcessing, agentNames, directAgentKey));
         setProcessing(stillProcessing);
         if (stillProcessing) startPolling(activeId, directAgentKey);
+      })
+      .catch(() => {
+        setMessages([{ kind: "notice", text: "Suhbatni yuklab bo‘lmadi. Internetni tekshirib, sahifani qayta oching." }]);
       })
       .finally(() => setLoadingHistory(false));
     return () => stopPolling();
@@ -214,15 +270,15 @@ export function AiChat({ initialConversations }: { initialConversations: Convers
     const agentKey = conversationId ? (conversations.find((c) => c.id === conversationId)?.agent_key ?? null) : null;
 
     startTransition(async () => {
-      if (!conversationId) {
-        conversationId = await createConversation();
-        setActiveId(conversationId);
-        setConversations((prev) => [
-          { id: conversationId!, title: null, agent_key: null, updated_at: new Date().toISOString() },
-          ...prev,
-        ]);
-      }
       try {
+        if (!conversationId) {
+          conversationId = await createConversation();
+          setActiveId(conversationId);
+          setConversations((prev) => [
+            { id: conversationId!, title: null, agent_key: null, updated_at: new Date().toISOString() },
+            ...prev,
+          ]);
+        }
         await sendChatMessage(conversationId, text);
         setProcessing(true);
         startPolling(conversationId, agentKey);
@@ -235,9 +291,38 @@ export function AiChat({ initialConversations }: { initialConversations: Convers
     });
   }
 
+  function chooseQuickStart(prompt: string) {
+    setInput(prompt);
+    window.setTimeout(() => textareaRef.current?.focus(), 0);
+  }
+
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_1fr]">
-      <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-4">
+      <div
+        role="status"
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${
+          providerStatus.ready
+            ? "border-emerald-500/20 bg-emerald-500/[0.06]"
+            : "border-amber-500/25 bg-amber-500/[0.07]"
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <div className={`rounded-lg p-2 ${providerStatus.ready ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-300"}`}>
+            <Bot className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-white">AI provider · {providerStatus.provider}</p>
+            <p className={`text-xs ${providerStatus.ready ? "text-emerald-200/70" : "text-amber-200/80"}`}>{providerStatus.detail}</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">Bu kalit sozlamasini ko‘rsatadi, API’ga jonli sinov yubormaydi.</p>
+          </div>
+        </div>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${providerStatus.ready ? "bg-emerald-400/10 text-emerald-300" : "bg-amber-400/10 text-amber-200"}`}>
+          {providerStatus.ready ? "Kalit sozlangan" : "Sozlash kerak"}
+        </span>
+      </div>
+
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <aside className="flex min-w-0 flex-col gap-2">
         <div className="relative">
           <Button
             size="sm"
@@ -267,8 +352,16 @@ export function AiChat({ initialConversations }: { initialConversations: Convers
             </div>
           )}
         </div>
-        <div className="flex flex-col gap-1">
-          {conversations.map((c) => (
+        <div className="flex items-center justify-between px-1 pt-1">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Suhbatlar</p>
+          <span className="text-[11px] text-slate-600">oxirgi {conversations.length}</span>
+        </div>
+        <div className="flex max-h-44 min-w-0 flex-col gap-1 overflow-y-auto pr-1 lg:max-h-[48vh]">
+          {conversations.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-slate-800 px-3 py-4 text-xs leading-5 text-slate-500">
+              Hozircha suhbat yo‘q. Yuqoridagi namunadan boshlang yoki yangi suhbat oching.
+            </p>
+          ) : conversations.map((c) => (
             <button
               key={c.id}
               onClick={() => setActiveId(c.id)}
@@ -285,17 +378,38 @@ export function AiChat({ initialConversations }: { initialConversations: Convers
             </button>
           ))}
         </div>
-      </div>
+      </aside>
 
-      <div className="flex h-[70vh] flex-col rounded-xl border border-slate-800 bg-slate-900">
+      <section className="flex h-[72dvh] min-h-[440px] min-w-0 flex-col rounded-xl border border-slate-800 bg-slate-900 lg:min-h-[560px]">
         <div className="flex-1 overflow-y-auto p-4">
           {loadingHistory ? (
             <p className="text-sm text-slate-500">Yuklanmoqda...</p>
           ) : messages.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-slate-500">
-              <p>Masalan: &quot;Uzum kursi uchun 10 ta Reel g&apos;oya ber&quot;</p>
-              <p>&quot;Raqobatchilarni tekshir&quot;</p>
-              <p>&quot;Kelasi hafta content plan tuz&quot;</p>
+            <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-center py-3">
+              <div className="mb-5 text-center">
+                <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400/10 text-amber-300">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <h2 className="text-lg font-semibold text-white">Bugun nimadan boshlaymiz?</h2>
+                <p className="mt-1 text-sm text-slate-400">Vazifani tanlang — so‘rov tayyor bo‘ladi. Yuborishdan oldin o‘zingiz tahrir qilishingiz mumkin.</p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {QUICK_STARTS.map((item) => (
+                  <button
+                    key={item.title}
+                    type="button"
+                    disabled={!providerStatus.ready || isPending || processing}
+                    onClick={() => chooseQuickStart(item.prompt)}
+                    className="group rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-left transition hover:border-amber-400/35 hover:bg-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-100">
+                      <item.icon className="h-4 w-4 text-amber-300" /> {item.title}
+                    </span>
+                    <span className="block text-xs leading-5 text-slate-500">{item.detail}</span>
+                  </button>
+                ))}
+              </div>
+              {!providerStatus.ready && <p className="mt-3 text-center text-xs text-amber-200/80">Avval Railway’da AI provider kalitini sozlang.</p>}
             </div>
           ) : (
             <div className="flex flex-col gap-3">
@@ -353,9 +467,11 @@ export function AiChat({ initialConversations }: { initialConversations: Convers
           <div ref={bottomRef} />
         </div>
 
-        <div className="flex items-center gap-2 border-t border-slate-800 p-3">
+        <div className="flex items-end gap-2 border-t border-slate-800 p-3">
           <textarea
+            ref={textareaRef}
             value={input}
+            disabled={!providerStatus.ready}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -364,13 +480,14 @@ export function AiChat({ initialConversations }: { initialConversations: Convers
               }
             }}
             placeholder="Xabar yozing..."
-            rows={1}
-            className="flex-1 resize-none rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            rows={2}
+            className="flex-1 resize-none rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
           />
-          <Button size="icon" onClick={handleSend} disabled={isPending || processing || !input.trim()}>
+          <Button size="icon" onClick={handleSend} disabled={!providerStatus.ready || isPending || processing || !input.trim()}>
             <Send className="h-4 w-4" />
           </Button>
         </div>
+      </section>
       </div>
     </div>
   );

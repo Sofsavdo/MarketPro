@@ -15,7 +15,18 @@ const MAX_SPECIALIST_ITERATIONS = 6;
 const MAX_DIRECT_CHAT_ITERATIONS = 6;
 
 let client: Anthropic | null = null;
-function getClient() {
+function getClient(): Anthropic | null {
+  // Gemini can be selected explicitly for AI Department usage without
+  // requiring an Anthropic key. Default remains Anthropic with Gemini as
+  // fallback, preserving existing production behavior.
+  const requestedProvider = process.env.AI_DEPARTMENT_PROVIDER?.toLowerCase();
+  if (
+    requestedProvider === "gemini" ||
+    (!requestedProvider && !process.env.ANTHROPIC_API_KEY && Boolean(process.env.GEMINI_API_KEY))
+  ) {
+    return null;
+  }
+  if (!process.env.ANTHROPIC_API_KEY) return null;
   if (!client) {
     // This account's API key isn't scoped to a workspace on its own (an
     // org-level key), so Anthropic requires the workspace to be named

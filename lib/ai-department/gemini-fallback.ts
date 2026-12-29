@@ -2,13 +2,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI, type Content, type Part, type Tool as GeminiTool } from "@google/genai";
 
 /**
- * Emergency fallback for when the Anthropic API is unavailable (out of
- * credit, overloaded, rate-limited) — routes the same call through Gemini
- * instead, translating just enough of the request/response shape that the
+ * Provider adapter: uses Gemini directly when explicitly selected, or as a
+ * fallback when the Anthropic API is unavailable (out of credit, overloaded,
+ * rate-limited). It translates enough of the request/response shape that the
  * orchestrator/specialist loops in orchestrator.ts don't need to know which
- * provider actually answered. Only engages when GEMINI_API_KEY is set; with
- * it unset, any Anthropic failure surfaces exactly as it did before this
- * existed.
+ * provider actually answered. It engages when GEMINI_API_KEY is set, either
+ * as the selected provider or as a fallback. With no Gemini key, Anthropic
+ * failures surface directly.
  *
  * This is deliberately not a full multi-provider abstraction — it converts
  * only what AI_DEPARTMENT_TOOLS and the orchestrator's own delegate_to_agent
@@ -79,17 +79,10 @@ function toGeminiTools(tools: Anthropic.ToolUnion[]): GeminiTool[] {
   if (functionDeclarations.length > 0) {
     geminiTools.push({ functionDeclarations });
   } else if (hasWebSearch) {
-    // Gemini's built-in Google Search grounding tool is the closest match
-    // for Anthropic's hosted web_search — but the Gemini API rejects a
-    // request that combines a built-in tool with function declarations
-    // ("Built-in tools (google_search) and Function Calling cannot be
-    // combined in the same request"), and AI_DEPARTMENT_TOOLS always
-    // includes web_search alongside the persistence tools. Saving a
-    // specialist's work to the database matters far more than it being
-    // able to search the web, so function tools win whenever both are
-    // requested — googleSearch only applies on a call with no function
-    // tools at all (there currently isn't one, but this keeps the mapping
-    // correct if that changes).
+    // Gemini does not allow Google Search grounding and custom function
+    // declarations in the same request. Keep persistence tools available;
+    // callGemini adds an explicit system note so the model does not pretend
+    // it searched when this combination forced search off.
     geminiTools.push({ googleSearch: {} });
   }
   return geminiTools;
@@ -181,11 +174,20 @@ function fromGeminiResponse(response: {
 async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
   if (!process.env.GEMINI_API_KEY) throw new Error("AI provayder sozlanmagan. Railway Variables’da GEMINI_API_KEY yoki amaldagi ANTHROPIC_API_KEY kiriting.");
   const ai = getGenAI();
-  // gemini-2.5-flash was retired for new API keys (a fresh key now gets a
-  // 404 telling it to use gemini-3.6-flash instead) — see GEMINI_MODEL to
-  // override without a redeploy if Google retires this one too.
+  // Keep this default aligned with the supported model for the configured
+  // Gemini API key; override it in Railway with GEMINI_MODEL if needed.
   const model = process.env.GEMINI_MODEL || "gemini-3.6-flash";
   const tools = toGeminiTools(params.tools);
+  const hasSearch = params.tools.some(
+    (tool) => "type" in tool && typeof tool.type === "string" && tool.type.startsWith("web_search"),
+  );
+  const hasCustomFunctions = params.tools.some(
+    (tool) => !("type" in tool && typeof tool.type === "string" && tool.type.startsWith("web_search")),
+  );
+  const searchCapabilityNote =
+    hasSearch && hasCustomFunctions
+      ? "\n\n=== GEMINI PROVIDER LIMIT ===\nUshbu so‘rovda saqlash/yangilash funksiyalari ham bor. Gemini API qidiruvni bu funksiyalar bilan birga yoqmaydi, shu sabab bu chaqiruvda jonli web qidiruv mavjud emas. Joriy fakt, raqobatchi yoki trendni qidirgan deb da’vo qilma va manbasiz yangilikni fakt sifatida bermagin; keyingi so‘rovda faqat qidiruv kerak bo‘lsa, uni alohida tekshirish zarurligini aniq ayt.\n"
+      : "";
 
   let response;
   try {
@@ -193,7 +195,7 @@ async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
       model,
       contents: toGeminiContents(params.messages),
       config: {
-        systemInstruction: params.system,
+        systemInstruction: `${params.system}${searchCapabilityNote}`,
         tools: tools.length > 0 ? tools : undefined,
         maxOutputTokens: params.max_tokens,
       },
@@ -217,9 +219,19 @@ async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
  * calling loop doesn't need to know which provider answered.
  */
 export async function createMessageWithFallback(
-  anthropic: Anthropic,
+  anthropic: Anthropic | null,
   params: CreateMessageParams,
 ): Promise<ModelResponse> {
+  const preferredProvider = (
+    process.env.AI_DEPARTMENT_PROVIDER ?? (anthropic ? "anthropic" : "gemini")
+  ).toLowerCase();
+  if (preferredProvider === "gemini") return callGemini(params);
+  if (preferredProvider !== "anthropic") {
+    throw new Error("AI_DEPARTMENT_PROVIDER qiymati 'anthropic' yoki 'gemini' bo‘lishi kerak.");
+  }
+  if (!anthropic) {
+    throw new Error("Anthropic client sozlanmagan. AI_DEPARTMENT_PROVIDER yoki API kalitini tekshiring.");
+  }
   try {
     const response = await anthropic.messages.create({
       model: params.model,

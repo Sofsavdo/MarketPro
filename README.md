@@ -30,7 +30,11 @@ npm run dev
    `auth.users` uchun profil yaratish trigger'ini o'rnatadi.
 3. Ixtiyoriy: `supabase/seed.sql` — namunaviy kurs katalogini (7 yo'nalish, 2 tasi to'liq
    dastur bilan) yuklaydi.
-4. **Authentication → Sign In / Providers** bo'limida **Phone** provider'ni yoqing (email
+4. Production loyihada `supabase/migrations/` ichidagi migratsiyalarni sana bo‘yicha
+   ketma-ket qo‘llang. Mavjud loyiha uchun faqat hali qo‘llanmagan migration’larni ishlating;
+   `202612290001_personal_brand_content_department.sql` AI rollari, brand memory, raqib
+   kuzatuvlari va boshlang‘ich kontent g‘oyalarini yangilaydi.
+5. **Authentication → Sign In / Providers** bo'limida **Phone** provider'ni yoqing (email
    emas — ro'yxatdan o'tish faqat telefon raqam + parol orqali). SMS orqali tasdiqlashni
    talab qilmaslik uchun **Authentication → Sign In / Providers → Phone → Enable phone
    confirmations**'ni o'chirib qo'ying (aks holda har bir ro'yxatdan o'tishda SMS OTP
@@ -51,6 +55,12 @@ Railway Next.js loyihasini Nixpacks orqali avtomatik aniqlaydi — alohida Docke
      Click/Payme to'lovdan keyin foydalanuvchini noto'g'ri manzilga qaytaradi.
    - `CLICK_SERVICE_ID`, `CLICK_MERCHANT_ID`, `CLICK_SECRET_KEY`, `PAYME_MERCHANT_ID`,
      `PAYME_SECRET_KEY` — to'lov provayderlari ulanganda.
+   - AI Department uchun ixtiyoriy `GEMINI_API_KEY`. `AI_DEPARTMENT_PROVIDER=anthropic`
+     standart holatda Anthropic'ni ishlatadi va tegishli API xatolarida Gemini'ga o'tadi.
+     `AI_DEPARTMENT_PROVIDER=gemini` qo'yilsa Anthropic kalitisiz Gemini bevosita ishlaydi;
+     model nomi kerak bo'lsa `GEMINI_MODEL` bilan belgilanadi. Gemini'da custom DB amallari
+     bilan bir vaqtda live Google Search ishlamaydi, shuning uchun joriy bozor/raqib
+     tadqiqotida manba ko'rsatish uchun Anthropic provider'ni qoldiring.
 3. Railway `npm install` → `npm run build` → `npm run start`ni avtomatik ishga tushiradi.
    `next start` `$PORT` muhit o'zgaruvchisini o'zi o'qiydi (Railway buni avtomatik beradi),
    qo'shimcha sozlash shart emas.
