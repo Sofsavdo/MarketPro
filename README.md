@@ -55,12 +55,9 @@ Railway Next.js loyihasini Nixpacks orqali avtomatik aniqlaydi — alohida Docke
      Click/Payme to'lovdan keyin foydalanuvchini noto'g'ri manzilga qaytaradi.
    - `CLICK_SERVICE_ID`, `CLICK_MERCHANT_ID`, `CLICK_SECRET_KEY`, `PAYME_MERCHANT_ID`,
      `PAYME_SECRET_KEY` — to'lov provayderlari ulanganda.
-   - AI Department uchun ixtiyoriy `GEMINI_API_KEY`. `AI_DEPARTMENT_PROVIDER=anthropic`
-     standart holatda Anthropic'ni ishlatadi va tegishli API xatolarida Gemini'ga o'tadi.
-     `AI_DEPARTMENT_PROVIDER=gemini` qo'yilsa Anthropic kalitisiz Gemini bevosita ishlaydi;
-     model nomi kerak bo'lsa `GEMINI_MODEL` bilan belgilanadi. Gemini'da custom DB amallari
-     bilan bir vaqtda live Google Search ishlamaydi, shuning uchun joriy bozor/raqib
-     tadqiqotida manba ko'rsatish uchun Anthropic provider'ni qoldiring.
+   - AI Department uchun `GEMINI_API_KEY`; kerak bo‘lsa model nomi `GEMINI_MODEL`
+     bilan belgilanadi. Gemini custom DB amallari bilan bir vaqtda live Google Search
+     ishlatmaydi; bunday so‘rovlarda agent manbasiz joriy faktni da’vo qilmasligi kerak.
 3. Railway `npm install` → `npm run build` → `npm run start`ni avtomatik ishga tushiradi.
    `next start` `$PORT` muhit o'zgaruvchisini o'zi o'qiydi (Railway buni avtomatik beradi),
    qo'shimcha sozlash shart emas.

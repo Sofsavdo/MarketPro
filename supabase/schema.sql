@@ -1141,8 +1141,8 @@ create table if not exists public.ai_tasks (
 );
 alter table public.ai_tasks enable row level security;
 
--- One row per chat thread; messages is the full Anthropic message array
--- (role/content), replayed as conversation history on each turn.
+-- One row per chat thread; messages stores the provider-neutral role/content
+-- transcript, replayed as conversation history on each turn.
 create table if not exists public.ai_conversations (
   id uuid primary key default gen_random_uuid(),
   title text,
