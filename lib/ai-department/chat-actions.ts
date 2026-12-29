@@ -40,7 +40,20 @@ export async function getConversation(id: string) {
   await requireAdmin();
   const admin = await createAdminClient();
   const { data } = await admin.from("ai_conversations").select("*").eq("id", id).maybeSingle();
-  return data;
+  if (!data?.processing || Date.now() - new Date(data.updated_at).getTime() < 20 * 60 * 1000) return data;
+
+  const messages = (data.messages as unknown as AiMessage[]) ?? [];
+  messages.push({
+    role: "assistant",
+    content: "Bu topshiriq serverda yakunlanmay qolgan. Xabar saqlangan — davom ettirish uchun qayta yuboring.",
+  });
+  const { error } = await admin
+    .from("ai_conversations")
+    .update({ messages: messages as unknown as never, processing: false, live_specialist_runs: [] as unknown as never })
+    .eq("id", id)
+    .eq("processing", true);
+  if (error) throw error;
+  return { ...data, messages, processing: false, live_specialist_runs: [] };
 }
 
 /**
@@ -130,6 +143,7 @@ async function runTurnInBackground(
       })
       .eq("id", conversationId);
   } catch (err) {
+    console.error("[ai-department] turn failed:", err);
     // runOrchestrator mutates `messages` as it goes — if it threw mid-loop
     // (e.g. a specialist's own call failed after the orchestrator's
     // delegation turn was already appended), the array can already end on

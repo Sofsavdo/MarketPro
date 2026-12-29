@@ -74,7 +74,7 @@ export async function getAiProviderStatus() {
     provider: "Gemini",
     ready: hasGemini,
     detail: hasGemini
-      ? `Tayyor · ${process.env.GEMINI_MODEL || "gemini-3.6-flash"}`
+      ? `Tayyor · ${process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"} · zaxira model avtomatik`
       : "Railway Variables’da GEMINI_API_KEY sozlang",
   };
 }

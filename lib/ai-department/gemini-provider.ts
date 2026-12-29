@@ -2,10 +2,8 @@ import { GoogleGenAI, type Content, type Part, type Tool as GeminiTool } from "@
 import type { AiContentBlock, AiMessage, AiTool, AiFunctionTool } from "@/lib/ai-department/types";
 
 /**
- * Gemini-only provider adapter. It translates enough of the internal message shape that the
- * orchestrator/specialist loops in orchestrator.ts don't need to know which
- * provider actually answered. It engages when GEMINI_API_KEY is set, either
- * orchestrator and specialist loops do not need to know provider-specific details.
+ * Gemini-only provider adapter. It translates the persisted conversation and
+ * tool-call format used by the orchestrator into Gemini API requests.
  *
  * This is deliberately not a full multi-provider abstraction — it converts
  * only what AI_DEPARTMENT_TOOLS and the orchestrator's own delegate_to_agent
@@ -113,7 +111,7 @@ function toGeminiContents(messages: AiMessage[]): Content[] {
 }
 
 function fromGeminiResponse(response: {
-  candidates?: { content?: Content }[];
+  candidates?: { content?: Content; finishReason?: string }[];
 }): ModelResponse {
   const parts = response.candidates?.[0]?.content?.parts ?? [];
   const content: AiContentBlock[] = [];
@@ -133,6 +131,15 @@ function fromGeminiResponse(response: {
     }
   }
 
+  if (content.length === 0) {
+    const finishReason = response.candidates?.[0]?.finishReason;
+    throw new Error(
+      finishReason
+        ? `Gemini matn qaytarmadi (finishReason: ${finishReason}). Qisqaroq topshiriq yuboring.`
+        : "Gemini bo‘sh javob qaytardi. Qayta yuboring.",
+    );
+  }
+
   return {
     content,
     stop_reason: toolCallCount > 0 ? "tool_use" : "end_turn",
@@ -142,9 +149,9 @@ function fromGeminiResponse(response: {
 async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
   if (!process.env.GEMINI_API_KEY) throw new Error("AI yordamchi uchun Railway Variables’da GEMINI_API_KEY sozlanmagan.");
   const ai = getGenAI();
-  // Keep this default aligned with the supported model for the configured
-  // Gemini API key; override it in Railway with GEMINI_MODEL if needed.
-  const model = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+  const primaryModel = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const fallbackModel = primaryModel === "gemini-3.5-flash-lite" ? "gemini-3.6-flash" : "gemini-3.5-flash-lite";
+  const models = [...new Set([primaryModel, fallbackModel])];
   const tools = toGeminiTools(params.tools);
   const hasSearch = params.tools.some(
     (tool) => "type" in tool && typeof tool.type === "string" && tool.type.startsWith("web_search"),
@@ -157,26 +164,36 @@ async function callGemini(params: CreateMessageParams): Promise<ModelResponse> {
       ? "\n\n=== GEMINI PROVIDER LIMIT ===\nUshbu so‘rovda saqlash/yangilash funksiyalari ham bor. Gemini API qidiruvni bu funksiyalar bilan birga yoqmaydi, shu sabab bu chaqiruvda jonli web qidiruv mavjud emas. Joriy fakt, raqobatchi yoki trendni qidirgan deb da’vo qilma va manbasiz yangilikni fakt sifatida bermagin; keyingi so‘rovda faqat qidiruv kerak bo‘lsa, uni alohida tekshirish zarurligini aniq ayt.\n"
       : "";
 
-  let response;
-  try {
-    response = await ai.models.generateContent({
-      model,
-      contents: toGeminiContents(params.messages),
-      config: {
-        systemInstruction: `${params.system}${searchCapabilityNote}`,
-        tools: tools.length > 0 ? tools : undefined,
-        maxOutputTokens: params.max_tokens,
-      },
-    });
-  } catch (error) {
+  let lastError: unknown;
+  for (let index = 0; index < models.length; index++) {
+    const model = models[index];
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: toGeminiContents(params.messages),
+        config: {
+          systemInstruction: `${params.system}${searchCapabilityNote}`,
+          tools: tools.length > 0 ? tools : undefined,
+          maxOutputTokens: params.max_tokens,
+          httpOptions: { timeout: 15_000 },
+        },
+      });
+      return fromGeminiResponse(response);
+    } catch (error) {
+      lastError = error;
     const detail = error instanceof Error ? error.message : "noma’lum xato";
     if (/api key|api_key|x-api-key|unauthorized|permission denied/i.test(detail)) {
       throw new Error("Gemini API kaliti yaroqsiz yoki ruxsatsiz. Railway Variables’dagi GEMINI_API_KEY qiymatini tekshiring; kalitni chatga yubormang.");
     }
-    throw error;
+      const status = typeof error === "object" && error !== null && "status" in error
+        ? Number((error as { status?: unknown }).status)
+        : NaN;
+      const retryable = [404, 429, 500, 502, 503, 504].includes(status);
+      if (!retryable || index === models.length - 1) throw error;
+      console.warn(`[ai-department] Gemini ${model} returned ${status}; trying ${models[index + 1]}.`);
+    }
   }
-
-  return fromGeminiResponse(response);
+  throw lastError instanceof Error ? lastError : new Error("Gemini javob bermadi.");
 }
 
 /**
