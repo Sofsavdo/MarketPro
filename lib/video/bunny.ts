@@ -16,6 +16,27 @@ function requireEnv(name: string): string {
 
 const STREAM_API_BASE = "https://video.bunnycdn.com/library";
 
+/** Verify a stored video belongs to the configured library and is playable. */
+export async function isBunnyVideoPlayable(videoId: string): Promise<boolean> {
+  const libraryId = process.env.BUNNY_STREAM_LIBRARY_ID?.trim();
+  const apiKey = process.env.BUNNY_STREAM_API_KEY?.trim();
+  const tokenKey = process.env.BUNNY_STREAM_TOKEN_AUTH_KEY?.trim();
+  if (!libraryId || !apiKey || !tokenKey || !/^[0-9a-f-]{36}$/i.test(videoId)) return false;
+  try {
+    const response = await fetch(`${STREAM_API_BASE}/${libraryId}/videos/${videoId}`, {
+      headers: { AccessKey: apiKey, Accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+      cache: "no-store",
+    });
+    if (!response.ok) return false;
+    const video = await response.json() as { status?: number; availableResolutions?: string };
+    if (video.status === 5 || video.status === 6 || video.status === 8) return false;
+    return video.status === 3 || video.status === 4 || Boolean(video.availableResolutions?.trim());
+  } catch {
+    return false;
+  }
+}
+
 export type BunnyStreamConfigStatus = {
   libraryConfigured: boolean;
   apiKeyConfigured: boolean;

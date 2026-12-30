@@ -1,5 +1,6 @@
 import { unstable_cache, updateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
+import { isBunnyVideoPlayable } from "@/lib/video/bunny";
 
 export type CourseSaleReadiness = {
   ready: boolean;
@@ -53,6 +54,17 @@ async function fetchCourseSaleReadiness(courseId: string): Promise<CourseSaleRea
   const missingLessons = lessons
     .filter((lesson) => !isLessonReady(lesson))
     .map((lesson) => ({ id: lesson.id, title: lesson.title_uz || "Nomsiz dars" }));
+  // Only contact Bunny once all videos have been attached. The cached
+  // readiness result also limits external requests during checkout.
+  if (course.slug === "uzum-market" && missingLessons.length === 0) {
+    for (let i = 0; i < lessons.length; i += 4) {
+      const batch = lessons.slice(i, i + 4);
+      const playable = await Promise.all(batch.map(l => isBunnyVideoPlayable(l.bunny_video_id!)));
+      batch.forEach((lesson, index) => {
+        if (!playable[index]) missingLessons.push({ id: lesson.id, title: lesson.title_uz || "Nomsiz dars" });
+      });
+    }
+  }
   return {
     ready: missingLessons.length === 0,
     totalLessons: lessons.length,

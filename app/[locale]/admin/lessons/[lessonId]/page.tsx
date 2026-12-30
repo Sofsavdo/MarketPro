@@ -91,7 +91,7 @@ export default async function AdminLessonEditPage({
 
       <h2 className="mt-8 text-xl font-semibold text-white">Dars videosi</h2>
       <p className="mt-1 text-sm text-slate-500">
-        Ixtiyoriy — faqat matn/material bilan ham dars bo&apos;lishi mumkin.
+        Uzum Market kursi sotuvga tayyor bo‘lishi uchun har bir dars videosi Bunny’da ijro etiladigan holatda bo‘lishi kerak.
       </p>
       <div className="mt-4 max-w-2xl"><BunnyConnectionCheck /></div>
       <div className="mt-4 max-w-md">
