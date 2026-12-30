@@ -127,6 +127,15 @@ export async function isLessonLocked(
 
   const supabase = await createClient();
 
+  const { data: currentLesson } = await supabase
+    .from("lessons").select("id").eq("course_id", courseId)
+    .eq("order_index", orderIndex).maybeSingle();
+  if (currentLesson) {
+    const { data: currentProgress } = await supabase.from("user_progress")
+      .select("completed").eq("user_id", userId).eq("lesson_id", currentLesson.id).maybeSingle();
+    if (currentProgress?.completed) return false;
+  }
+
   const { data: previousLesson } = await supabase
     .from("lessons")
     .select("id")
@@ -151,7 +160,9 @@ export async function isLessonLocked(
     .select("id", { count: "exact", head: true })
     .eq("lesson_id", previousLesson.id);
 
-  if (questionCount && questionCount > 0 && !progress.quiz_passed) {
+  // Existing completions from before a quiz was added have a null result.
+  // New completions still require a passed quiz in completeLesson().
+  if (questionCount && questionCount > 0 && progress.quiz_passed === false) {
     return true;
   }
 
@@ -188,6 +199,10 @@ export async function getLessonLockStates(
   const lessonsWithQuiz = new Set((quizRows ?? []).map((row) => row.lesson_id));
 
   for (const lesson of lessons) {
+    if (progressByLesson.get(lesson.id)?.completed) {
+      lockStates.set(lesson.id, false);
+      continue;
+    }
     if (lesson.order_index === 0) {
       lockStates.set(lesson.id, false);
       continue;
@@ -202,7 +217,7 @@ export async function getLessonLockStates(
     const previousProgress = progressByLesson.get(previousLesson.id);
     const locked =
       !previousProgress?.completed ||
-      (lessonsWithQuiz.has(previousLesson.id) && !previousProgress.quiz_passed);
+      (lessonsWithQuiz.has(previousLesson.id) && previousProgress.quiz_passed === false);
     lockStates.set(lesson.id, locked);
   }
 

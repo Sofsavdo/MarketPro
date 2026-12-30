@@ -13,6 +13,11 @@ const readinessTag = (courseId: string) => `course-sale-readiness-${courseId}`;
 
 async function fetchCourseSaleReadiness(courseId: string): Promise<CourseSaleReadiness> {
   const admin = await createAdminClient();
+  const { data: course, error: courseError } = await admin
+    .from("courses").select("slug").eq("id", courseId).maybeSingle();
+  if (courseError || !course) {
+    return { ready: false, totalLessons: 0, readyLessons: 0, missingLessons: [], lookupFailed: true };
+  }
   const { data: lessons, error: lessonsError } = await admin
     .from("lessons")
     .select("id, title_uz, bunny_video_id, content_uz")
@@ -40,6 +45,7 @@ async function fetchCourseSaleReadiness(courseId: string): Promise<CourseSaleRea
       .map((material) => material.lesson_id),
   );
   const isLessonReady = (lesson: (typeof lessons)[number]) =>
+    course.slug === "uzum-market" ? Boolean(lesson.bunny_video_id?.trim()) :
     Boolean(lesson.bunny_video_id?.trim()) ||
     (typeof lesson.content_uz === "string" && lesson.content_uz.trim().length > 0) ||
     lessonsWithMaterials.has(lesson.id);

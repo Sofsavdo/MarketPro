@@ -212,7 +212,7 @@ export function LessonPlayer({
       )}
 
       {content && (
-        <div className="prose prose-invert prose-slate max-w-none text-slate-300">{content}</div>
+        <div className="whitespace-pre-line leading-7 text-slate-300">{content}</div>
       )}
 
       {!videoEmbedUrl && !content && materials.length === 0 && (
