@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CheckCircle2, XCircle, FileText, Presentation, Image as ImageIcon, Link as LinkIcon, Download, ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { VideoWatermark, BrandWatermark } from "@/components/course/video-watermark";
+import { SecureHlsVideo } from "@/components/course/secure-hls-video";
 
 interface Question {
   id: string;
@@ -34,6 +35,7 @@ export function LessonPlayer({
   courseSlug,
   lessonId,
   videoEmbedUrl,
+  secureHlsUrl,
   content,
   questions,
   alreadyCompleted,
@@ -50,6 +52,7 @@ export function LessonPlayer({
   lessonId: string;
   /** Pre-signed Bunny Stream embed URL (see lib/video/bunny.ts), or undefined for a text-only lesson. */
   videoEmbedUrl?: string;
+  secureHlsUrl?: string;
   content?: string;
   questions: Question[];
   alreadyCompleted: boolean;
@@ -69,7 +72,7 @@ export function LessonPlayer({
   const router = useRouter();
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  const [videoWatched, setVideoWatched] = useState(alreadyCompleted || !videoEmbedUrl);
+  const [videoWatched, setVideoWatched] = useState(alreadyCompleted || (!videoEmbedUrl && !secureHlsUrl));
   const [videoError, setVideoError] = useState(false);
 
   // Bunny's embed player speaks the player.js postMessage protocol
@@ -132,7 +135,7 @@ export function LessonPlayer({
   // materials) — nothing was actually taught, so it must not be
   // completable just by clicking through; that would silently unlock the
   // next lesson for a student who learned nothing here.
-  const lessonNotReady = !videoEmbedUrl && !content && materials.length === 0;
+  const lessonNotReady = !videoEmbedUrl && !secureHlsUrl && !content && materials.length === 0;
   const canComplete =
     videoWatched && (!hasQuiz || quizResult === "passed") && !alreadyCompleted && !lessonNotReady;
 
@@ -187,7 +190,8 @@ export function LessonPlayer({
 
   return (
     <div className="mt-8 space-y-8">
-      {videoEmbedUrl && (
+      {secureHlsUrl && <SecureHlsVideo url={secureHlsUrl} watermark={watermarkText} onEnded={() => setVideoWatched(true)} />}
+      {!secureHlsUrl && videoEmbedUrl && (
         <div className="relative aspect-video overflow-hidden rounded-2xl border border-slate-800 bg-black">
           {videoError ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-slate-500">
@@ -215,7 +219,7 @@ export function LessonPlayer({
         <div className="whitespace-pre-line leading-7 text-slate-300">{content}</div>
       )}
 
-      {!videoEmbedUrl && !content && materials.length === 0 && (
+      {!videoEmbedUrl && !secureHlsUrl && !content && materials.length === 0 && (
         <div className="flex aspect-video items-center justify-center rounded-2xl border border-dashed border-slate-800 text-slate-600">
           {t("videoComingSoon")}
         </div>

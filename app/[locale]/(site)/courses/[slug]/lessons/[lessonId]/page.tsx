@@ -8,6 +8,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import type { Locale } from "@/i18n/routing";
 import { LessonPlayer } from "@/components/course/lesson-player";
 import { getBunnyEmbedUrlSafe } from "@/lib/video/bunny";
+import { privateHlsId } from "@/lib/video/private-hls";
 import { LessonComments } from "@/components/course/lesson-comments";
 import { submitLessonComment } from "@/lib/lms/reviews-actions";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
@@ -143,6 +144,7 @@ export default async function LessonPage({
           videoEmbedUrl={
             lesson.bunny_video_id ? (getBunnyEmbedUrlSafe(lesson.bunny_video_id) ?? undefined) : undefined
           }
+          secureHlsUrl={privateHlsId(lesson.video_url) ? `/api/lessons/${lesson.id}/hls` : undefined}
           content={localizedField(lesson, "content", locale) ?? undefined}
           questions={(questions ?? []).map((q) => ({
             id: q.id,

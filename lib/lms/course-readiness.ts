@@ -1,6 +1,7 @@
 import { unstable_cache, updateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { isBunnyVideoPlayable } from "@/lib/video/bunny";
+import { privateHlsId, isPrivateHlsPlayable } from "@/lib/video/private-hls";
 
 export type CourseSaleReadiness = {
   ready: boolean;
@@ -21,7 +22,7 @@ async function fetchCourseSaleReadiness(courseId: string): Promise<CourseSaleRea
   }
   const { data: lessons, error: lessonsError } = await admin
     .from("lessons")
-    .select("id, title_uz, bunny_video_id, content_uz")
+    .select("id, title_uz, bunny_video_id, video_url, content_uz")
     .eq("course_id", courseId)
     .order("order_index", { ascending: true });
 
@@ -46,7 +47,8 @@ async function fetchCourseSaleReadiness(courseId: string): Promise<CourseSaleRea
       .map((material) => material.lesson_id),
   );
   const isLessonReady = (lesson: (typeof lessons)[number]) =>
-    course.slug === "uzum-market" ? Boolean(lesson.bunny_video_id?.trim()) :
+    course.slug === "uzum-market" ? Boolean(privateHlsId(lesson.video_url) || lesson.bunny_video_id?.trim()) :
+    Boolean(privateHlsId(lesson.video_url)) ||
     Boolean(lesson.bunny_video_id?.trim()) ||
     (typeof lesson.content_uz === "string" && lesson.content_uz.trim().length > 0) ||
     lessonsWithMaterials.has(lesson.id);
@@ -59,7 +61,10 @@ async function fetchCourseSaleReadiness(courseId: string): Promise<CourseSaleRea
   if (course.slug === "uzum-market" && missingLessons.length === 0) {
     for (let i = 0; i < lessons.length; i += 4) {
       const batch = lessons.slice(i, i + 4);
-      const playable = await Promise.all(batch.map(l => isBunnyVideoPlayable(l.bunny_video_id!)));
+      const playable = await Promise.all(batch.map(l => {
+        const packageId = privateHlsId(l.video_url);
+        return packageId ? isPrivateHlsPlayable(l.id, packageId) : isBunnyVideoPlayable(l.bunny_video_id!);
+      }));
       batch.forEach((lesson, index) => {
         if (!playable[index]) missingLessons.push({ id: lesson.id, title: lesson.title_uz || "Nomsiz dars" });
       });

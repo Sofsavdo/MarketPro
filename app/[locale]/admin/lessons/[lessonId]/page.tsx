@@ -13,7 +13,9 @@ import {
   addLessonMaterial,
   deleteLessonMaterial,
 } from "@/lib/lms/admin-actions";
-import { VideoUploadField } from "@/components/admin/video-upload-field";
+import { PrivateHlsUpload } from "@/components/admin/private-hls-upload";
+import { SecureHlsVideo } from "@/components/course/secure-hls-video";
+import { privateHlsId } from "@/lib/video/private-hls";
 import { DeleteVideoButton } from "@/components/admin/delete-video-button";
 import { ConfirmDeleteForm } from "@/components/admin/confirm-delete-form";
 import { getBunnyEmbedUrlSafe } from "@/lib/video/bunny";
@@ -91,12 +93,15 @@ export default async function AdminLessonEditPage({
 
       <h2 className="mt-8 text-xl font-semibold text-white">Dars videosi</h2>
       <p className="mt-1 text-sm text-slate-500">
-        Uzum Market kursi sotuvga tayyor bo‘lishi uchun har bir dars videosi Bunny’da ijro etiladigan holatda bo‘lishi kerak.
+        Yopiq video papkasini tayyorlab yuklang. Eski Bunny videolari saqlanadi.
       </p>
-      <div className="mt-4 max-w-2xl"><BunnyConnectionCheck /></div>
+      <div className="mt-4 max-w-2xl"><PrivateHlsUpload lessonId={lessonId} /></div>
       <div className="mt-4 max-w-md">
-        {lesson.bunny_video_id ? (
+        {privateHlsId(lesson.video_url) ? (
+          <SecureHlsVideo url={`/api/lessons/${lesson.id}/hls`} />
+        ) : lesson.bunny_video_id ? (
           <div className="space-y-2">
+            <BunnyConnectionCheck />
             {(() => {
               const embedUrl = getBunnyEmbedUrlSafe(lesson.bunny_video_id);
               return embedUrl ? (
@@ -117,9 +122,7 @@ export default async function AdminLessonEditPage({
             })()}
             <DeleteVideoButton action={removeLessonVideo.bind(null, lessonId)} />
           </div>
-        ) : (
-          <VideoUploadField lessonId={lessonId} />
-        )}
+        ) : null}
       </div>
 
       <form action={updateLessonWithId} className="mt-8 max-w-2xl space-y-6">
