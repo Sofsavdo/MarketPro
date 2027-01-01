@@ -45,7 +45,7 @@ async function getPublicIntroPreview(firstLessonId: string) {
   // The public preview must be the same first lesson that a newly enrolled
   // student sees. Requiring an explicit intro title avoids exposing another
   // lesson if the course order is changed later.
-  if (!lesson || lesson.order_index !== 0 || !/tanish/i.test(lesson.title_uz ?? "")) return null;
+  if (!lesson || !lesson.is_free_preview || !/tanish(?:uv|tiruv)/i.test(lesson.title_uz ?? "")) return null;
 
   const hlsPackageId = privateHlsId(lesson.video_url);
   const bunnyEmbedUrl = lesson.bunny_video_id
@@ -72,17 +72,40 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   ]);
   const firstCourse = courses[0];
   const courseModules = firstCourse ? await getCourseModulesWithLessons(firstCourse.id) : [];
-  const firstLesson = courseModules.flatMap((module) => module.lessons)[0] ?? null;
-  const introPreview = firstLesson ? await getPublicIntroPreview(firstLesson.id) : null;
+  const introLesson = courseModules.flatMap((module) => module.lessons)
+    .find((lesson) => lesson.is_free_preview && /tanish(?:uv|tiruv)/i.test(lesson.title_uz ?? "")) ?? null;
+  const introPreview = introLesson ? await getPublicIntroPreview(introLesson.id) : null;
 
   const blockByKey = new Map(blocks.map((block) => [block.key, block]));
   const isVisible = (key: string) => blocks.find((block) => block.key === key)?.isVisible ?? false;
-  const hero = localizedBlockContent<"hero">(blockByKey.get("hero"), locale) as HeroContent | null;
-  const features = localizedBlockContent<"features">(blockByKey.get("features"), locale) as FeaturesContent | null;
-  const coursesCarousel = localizedBlockContent<"courses_carousel">(
+  const storedHero = localizedBlockContent<"hero">(blockByKey.get("hero"), locale) as HeroContent | null;
+  const hero = locale === "uz" && storedHero
+    ? { ...storedHero, subtitle: "4 modul, 22 ta video dars. Mahsulot tanlash, Uzum Seller’da do‘kon va kartochka yaratish, buyurtmalarni bajarish hamda reklamani tahlil qilishni o‘zingizga qulay vaqtda o‘rganing." }
+    : storedHero;
+  const storedFeatures = localizedBlockContent<"features">(blockByKey.get("features"), locale) as FeaturesContent | null;
+  const features = locale === "uz" && storedFeatures
+    ? {
+        ...storedFeatures,
+        title: "Kursda oladigan amaliy ko‘nikmalaringiz",
+        items: [
+          { title: "Mahsulot va hisob-kitob", desc: "Talabni tekshirish, mahsulot tanlash va xarajatlarni hisoblashni o‘rganing." },
+          { title: "Seller’da amaliyot", desc: "Do‘kon ochish, kartochka tayyorlash va buyurtmalarni bajarishni ko‘ring." },
+          { title: "Video va andozalar", desc: "22 ta darsni o‘z vaqtingizda o‘ting, amaliy materiallardan foydalaning." },
+          { title: "Telegram’da yordam", desc: "Kurs yoki to‘lov bo‘yicha savolingizni admin guruhida bering." },
+        ],
+      }
+    : storedFeatures;
+  const storedCoursesCarousel = localizedBlockContent<"courses_carousel">(
     blockByKey.get("courses_carousel"),
     locale,
   ) as CoursesCarouselContent | null;
+  const coursesCarousel = locale === "uz" && storedCoursesCarousel
+    ? {
+        ...storedCoursesCarousel,
+        title: "Uzum Market’da savdoni o‘rganing",
+        subtitle: "Bitta boshlang‘ich tarifda 4 modul, 22 ta video dars, amaliy andozalar va Telegram’da admin yordami.",
+      }
+    : storedCoursesCarousel;
   const testimonials = localizedBlockContent<"testimonials">(
     blockByKey.get("testimonials"),
     locale,
@@ -95,7 +118,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     blockByKey.get("guarantee"),
     locale,
   ) as GuaranteeContent | null;
-  const faq = localizedBlockContent<"faq">(blockByKey.get("faq"), locale) as FaqContent | null;
+  const storedFaq = localizedBlockContent<"faq">(blockByKey.get("faq"), locale) as FaqContent | null;
+  const faq = locale === "uz" && storedFaq
+    ? {
+        ...storedFaq,
+        title: "Ko‘p so‘raladigan savollar",
+        items: [
+          { q: "Kurs kimlar uchun?", a: "Uzum Market’da ilk do‘konini ochmoqchi bo‘lganlar va mavjud savdosini marketplace’ga olib chiqmoqchi bo‘lganlar uchun." },
+          { q: "Kursda nimalar bor?", a: "4 modul va 22 ta video dars: mahsulot tanlashdan Seller’dagi amaliy bosqichlar va savdo tahliligacha. Darslar hamda amaliy andozalar o‘quvchi kabinetida joylanadi." },
+          { q: "Bepul ko‘rish mumkin bo‘lgan dars bormi?", a: introPreview ? "Faqat tanishtiruv videosi bepul. Qolgan darslar kurs xarid qilingandan keyin ochiladi." : "Hozircha bepul ochiq dars joylanmagan. Tanishtiruv videosi qo‘shilgach, faqat o‘sha video bepul ko‘riladi; qolgan darslar xariddan keyin ochiladi." },
+          { q: "Kursni qachon boshlayman?", a: "To‘lov tasdiqlangach kurs o‘quvchi kabinetingizda ochiladi. Darslarni telefon yoki kompyuterdan o‘zingizga qulay vaqtda ko‘rasiz." },
+          { q: "Savolim yoki to‘lovda muammo bo‘lsa kimga yozaman?", a: "Telegram’dagi qo‘llab-quvvatlash guruhida adminga yozing yoki +998 33 445 36 36 raqamiga qo‘ng‘iroq qiling." },
+        ],
+      }
+    : storedFaq;
   const gallery = localizedBlockContent<"gallery">(blockByKey.get("gallery"), locale) as GalleryContent | null;
   const firstCourseHref = firstCourse ? `/courses/${firstCourse.slug}` : "/courses";
   const firstCourseTitle = firstCourse ? localizedField(firstCourse, "title", locale) : null;
@@ -158,7 +194,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               </div>
             </div>
 
-            <div id="free-preview" className="min-w-0 scroll-mt-24 xl:pl-2">
+            {introPreview ? <div id="free-preview" className="min-w-0 scroll-mt-24 xl:pl-2">
               <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111e30] shadow-2xl shadow-black/20">
                 <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -167,15 +203,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     </span>
                     <div className="min-w-0">
                       <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-lime-300 sm:text-[11px]">Bepul tanishuv darsi</p>
-                      <p className="truncate text-sm font-semibold text-white">{introPreview?.title ?? "Kurs bilan tanishing"}</p>
+                      <p className="truncate text-sm font-semibold text-white">{introPreview.title}</p>
                     </div>
                   </div>
                   <span className="shrink-0 rounded-full border border-lime-300/25 px-2.5 py-1 text-[10px] font-semibold text-lime-200 sm:text-xs">Ochiq dars</span>
                 </div>
                 <div className="relative aspect-video overflow-hidden bg-black">
-                  {introPreview?.secureHlsUrl ? (
+                  {introPreview.secureHlsUrl ? (
                     <SecureHlsVideo url={introPreview.secureHlsUrl} />
-                  ) : introPreview?.embedUrl ? (
+                  ) : introPreview.embedUrl ? (
                     <iframe
                       src={introPreview.embedUrl}
                       title="Izdosh Academy — bepul tanishuv darsi"
@@ -183,12 +219,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;"
                       allowFullScreen
                     />
-                  ) : (
-                    <div className="flex h-full flex-col items-center justify-center gap-3 px-5 text-center">
-                      <PlayCircle className="h-10 w-10 text-lime-300" aria-hidden="true" />
-                      <p className="max-w-sm text-sm leading-6 text-slate-300">Tanishuv videosi tayyor bo‘lgach, shu yerda bepul ko‘rish mumkin bo‘ladi.</p>
-                    </div>
-                  )}
+                  ) : null}
                 </div>
                 <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                   <p className="min-w-0 text-xs leading-5 text-slate-300">Kurs mazmuni va dars uslubini xarid qilishdan oldin ko‘ring.</p>
@@ -200,7 +231,25 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   </Button>
                 </div>
               </div>
-            </div>
+            </div> : (
+              <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111e30] shadow-2xl shadow-black/20">
+                <div className="relative aspect-video bg-slate-950">
+                  {firstCourse?.cover_url ? (
+                    <Image src={firstCourse.cover_url} alt={firstCourseTitle ?? "Uzum Market kursi"} fill sizes="(min-width: 1280px) 42vw, 100vw" className="object-contain" priority />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-lime-300"><BookOpen className="h-12 w-12" aria-hidden="true" /></div>
+                  )}
+                </div>
+                <div className="p-5 sm:p-6">
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-lime-300">Amaliy onlayn kurs</p>
+                  <h2 className="mt-2 text-xl font-bold text-white sm:text-2xl">{firstCourseTitle ?? "Uzum Market’da savdo"}</h2>
+                  <p className="mt-2 text-sm leading-6 text-slate-300">4 modul va {totalCourseLessons || 22} ta video dars. Kurs tafsilotlari va to‘liq dastur bilan tanishing.</p>
+                  <Button asChild size="sm" className="mt-4 min-h-10 gap-2 rounded-lg bg-lime-300 px-4 font-semibold text-slate-950 hover:bg-lime-200">
+                    <Link href={firstCourseHref}>Kurs dasturini ko‘rish<ArrowRight className="h-4 w-4" /></Link>
+                  </Button>
+                </div>
+              </div>
+            )}
 
             <div className="mt-2 grid grid-cols-3 border-t border-slate-800 pt-4 sm:mt-4 sm:pt-5 xl:col-span-2">
               {[
@@ -295,10 +344,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     {firstCourseTitle}
                   </h3>
                   <p className="mt-3 line-clamp-4 text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-                    {localizedField(firstCourse, "description", locale)}
+                    {localizedCourseDescription(firstCourse, locale)}
                   </p>
                   <div className="mt-5 flex flex-col gap-4 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm text-slate-500">{t("home.launch.oneTimePrice")}</p>
+                    <div>
+                      <p className="text-xs text-slate-500">{t("home.launch.oneTimePrice")}</p>
+                      <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{firstCourse.price_start.toLocaleString("uz-UZ")} so‘m</p>
+                    </div>
                     <Button asChild size="lg" className="h-11 justify-center gap-2 rounded-lg bg-lime-300 px-5 font-semibold text-slate-950 hover:bg-lime-200 focus-visible:ring-lime-400">
                       <Link href={`/courses/${firstCourse.slug}`}>
                         {t("home.coursesSection.viewCourse")}
@@ -384,7 +436,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <div className="mt-5 rounded-xl bg-slate-950 p-5 text-white sm:p-6">
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-amber-300">O‘qish tartibi</p>
                 <p className="mt-2 text-sm leading-6 text-slate-300">
-                  To‘lovdan keyin mavjud darslar va materiallar kabinetingizda ochiladi. Telefon yoki kompyuterdan o‘z vaqtingizda davom eting.
+                  {introPreview
+                    ? "Tanishtiruv videosini bepul ko‘ring. Qolgan darslar xariddan keyin ochiladi — telefon yoki kompyuterdan o‘z vaqtingizda davom eting."
+                    : "Xariddan keyin darslar va amaliy materiallar kabinetingizda ochiladi. Telefon yoki kompyuterdan o‘z vaqtingizda o‘qing."}
                 </p>
                 <Button asChild size="lg" className="mt-5 h-11 gap-2 px-5">
                   <Link href={firstCourseHref}>

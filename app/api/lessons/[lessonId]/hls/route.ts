@@ -13,15 +13,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { data: { user } } = await supabase.auth.getUser();
   const admin = await createAdminClient();
   const { data: lesson } = await admin.from("lessons")
-    .select("id,course_id,video_url,order_index,is_free_preview").eq("id", lessonId).maybeSingle();
+    .select("id,course_id,video_url,order_index,is_free_preview,title_uz").eq("id", lessonId).maybeSingle();
   const packageId = privateHlsId(lesson?.video_url);
   if (!lesson || !packageId) return failure(404);
   const { data: course } = await admin.from("courses").select("is_published").eq("id", lesson.course_id).maybeSingle();
   if (!course?.is_published) return failure(403);
   if (!user) {
-    // Only the first/free lesson of a published course may be streamed to a
-    // visitor. This is the exact lesson embedded on the landing page.
-    if (lesson.order_index !== 0) return failure(403);
+    if (!isFreePreview(lesson)) return failure(403);
   } else {
     const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
     if (profile?.role !== "admin") {

@@ -85,6 +85,11 @@ export default async function AdminLessonEditPage({
           <CheckCircle2 className="h-4 w-4 shrink-0" /> Saqlandi!
         </div>
       )}
+      {error === "preview-title" && (
+        <div role="alert" className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          Bepul ochish uchun sarlavhada “Tanishuv” yoki “Tanishtiruv” bo‘lishi kerak. Boshqa darslar xariddan keyin ochiladi.
+        </div>
+      )}
       {error === "thumbnail-schema" && (
         <div role="alert" className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-200">
           Dars rasmi saqlanmadi: Supabase’da `supabase/migrations/202612260001_lesson_thumbnail_url.sql` migratsiyasini qo‘llang, so‘ng qayta urinib ko‘ring.
@@ -165,15 +170,20 @@ export default async function AdminLessonEditPage({
           </div>
         </details>
 
-        <label className="flex items-center gap-2 text-sm text-slate-300">
-          <input
-            type="checkbox"
-            name="is_free_preview"
-            defaultChecked={lesson.is_free_preview}
-            className="accent-amber-500"
-          />
-          Bepul ko&apos;rish sifatida belgilash
-        </label>
+        <div className="rounded-xl border border-slate-800 p-4">
+          <label className="flex items-center gap-2 text-sm text-slate-300">
+            <input
+              type="checkbox"
+              name="is_free_preview"
+              defaultChecked={lesson.is_free_preview}
+              className="accent-amber-500"
+            />
+            Bepul tanishtiruv videosi sifatida ochish
+          </label>
+          <p className="mt-2 text-xs leading-5 text-slate-500">
+            Mehmonlarga faqat sarlavhasida “Tanishuv” yoki “Tanishtiruv” so‘zi bor va shu belgi yoqilgan dars bepul ko‘rinadi. Boshqa darslar xariddan keyin ochiladi.
+          </p>
+        </div>
 
         <Button type="submit">Saqlash</Button>
       </form>

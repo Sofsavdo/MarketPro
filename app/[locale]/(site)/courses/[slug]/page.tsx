@@ -148,6 +148,7 @@ export default async function CourseDetailPage({
   ]);
 
   const allLessons = modules.flatMap((m) => m.lessons);
+  const hasFreeIntro = allLessons.some((lesson) => isFreePreview(lesson));
   // The published Uzum offer is manually approved for launch. Other courses
   // stay purchase-gated until their lesson material is attached in the LMS.
   const courseReadyForSale = course.is_published && readyForSale;
@@ -316,6 +317,28 @@ export default async function CourseDetailPage({
 
       {course.is_published && (
         <>
+          {course.slug === COURSE_READINESS_BYPASS_SLUG && (
+            <section className="mt-8 rounded-2xl border border-amber-200 bg-white p-5 sm:p-6" aria-labelledby="course-format-heading">
+              <h2 id="course-format-heading" className="text-xl font-bold text-slate-950">O‘qish tartibi</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
+                {hasFreeIntro
+                  ? "Tanishtiruv videosini bepul ko‘ring. Qolgan darslar xariddan keyin ochiladi — telefon yoki kompyuterdan o‘zingizga qulay vaqtda o‘qing, amaliy andozalardan foydalaning va savollaringizni Telegram guruhida adminga yuboring."
+                  : "Darslar xariddan keyin ochiladi — telefon yoki kompyuterdan o‘zingizga qulay vaqtda o‘qing, amaliy andozalardan foydalaning va savollaringizni Telegram guruhida adminga yuboring."}
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {[
+                  ["O‘z vaqtingizda", "Darslarni istalgan payt davom ettiring."],
+                  ["Tayyor andozalar", "Amaliy materiallarni kurs ichidan oling."],
+                  ["Admin yordami", "Savollarni Telegram guruhida bering."],
+                ].map(([title, description]) => (
+                  <div key={title} className="rounded-xl border border-amber-100 bg-amber-50/60 p-4">
+                    <h3 className="text-sm font-semibold text-slate-950">{title}</h3>
+                    <p className="mt-1 text-xs leading-5 text-slate-600">{description}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           <h2 className="mt-14 text-2xl font-bold text-slate-950">{t("course.curriculum")}</h2>
           {/* Collapsed by default, first module open — a 20-30 lesson course
               read as one long flat list is exactly the kind of "tiring"
@@ -405,27 +428,6 @@ export default async function CourseDetailPage({
               );
             })}
           </Accordion>
-
-          {course.slug === COURSE_READINESS_BYPASS_SLUG && (
-            <section className="mt-8 rounded-2xl border border-amber-200 bg-white p-5 sm:p-6" aria-labelledby="course-format-heading">
-              <h2 id="course-format-heading" className="text-xl font-bold text-slate-950">O‘qish tartibi</h2>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
-                Video darslarni telefon yoki kompyuterdan o‘zingizga qulay vaqtda ko‘ring. Amaliy andozalardan foydalaning, savollaringizni esa Telegram guruhida adminga yuboring.
-              </p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                {[
-                  ["O‘z vaqtingizda", "Darslarni istalgan payt davom ettiring."],
-                  ["Tayyor andozalar", "Amaliy materiallarni kurs ichidan oling."],
-                  ["Admin yordami", "Savollarni Telegram guruhida bering."],
-                ].map(([title, description]) => (
-                  <div key={title} className="rounded-xl border border-amber-100 bg-amber-50/60 p-4">
-                    <h3 className="text-sm font-semibold text-slate-950">{title}</h3>
-                    <p className="mt-1 text-xs leading-5 text-slate-600">{description}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
 
           {(reviews.length > 0 || canReview) && (
             <CourseReviews

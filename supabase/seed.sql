@@ -42,7 +42,7 @@ m4 as (
   returning id, course_id
 )
 insert into public.lessons (course_id, module_id, title_uz, title_ru, title_en, video_url, order_index, is_free_preview)
-select course_id, id, 'Marketplace va Uzum asoslari', 'Основы маркетплейсов и Uzum', 'Marketplace & Uzum basics', '', 0, true from m1
+select course_id, id, 'Marketplace va Uzum asoslari', 'Основы маркетплейсов и Uzum', 'Marketplace & Uzum basics', '', 0, false from m1
 union all
 select course_id, id, 'Do''kon ochish (hujjatlar, OKED, ro''yxatdan o''tish)', 'Открытие магазина (документы, регистрация)', 'Opening a store (documents, registration)', '', 1, false from m1
 union all

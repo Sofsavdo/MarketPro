@@ -591,15 +591,17 @@ returns boolean as $$
 declare
   v_course_id uuid;
   v_is_free_preview boolean;
+  v_title_uz text;
 begin
-  select course_id, is_free_preview into v_course_id, v_is_free_preview
+  select course_id, is_free_preview, title_uz into v_course_id, v_is_free_preview, v_title_uz
   from public.lessons where id = p_lesson_id;
 
   if v_course_id is null then
     return false;
   end if;
 
-  return v_is_free_preview or public.has_course_access(v_course_id);
+  return (v_is_free_preview and (v_title_uz ilike '%tanishuv%' or v_title_uz ilike '%tanishtiruv%'))
+    or public.has_course_access(v_course_id);
 end;
 $$ language plpgsql security definer set search_path = public;
 

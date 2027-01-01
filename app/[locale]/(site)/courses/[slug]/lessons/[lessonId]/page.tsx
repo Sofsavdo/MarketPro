@@ -44,7 +44,7 @@ export default async function LessonPage({
     getLessonAccess(user?.id ?? null, course.id),
     supabase
       .from("lessons")
-      .select("id, order_index, is_free_preview")
+      .select("id, title_uz, order_index, is_free_preview")
       .eq("course_id", course.id)
       .order("order_index", { ascending: true }),
   ]);
@@ -59,7 +59,7 @@ export default async function LessonPage({
     : null;
   // A free-preview lesson remains open without purchase; bought courses use
   // the same sequence/quiz rules as the curriculum view.
-  const canPreview = user ? isFreePreview(lesson) : lesson.order_index === 0;
+  const canPreview = isFreePreview(lesson);
   const locked = access.hasCourseAccess
     ? (lockStates?.get(lesson.id) ?? false)
     : !canPreview;
@@ -104,9 +104,7 @@ export default async function LessonPage({
   const nextLocked = nextLesson
     ? access.hasCourseAccess
       ? (lockStates?.get(nextLesson.id) ?? false)
-      : user
-        ? !isFreePreview(nextLesson)
-        : nextLesson.order_index !== 0
+      : !isFreePreview(nextLesson)
     : false;
   const commenterIds = [...new Set((commentRows ?? []).map((c) => c.user_id))];
   const commenterAdmin = commenterIds.length ? await createAdminClient() : null;

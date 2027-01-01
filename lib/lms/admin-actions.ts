@@ -220,6 +220,20 @@ export async function updateLesson(lessonId: string, formData: FormData) {
   await requireAdmin();
   const admin = await createAdminClient();
   const { data: lesson } = await admin.from("lessons").select("course_id").eq("id", lessonId).maybeSingle();
+  const titleUz = String(formData.get("title_uz") ?? "");
+  const freePreviewRequested = formData.get("is_free_preview") === "on";
+  if (freePreviewRequested && !/tanish(?:uv|tiruv)/i.test(titleUz)) {
+    redirect(`/admin/lessons/${lessonId}?error=preview-title`);
+  }
+
+  if (freePreviewRequested && lesson?.course_id) {
+    const { error: clearOtherPreviewsError } = await admin
+      .from("lessons")
+      .update({ is_free_preview: false })
+      .eq("course_id", lesson.course_id)
+      .neq("id", lessonId);
+    if (clearOtherPreviewsError) throw new Error("Boshqa bepul preview’larni yopib bo‘lmadi. Qayta urinib ko‘ring.");
+  }
 
   const newThumbnailUrl = await uploadImage(
     "lesson-thumbnails",
@@ -229,14 +243,14 @@ export async function updateLesson(lessonId: string, formData: FormData) {
   const { error: updateError } = await admin
     .from("lessons")
     .update({
-      title_uz: String(formData.get("title_uz") ?? ""),
+      title_uz: titleUz,
       title_ru: String(formData.get("title_ru") ?? ""),
       title_en: String(formData.get("title_en") ?? ""),
       ...(newThumbnailUrl ? { thumbnail_url: newThumbnailUrl } : {}),
       content_uz: String(formData.get("content_uz") ?? ""),
       content_ru: String(formData.get("content_ru") ?? ""),
       content_en: String(formData.get("content_en") ?? ""),
-      is_free_preview: formData.get("is_free_preview") === "on",
+      is_free_preview: freePreviewRequested,
     })
     .eq("id", lessonId);
 
