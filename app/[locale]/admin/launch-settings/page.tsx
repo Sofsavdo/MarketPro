@@ -4,7 +4,7 @@ import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { saveAcademyLaunchSettings } from "@/lib/academy/admin-actions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getCourseSaleReadiness } from "@/lib/lms/course-readiness";
-import { FIRST_VISIT_OFFER_REGULAR_PRICE, FIRST_VISIT_OFFER_SALE_PRICE, FIRST_VISIT_OFFER_SLUG } from "@/lib/offers/first-visit-config";
+import { COURSE_READINESS_BYPASS_SLUG } from "@/lib/offers/course-sale-config";
 
 export default async function LaunchSettingsPage({
   searchParams,
@@ -19,7 +19,7 @@ export default async function LaunchSettingsPage({
       return admin
         .from("courses")
         .select("id, title_uz, price_start, is_published")
-        .eq("slug", FIRST_VISIT_OFFER_SLUG)
+        .eq("slug", COURSE_READINESS_BYPASS_SLUG)
         .maybeSingle();
     })(),
   ]);
@@ -55,9 +55,9 @@ export default async function LaunchSettingsPage({
       <section className="mb-5 rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="font-semibold text-white">Birinchi tashrif taklifi</h2>
+            <h2 className="font-semibold text-white">Promo-kod taklifi</h2>
             <p className="mt-1 text-sm leading-6 text-slate-400">
-              Nashr qilingan Uzum Market kursiga: birinchi tashrifdan 2 soat ichida {FIRST_VISIT_OFFER_SALE_PRICE.toLocaleString("uz-UZ")} so‘m, keyin {FIRST_VISIT_OFFER_REGULAR_PRICE.toLocaleString("uz-UZ")} so‘m. Dars auditi holati sotuvni to‘smaydi.
+              Asosiy narx kurs sozlamasidagi narx bo‘lib qoladi. Xaridor promo-kodni faollashtirganda, chegirma 59 daqiqaga ishga tushadi; muddat tugagach to‘lov asosiy narxda davom etadi.
             </p>
           </div>
           {offerCourse && (
@@ -75,22 +75,18 @@ export default async function LaunchSettingsPage({
           <p role="status" className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100">
             {offerCourse.title_uz}: kurs nashr qilinmagan. Nashr qilingach, dars tayyorgarligi tekshiriladi.
           </p>
-        ) : offerCourse.price_start !== FIRST_VISIT_OFFER_REGULAR_PRICE ? (
-          <p role="status" className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100">
-            Start narxi {offerCourse.price_start.toLocaleString("uz-UZ")} so‘m. Taklif ishlashi uchun Uzum Market kursining Start narxini {FIRST_VISIT_OFFER_REGULAR_PRICE.toLocaleString("uz-UZ")} so‘m qilib saqlang.
-          </p>
         ) : readiness?.lookupFailed ? (
           <p role="status" className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-sm text-rose-200">
             Dars tayyorgarligini tekshirib bo‘lmadi. Birozdan keyin qayta oching.
           </p>
         ) : readiness?.ready ? (
           <p role="status" className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3 text-sm text-emerald-200">
-            Kurs nashr qilingan va narxi to‘g‘ri. Taklif mehmonlar uchun ochiq: birinchi tashrifda 2 soatlik timer ko‘rinadi.
+            Kurs nashr qilingan. Xarid sahifasida amaldagi promo-kod kiritilganda 59 daqiqalik timer boshlanadi.
           </p>
         ) : (
           <div role="status" className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-4 py-3 text-sm text-amber-100">
             <p>
-              Kurs nashr qilingan va narxi to‘g‘ri. Taklif mehmonlar uchun ochiq; admin hisobida timer ko‘rinmaydi. Kontent bazasi tekshiruvi {readiness?.readyLessons ?? 0}/{readiness?.totalLessons ?? 0} ta darsni tayyor deb topdi.
+              Kurs nashr qilingan. Kontent bazasi tekshiruvi {readiness?.readyLessons ?? 0}/{readiness?.totalLessons ?? 0} ta darsni tayyor deb topdi.
             </p>
             {readiness && readiness.totalLessons === 0 ? (
               <p className="mt-2 text-amber-200/80">Kursga avval modul va darslar qo‘shing.</p>

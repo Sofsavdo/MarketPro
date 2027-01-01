@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useRef, useEffect } from "react";
+import { useState, useTransition, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Send, Plus, Loader2, Sparkles, Search, Clapperboard, Timer, Bot } from "lucide-react";
 import {
@@ -109,14 +109,14 @@ export function AiChat({
   const pollInFlightRef = useRef(false);
   const pollFailuresRef = useRef(0);
 
-  function stopPolling() {
+  const stopPolling = useCallback(() => {
     if (pollRef.current) {
       clearInterval(pollRef.current);
       pollRef.current = null;
     }
-  }
+  }, []);
 
-  async function refreshConversation(id: string) {
+  const refreshConversation = useCallback(async (id: string) => {
     const conv = await getConversation(id);
     const raw = (conv?.messages as unknown as ChatMessage[]) ?? [];
     const liveRuns = (conv?.live_specialist_runs as unknown as LiveRun[]) ?? [];
@@ -125,7 +125,7 @@ export function AiChat({
     setProcessing(stillProcessing);
     if (!stillProcessing) stopPolling();
     return stillProcessing;
-  }
+  }, [stopPolling]);
 
   // A turn can take minutes (real research, several specialists). The
   // server starts it in the background and returns immediately, so the
@@ -133,7 +133,7 @@ export function AiChat({
   // that's what was causing "An unexpected response was received from the
   // server": the browser/proxy was giving up on the connection long before
   // the work finished, even though the server kept going.
-  function startPolling(id: string) {
+  const startPolling = useCallback((id: string) => {
     stopPolling();
     pollFailuresRef.current = 0;
     pollRef.current = setInterval(() => {
@@ -158,7 +158,7 @@ export function AiChat({
           pollInFlightRef.current = false;
         });
     }, 3000);
-  }
+  }, [refreshConversation, stopPolling]);
 
   useEffect(() => {
     if (!activeId) return;
@@ -178,7 +178,7 @@ export function AiChat({
       })
       .finally(() => setLoadingHistory(false));
     return () => stopPolling();
-  }, [activeId]);
+  }, [activeId, startPolling, stopPolling]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });

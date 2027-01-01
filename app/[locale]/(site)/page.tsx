@@ -8,7 +8,10 @@ import { getCourseModulesWithLessons, getPublishedCourses, localizedField } from
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import type { Locale } from "@/i18n/routing";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
-import { WelcomeOfferPrice } from "@/components/offers/first-visit-offer";
+import { createPublicClient } from "@/lib/supabase/server";
+import { getBunnyEmbedUrlSafe } from "@/lib/video/bunny";
+import { privateHlsId } from "@/lib/video/private-hls";
+import { SecureHlsVideo } from "@/components/course/secure-hls-video";
 import {
   getLandingBlocks,
   localizedBlockContent,
@@ -31,6 +34,32 @@ export const metadata: Metadata = {
   },
 };
 
+async function getPublicIntroPreview(firstLessonId: string) {
+  const supabase = await createPublicClient();
+  const { data: lesson } = await supabase
+    .from("lessons")
+    .select("id,title_uz,order_index,is_free_preview,bunny_video_id,video_url")
+    .eq("id", firstLessonId)
+    .maybeSingle();
+
+  // The public preview must be the same first lesson that a newly enrolled
+  // student sees. Requiring an explicit intro title avoids exposing another
+  // lesson if the course order is changed later.
+  if (!lesson || lesson.order_index !== 0 || !/tanish/i.test(lesson.title_uz ?? "")) return null;
+
+  const hlsPackageId = privateHlsId(lesson.video_url);
+  const bunnyEmbedUrl = lesson.bunny_video_id
+    ? getBunnyEmbedUrlSafe(lesson.bunny_video_id)
+    : null;
+  if (!hlsPackageId && !bunnyEmbedUrl) return null;
+
+  return {
+    title: lesson.title_uz,
+    secureHlsUrl: hlsPackageId ? `/api/lessons/${lesson.id}/hls` : null,
+    embedUrl: bunnyEmbedUrl,
+  };
+}
+
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: routeLocale } = await params;
   setRequestLocale(routeLocale);
@@ -43,6 +72,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   ]);
   const firstCourse = courses[0];
   const courseModules = firstCourse ? await getCourseModulesWithLessons(firstCourse.id) : [];
+  const firstLesson = courseModules.flatMap((module) => module.lessons)[0] ?? null;
+  const introPreview = firstLesson ? await getPublicIntroPreview(firstLesson.id) : null;
 
   const blockByKey = new Map(blocks.map((block) => [block.key, block]));
   const isVisible = (key: string) => blocks.find((block) => block.key === key)?.isVisible ?? false;
@@ -112,55 +143,63 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
+                {introPreview && (
+                  <a
+                    href="#free-preview"
+                    className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline decoration-white/35 underline-offset-4 hover:text-lime-200 hover:decoration-lime-200"
+                  >
+                    <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                    Bepul tanishuv darsini ko‘rish
+                  </a>
+                )}
                 {firstCourse && firstCourse.price_start > 0 && (
-                  <WelcomeOfferPrice
-                    courseId={firstCourse.id}
-                    regularPrice={firstCourse.price_start}
-                    locale={locale}
-                    showCountdown
-                    layout="hero"
-                    className="min-w-0 max-w-full"
-                  />
+                  <p className="text-sm font-semibold text-white">Kurs narxi: {firstCourse.price_start.toLocaleString("uz-UZ")} so‘m</p>
                 )}
               </div>
             </div>
 
-            <div className="min-w-0 xl:pl-2">
-              <Link
-                href={firstCourseHref}
-                aria-label={`${firstCourseTitle ?? hero.title} kursini ko‘rish`}
-                className="group block overflow-hidden rounded-2xl border border-white/10 bg-[#111e30] shadow-2xl shadow-black/20 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
-              >
-                <div className="relative flex min-h-[250px] flex-col justify-between overflow-hidden bg-lime-300 p-5 text-slate-950 sm:min-h-[300px] sm:p-7 xl:min-h-[340px] xl:p-8">
-                  <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full border-[28px] border-lime-200/70" />
-                  <div className="relative flex items-center justify-between gap-4">
-                    <span className="rounded-md border border-slate-950/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.13em] sm:text-xs">
-                      01 / Namuna dars
-                    </span>
-                    <span aria-hidden="true" className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-950/60">Izdosh Academy</span>
-                  </div>
-                  <div className="relative mt-8">
-                    <p className="max-w-[11ch] text-3xl font-bold leading-[1.02] tracking-[-0.045em] sm:text-4xl xl:text-5xl">
-                      Savdoga birinchi qadam
-                    </p>
-                    <span className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white transition-colors group-hover:bg-slate-800">
+            <div id="free-preview" className="min-w-0 scroll-mt-24 xl:pl-2">
+              <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111e30] shadow-2xl shadow-black/20">
+                <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-lime-300/15 text-lime-300">
                       <PlayCircle className="h-4 w-4" aria-hidden="true" />
-                      Darsni ko‘rish
                     </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-lime-300 sm:text-[11px]">Bepul tanishuv darsi</p>
+                      <p className="truncate text-sm font-semibold text-white">{introPreview?.title ?? "Kurs bilan tanishing"}</p>
+                    </div>
                   </div>
+                  <span className="shrink-0 rounded-full border border-lime-300/25 px-2.5 py-1 text-[10px] font-semibold text-lime-200 sm:text-xs">Ochiq dars</span>
                 </div>
-                <div className="flex min-w-0 items-center justify-between gap-4 px-5 py-4 sm:px-7 sm:py-5">
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-lime-300 sm:text-[11px]">
-                      {t("home.launch.courseLabel")}
-                    </p>
-                    <h2 className="mt-1 line-clamp-2 text-lg font-semibold leading-6 text-white sm:text-xl">
-                      {firstCourseTitle ?? hero.title}
-                    </h2>
-                  </div>
-                  <ArrowRight className="h-5 w-5 shrink-0 text-lime-300 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                <div className="relative aspect-video overflow-hidden bg-black">
+                  {introPreview?.secureHlsUrl ? (
+                    <SecureHlsVideo url={introPreview.secureHlsUrl} />
+                  ) : introPreview?.embedUrl ? (
+                    <iframe
+                      src={introPreview.embedUrl}
+                      title="Izdosh Academy — bepul tanishuv darsi"
+                      className="h-full w-full"
+                      allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center gap-3 px-5 text-center">
+                      <PlayCircle className="h-10 w-10 text-lime-300" aria-hidden="true" />
+                      <p className="max-w-sm text-sm leading-6 text-slate-300">Tanishuv videosi tayyor bo‘lgach, shu yerda bepul ko‘rish mumkin bo‘ladi.</p>
+                    </div>
+                  )}
                 </div>
-              </Link>
+                <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                  <p className="min-w-0 text-xs leading-5 text-slate-300">Kurs mazmuni va dars uslubini xarid qilishdan oldin ko‘ring.</p>
+                  <Button asChild size="sm" className="min-h-10 shrink-0 gap-2 rounded-lg bg-lime-300 px-4 font-semibold text-slate-950 hover:bg-lime-200">
+                    <Link href={firstCourseHref}>
+                      Kurs tafsilotlari
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                </div>
+              </div>
             </div>
 
             <div className="mt-2 grid grid-cols-3 border-t border-slate-800 pt-4 sm:mt-4 sm:pt-5 xl:col-span-2">
@@ -302,13 +341,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                         {localizedField(course, "description", locale)}
                       </p>
                       <div className="mt-5 flex items-center justify-between border-t border-slate-200 pt-4">
-                        <WelcomeOfferPrice
-                          courseId={course.id}
-                          regularPrice={course.price_start}
-                          locale={locale}
-                          tone="light"
-                          className="font-semibold text-slate-950"
-                        />
+                        <p className="font-semibold text-slate-950">{course.price_start.toLocaleString("uz-UZ")} so‘m</p>
                         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-800">
                           {t("home.coursesSection.viewCourse")}
                           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

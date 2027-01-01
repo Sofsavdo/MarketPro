@@ -2,7 +2,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { SUBSCRIPTION_PRICE } from "@/lib/pricing";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { isCourseReadyForSale } from "@/lib/lms/course-readiness";
-import { FIRST_VISIT_OFFER_SLUG } from "@/lib/offers/first-visit-config";
+import { COURSE_READINESS_BYPASS_SLUG } from "@/lib/offers/course-sale-config";
 
 /**
  * The client only tells us *what* the user wants to buy (a course, or a
@@ -90,7 +90,7 @@ export async function resolvePurchase(params: {
 
     if (!course || !course.is_published) return null;
 
-    if (course.slug !== FIRST_VISIT_OFFER_SLUG && !(await isCourseReadyForSale(params.courseId))) return null;
+    if (course.slug !== COURSE_READINESS_BYPASS_SLUG && !(await isCourseReadyForSale(params.courseId))) return null;
 
     const priceByTier = {
       start: course.price_start,

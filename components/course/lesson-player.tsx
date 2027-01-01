@@ -46,6 +46,7 @@ export function LessonPlayer({
   nextLessonId,
   nextLocked,
   hasCourseAccess,
+  previewOnly = false,
 }: {
   courseId: string;
   courseSlug: string;
@@ -67,6 +68,8 @@ export function LessonPlayer({
   nextLocked?: boolean;
   /** Whether this student has bought the course at all — decides *why* the next lesson is locked. */
   hasCourseAccess?: boolean;
+  /** Public first-lesson preview: playback only, without student progress actions. */
+  previewOnly?: boolean;
 }) {
   const t = useTranslations("lesson");
   const router = useRouter();
@@ -307,7 +310,14 @@ export function LessonPlayer({
         </div>
       )}
 
-      {!alreadyCompleted ? (
+      {previewOnly ? (
+        <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-4">
+          <p className="text-sm leading-6 text-slate-300">Bu kursning bepul tanishuv darsi. Barcha darslarni ochish uchun kursni ko‘ring.</p>
+          <Button asChild className="mt-3">
+            <Link href={`/courses/${courseSlug}#purchase`}>Kursni ko‘rish</Link>
+          </Button>
+        </div>
+      ) : !alreadyCompleted ? (
         <div>
           <Button size="lg" disabled={!canComplete || submitting} onClick={completeLesson}>
             {submitting ? "..." : t("completeButton")}

@@ -10,8 +10,7 @@ import { getCourseBySlug, getCourseModulesWithLessons, localizedField } from "@/
 import { getLessonAccess, getLessonLockStates, isFreePreview } from "@/lib/lms/access";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { isCourseReadyForSale } from "@/lib/lms/course-readiness";
-import { FIRST_VISIT_OFFER_SLUG } from "@/lib/offers/first-visit-config";
-import { WelcomeOfferAmount } from "@/components/offers/first-visit-offer";
+import { COURSE_READINESS_BYPASS_SLUG } from "@/lib/offers/course-sale-config";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import { createClient, createPublicClient, createAdminClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -138,7 +137,7 @@ export default async function CourseDetailPage({
     getCourseModulesWithLessons(course.id),
     getLessonAccess(user?.id ?? null, course.id),
     getAcademyLaunchSettings(),
-    course.slug === FIRST_VISIT_OFFER_SLUG
+    course.slug === COURSE_READINESS_BYPASS_SLUG
       ? Promise.resolve(true)
       : isCourseReadyForSale(course.id),
     supabase
@@ -427,7 +426,7 @@ export default async function CourseDetailPage({
         <a href="#purchase" className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl bg-amber-500 px-3 text-sm font-semibold text-slate-950 shadow-sm sm:px-4">
           <span className="min-w-0 flex-1 truncate">{access.accessLevel ? t("course.upgradeTierTitle") : t("course.buyTitle")}</span>
           <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs sm:gap-2 sm:text-sm">
-            <WelcomeOfferAmount courseId={course.id} regularPrice={course.price_start} locale={locale} />
+            {course.price_start.toLocaleString("uz-UZ")} so‘m
             <ArrowDown className="h-4 w-4" />
           </span>
         </a>

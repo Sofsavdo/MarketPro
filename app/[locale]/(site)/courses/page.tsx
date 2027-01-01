@@ -3,7 +3,6 @@ import { getTranslations, getLocale, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { ArrowRight, ImageOff } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { WelcomeOfferPrice } from "@/components/offers/first-visit-offer";
 import { getPublishedCourses, localizedField } from "@/lib/courses";
 import type { Locale } from "@/i18n/routing";
 
@@ -105,13 +104,7 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
                   {course.price_start > 0 && (
                     <div className="min-w-0">
                       <p className="text-xs text-slate-500">{t("home.launch.oneTimePrice")}</p>
-                      <WelcomeOfferPrice
-                        courseId={course.id}
-                        regularPrice={course.price_start}
-                        locale={locale}
-                        tone="light"
-                        className="mt-1 max-w-full"
-                      />
+                      <p className="mt-1 text-xl font-bold text-slate-950">{course.price_start.toLocaleString("uz-UZ")} so‘m</p>
                     </div>
                   )}
                   <span className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-amber-500 px-5 text-sm font-semibold text-slate-950 transition-colors group-hover:bg-amber-400">

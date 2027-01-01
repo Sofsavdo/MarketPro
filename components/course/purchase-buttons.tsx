@@ -1,16 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { formatSom, cn } from "@/lib/utils";
-import { validatePromoCode } from "@/lib/lms/promo-actions";
 import type { Locale } from "@/i18n/routing";
-import { BadgePercent, CheckCircle2, Clock3, Flame, XCircle } from "lucide-react";
+import { BadgePercent, CheckCircle2, Clock3, XCircle } from "lucide-react";
 import type { CourseTier } from "@/lib/academy/launch-settings";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
-import { formatCountdown, useFirstVisitOffer } from "@/components/offers/first-visit-offer";
 
 type Tier = "start" | "standard" | "pro";
 
@@ -45,10 +43,43 @@ export function PurchaseButtons({
     tier: Tier;
     discountPercent: number;
     discountedAmount: number;
+    expiresAt: number;
   } | null>(null);
   const [promoInvalid, setPromoInvalid] = useState(false);
+  const [promoExpired, setPromoExpired] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
-  const firstVisitOffer = useFirstVisitOffer();
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch(`/api/offers/promo?courseId=${encodeURIComponent(courseId)}&tier=${tier}`, { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.active && typeof data.code === "string") {
+          setPromoCode(data.code);
+          setPromoResult({
+            code: data.code,
+            tier,
+            discountPercent: data.discountPercent,
+            discountedAmount: data.discountedAmount,
+            expiresAt: Date.now() + Math.max(0, data.expiresAt - data.serverNow),
+          });
+          setPromoExpired(false);
+        } else if (data?.expired) {
+          setPromoCode(data.code ?? "");
+          setPromoResult(null);
+          setPromoExpired(true);
+        }
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [courseId, tier]);
 
   const price = prices[tier];
   // The applied preview only still matches if it was checked for this exact
@@ -56,17 +87,14 @@ export function PurchaseButtons({
   // (which changes the price) or editing the code after activating must not
   // keep showing a discount computed against a different price.
   const appliedDiscount =
-    promoResult && promoResult.code === promoCode.trim().toUpperCase() && promoResult.tier === tier
+    promoResult && promoResult.expiresAt > now && promoResult.code === promoCode.trim().toUpperCase() && promoResult.tier === tier
       ? promoResult
       : null;
-  const welcomeOfferActive =
-    tier === "start" &&
-    !promoCode.trim() &&
-    !appliedDiscount &&
-    firstVisitOffer.status === "active" &&
-    firstVisitOffer.courseId === courseId &&
-    firstVisitOffer.regularPrice === price;
-  const displayedPrice = appliedDiscount?.discountedAmount ?? (welcomeOfferActive ? firstVisitOffer.salePrice : price);
+  const displayedPrice = appliedDiscount?.discountedAmount ?? price;
+  const showPromoExpired = promoExpired || Boolean(promoResult && promoResult.expiresAt <= now);
+  const promoRemainingSeconds = appliedDiscount
+    ? Math.max(0, Math.ceil((appliedDiscount.expiresAt - now) / 1000))
+    : 0;
 
   const allTierOptions: { value: Tier; label: string; desc: string }[] = [
     { value: "start", label: t("tierStart"), desc: tierBenefits.start },
@@ -79,20 +107,33 @@ export function PurchaseButtons({
     const code = promoCode.trim();
     if (!code) return;
     setPromoChecking(true);
+    setPaymentRequestId(null);
     setPromoInvalid(false);
+    setPromoExpired(false);
     try {
-      const result = await validatePromoCode(courseId, tier, code);
-      if (result.valid && result.discountPercent !== undefined && result.discountedAmount !== undefined) {
+      const response = await fetch("/api/offers/promo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId, tier, code }),
+      });
+      const result = await response.json().catch(() => null);
+      if (response.ok && result?.active && result.discountPercent !== undefined && result.discountedAmount !== undefined) {
         setPromoResult({
-          code: code.toUpperCase(),
+          code: result.code,
           tier,
           discountPercent: result.discountPercent,
           discountedAmount: result.discountedAmount,
+          expiresAt: Date.now() + Math.max(0, result.expiresAt - result.serverNow),
         });
+        setPromoExpired(false);
       } else {
         setPromoResult(null);
-        setPromoInvalid(true);
+        setPromoExpired(result?.error === "promo_offer_expired");
+        setPromoInvalid(result?.error !== "promo_offer_expired");
       }
+    } catch {
+      setPromoResult(null);
+      setPromoInvalid(true);
     } finally {
       setPromoChecking(false);
     }
@@ -106,7 +147,9 @@ export function PurchaseButtons({
     if (!termsAccepted) return;
     setLoading(true);
     setPayError(null);
-    const requestId = paymentRequestId ?? crypto.randomUUID();
+    const requestId = promoResult && promoResult.expiresAt <= Date.now()
+      ? crypto.randomUUID()
+      : paymentRequestId ?? crypto.randomUUID();
     setPaymentRequestId(requestId);
     try {
       const res = await fetch("/api/payments/tezcheck", {
@@ -115,7 +158,7 @@ export function PurchaseButtons({
         body: JSON.stringify({
           courseId,
           tier,
-          promoCode: promoCode.trim() || undefined,
+          promoCode: appliedDiscount ? appliedDiscount.code : undefined,
           termsAccepted: true,
           requestId,
         }),
@@ -125,7 +168,11 @@ export function PurchaseButtons({
         window.location.href = data.checkoutUrl;
         return;
       }
-      setPayError(t("paymentError"));
+      setPayError(data?.error === "promo_offer_expired"
+        ? "Promo-kod muddati tugadi. Kurs narxi 699 000 so‘m bo‘lib qoldi."
+        : data?.error === "promo_code_invalid"
+          ? "Promo-kod endi amal qilmaydi. Boshqa kod kiriting yoki oddiy narxda davom eting."
+        : t("paymentError"));
     } catch {
       setPayError(t("paymentError"));
     } finally {
@@ -162,61 +209,23 @@ export function PurchaseButtons({
         </div>
       </div>}
 
-      <div className={cn(
-        "min-w-0 rounded-2xl border p-4 sm:p-5",
-        welcomeOfferActive
-          ? "border-amber-300 bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 shadow-md shadow-amber-900/10"
-          : "border-slate-200 bg-slate-50",
-      )}>
-        {welcomeOfferActive ? (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-amber-100 px-3 text-xs font-extrabold uppercase tracking-wide text-amber-950">
-                <Flame className="h-4 w-4 text-orange-600" aria-hidden="true" /> 2 soatlik taklif
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-sm">
-                <BadgePercent className="h-4 w-4" aria-hidden="true" />
-                −{Math.round(((price - firstVisitOffer.salePrice) / price) * 100)}% chegirma
-              </span>
-            </div>
-            <p className="mt-4 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Taklif narxi</p>
-            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <p className="text-4xl font-black leading-none tracking-[-0.05em] text-amber-800 sm:text-5xl">
-                {formatSom(displayedPrice, locale)}
-              </p>
-              <p className="text-base font-semibold text-slate-500 line-through decoration-rose-500 decoration-2 sm:text-lg">
-                {formatSom(price, locale)}
-              </p>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-white/80 px-3 py-2.5">
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-800">
-                <Clock3 className="h-4 w-4 text-rose-600" aria-hidden="true" /> Tugashiga qoldi
-              </span>
-              <span className="rounded-lg bg-slate-950 px-3 py-1.5 font-mono text-2xl font-bold tabular-nums tracking-[0.04em] text-amber-200 sm:text-3xl">
-                {formatCountdown(firstVisitOffer.remainingSeconds)}
-              </span>
-            </div>
-            <p className="mt-2 text-xs leading-5 text-slate-600 sm:text-sm">
-              Timer tugagach narx <span className="font-bold text-slate-900">{formatSom(price, locale)}</span> bo‘ladi.
-            </p>
-          </>
-        ) : (
-          <>
-            {appliedDiscount && (
-              <div className="mb-1 flex items-center gap-2">
-                <p className="text-base font-medium text-slate-500 line-through">{formatSom(price, locale)}</p>
-                <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
-                  −{appliedDiscount.discountPercent}%
-                </span>
-              </div>
-            )}
-            <p className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{formatSom(displayedPrice, locale)}</p>
-            {tierOptions.length === 1 && <p className="mt-1 text-sm leading-6 text-slate-600">{tierOptions[0].desc}</p>}
-          </>
+      <div className={cn("min-w-0 rounded-2xl border p-4 sm:p-5", appliedDiscount ? "border-amber-300 bg-gradient-to-br from-amber-50 to-orange-50" : "border-slate-200 bg-slate-50")}>
+        {appliedDiscount && (
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
+              <BadgePercent className="h-3.5 w-3.5" aria-hidden="true" /> Promo-kod: −{appliedDiscount.discountPercent}%
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700">
+              <Clock3 className="h-3.5 w-3.5" aria-hidden="true" /> {Math.floor(promoRemainingSeconds / 60).toString().padStart(2, "0")}:{(promoRemainingSeconds % 60).toString().padStart(2, "0")} qoldi
+            </span>
+          </div>
         )}
+        {appliedDiscount && <p className="mb-1 text-base font-medium text-slate-500 line-through">{formatSom(price, locale)}</p>}
+        <p className={cn("text-3xl font-extrabold tracking-tight sm:text-4xl", appliedDiscount ? "text-amber-900" : "text-slate-950")}>{formatSom(displayedPrice, locale)}</p>
+        {tierOptions.length === 1 && <p className="mt-1 text-sm leading-6 text-slate-600">{tierOptions[0].desc}</p>}
+        {appliedDiscount && <p className="mt-2 text-xs text-slate-600">Promo narxi 59 daqiqa davomida amal qiladi. Vaqt tugagach kurs narxi {formatSom(price, locale)} bo‘ladi.</p>}
       </div>
 
-      {!welcomeOfferActive && (
         <div>
           <label className="sr-only" htmlFor="course-promo-code">{t("promoCodePlaceholder")}</label>
           <div className="flex gap-2">
@@ -226,8 +235,10 @@ export function PurchaseButtons({
               value={promoCode}
               onChange={(e) => {
                 setPromoCode(e.target.value);
+                setPromoResult(null);
                 setPaymentRequestId(null);
                 setPromoInvalid(false);
+                setPromoExpired(false);
               }}
               placeholder={t("promoCodePlaceholder")}
               className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm uppercase text-white placeholder:text-slate-500 placeholder:normal-case focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
@@ -251,8 +262,12 @@ export function PurchaseButtons({
               <XCircle className="h-3.5 w-3.5 shrink-0" /> {t("promoCodeInvalid")}
             </p>
           )}
+          {showPromoExpired && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-amber-700">
+              <Clock3 className="h-3.5 w-3.5 shrink-0" /> Promo-kod muddati tugadi. Kurs narxi {formatSom(price, locale)}.
+            </p>
+          )}
         </div>
-      )}
 
       <label className="flex items-start gap-2 text-xs text-slate-400">
         <input

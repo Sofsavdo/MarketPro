@@ -1,8 +1,6 @@
 import { listCompetitorsWithNotes } from "@/lib/ai-department/data-actions";
 import { Badge } from "@/components/ui/badge";
 
-const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
-
 export default async function CompetitorsPage() {
   const competitors = await listCompetitorsWithNotes();
 
@@ -18,16 +16,13 @@ export default async function CompetitorsPage() {
     <div className="flex flex-col gap-3">
       <p className="text-xs text-slate-500">Har bir raqib uchun so‘nggi 2 ta qayd ko‘rsatiladi. 30 kundan eski qaydlar AI javobida joriy fakt sifatida ishlatilmaydi.</p>
       {competitors.map((competitor) => {
-        const latest = competitor.notes[0];
-        const isFresh = Boolean(latest && Date.now() - new Date(latest.retrieved_at).getTime() <= THIRTY_DAYS);
-
         return (
           <article key={competitor.id} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="min-w-0 break-words text-base font-semibold text-white">{competitor.name}</h2>
               <Badge variant="outline">{competitor.category}</Badge>
-              <span className={`rounded-full px-2 py-0.5 text-[11px] ${isFresh ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-200"}`}>
-                {isFresh ? "30 kun ichida tekshirilgan" : "Qayta tekshirish kerak"}
+              <span className={`rounded-full px-2 py-0.5 text-[11px] ${competitor.isFresh ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-200"}`}>
+                {competitor.isFresh ? "30 kun ichida tekshirilgan" : "Qayta tekshirish kerak"}
               </span>
               {competitor.handle_or_url && (
                 <a href={competitor.handle_or_url} target="_blank" rel="noreferrer" className="min-w-0 text-xs break-all text-amber-400">

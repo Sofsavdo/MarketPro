@@ -3,10 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { createTezCheckBill, isTezCheckReady } from "@/lib/payments/tezcheck";
 import { resolvePurchase } from "@/lib/payments/resolve-amount";
+import { PROMO_OFFER_COOKIE, readPromoOfferToken } from "@/lib/offers/promo-timer";
 import { SOFSAVDO_REF_COOKIE } from "@/lib/constants";
-import { getLessonAccess } from "@/lib/lms/access";
-import { FIRST_VISIT_OFFER_REGULAR_PRICE, FIRST_VISIT_OFFER_SALE_PRICE } from "@/lib/offers/first-visit-config";
-import { FIRST_VISIT_OFFER_COOKIE, readFirstVisitOfferToken } from "@/lib/offers/first-visit-cookie";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -46,21 +44,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "tezcheck_not_ready" }, { status: 503 });
   }
 
-  let resolved = await resolvePurchase({ userId: user.id, courseId, tier, subscriptionPlan, installmentPaymentId, promoCode });
-  if (!resolved) return NextResponse.json({ error: "invalid_purchase" }, { status: 400 });
+  const promoOffer = promoCode ? readPromoOfferToken(request.cookies.get(PROMO_OFFER_COOKIE)?.value) : null;
+  if (courseId && promoCode && (
+    !promoOffer ||
+    promoOffer.courseId !== courseId ||
+    promoOffer.tier !== tier ||
+    promoOffer.code !== promoCode.trim().toUpperCase() ||
+    promoOffer.expiresAt <= Date.now()
+  )) {
+    return NextResponse.json({ error: "promo_offer_expired" }, { status: 409 });
+  }
 
-  if (courseId && tier === "start" && !promoCode) {
-    const offer = readFirstVisitOfferToken(request.cookies.get(FIRST_VISIT_OFFER_COOKIE)?.value);
-    if (offer?.courseId === courseId && offer.expiresAt > Date.now()) {
-      const access = await getLessonAccess(user.id, courseId);
-      if (!access.hasCourseAccess && resolved.amount === FIRST_VISIT_OFFER_REGULAR_PRICE) {
-        resolved = {
-          ...resolved,
-          amount: FIRST_VISIT_OFFER_SALE_PRICE,
-          discountAmount: FIRST_VISIT_OFFER_REGULAR_PRICE - FIRST_VISIT_OFFER_SALE_PRICE,
-        };
-      }
-    }
+  const resolved = await resolvePurchase({ userId: user.id, courseId, tier, subscriptionPlan, installmentPaymentId, promoCode });
+  if (!resolved) return NextResponse.json({ error: "invalid_purchase" }, { status: 400 });
+  if (courseId && promoCode && resolved.promoCode !== promoCode.trim().toUpperCase()) {
+    return NextResponse.json({ error: "promo_code_invalid" }, { status: 409 });
   }
 
   const admin = await createAdminClient();

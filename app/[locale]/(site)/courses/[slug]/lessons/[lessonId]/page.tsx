@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ChevronLeft, Lock } from "lucide-react";
@@ -33,7 +33,6 @@ export default async function LessonPage({
   ]);
   if (!course?.is_published) notFound();
   const { supabase, user } = authContext;
-  if (!user) redirect("/login");
 
   const [lessonResult, access, navResult] = await Promise.all([
     supabase
@@ -42,7 +41,7 @@ export default async function LessonPage({
       .eq("id", lessonId)
       .eq("course_id", course.id)
       .maybeSingle(),
-    getLessonAccess(user.id, course.id),
+    getLessonAccess(user?.id ?? null, course.id),
     supabase
       .from("lessons")
       .select("id, order_index, is_free_preview")
@@ -55,25 +54,26 @@ export default async function LessonPage({
   // across the whole course (spans module boundaries — see seed.sql), so a
   // single course read gives us both navigation and the batch lock check.
   const { data: navLessons } = navResult;
-  const lockStates = access.hasCourseAccess
+  const lockStates = user && access.hasCourseAccess
     ? await getLessonLockStates(user.id, course.id, navLessons ?? [])
     : null;
   // A free-preview lesson remains open without purchase; bought courses use
   // the same sequence/quiz rules as the curriculum view.
+  const canPreview = user ? isFreePreview(lesson) : lesson.order_index === 0;
   const locked = access.hasCourseAccess
     ? (lockStates?.get(lesson.id) ?? false)
-    : !isFreePreview(lesson);
+    : !canPreview;
 
   const [{ data: questions }, { data: progress }, { data: materials }, { data: commentRows }] =
     await Promise.all([
-      !locked
+      user && !locked
         ? supabase
             .from("quiz_questions")
             .select("*")
             .eq("lesson_id", lesson.id)
             .order("order_index", { ascending: true })
         : Promise.resolve({ data: [] }),
-      !locked
+      user && !locked
         ? supabase
             .from("user_progress")
             .select("completed, quiz_passed")
@@ -81,14 +81,14 @@ export default async function LessonPage({
             .eq("lesson_id", lesson.id)
             .maybeSingle()
         : Promise.resolve({ data: null }),
-      !locked
+      user && !locked
         ? supabase
             .from("lesson_materials")
             .select("*")
             .eq("lesson_id", lesson.id)
             .order("order_index", { ascending: true })
         : Promise.resolve({ data: null }),
-      !locked
+      user && !locked
         ? supabase
             .from("lesson_comments")
             .select("id, comment, created_at, user_id")
@@ -104,7 +104,9 @@ export default async function LessonPage({
   const nextLocked = nextLesson
     ? access.hasCourseAccess
       ? (lockStates?.get(nextLesson.id) ?? false)
-      : !isFreePreview(nextLesson)
+      : user
+        ? !isFreePreview(nextLesson)
+        : nextLesson.order_index !== 0
     : false;
   const commenterIds = [...new Set((commentRows ?? []).map((c) => c.user_id))];
   const commenterAdmin = commenterIds.length ? await createAdminClient() : null;
@@ -160,11 +162,12 @@ export default async function LessonPage({
             fileUrl: m.file_url,
             fileType: m.file_type,
           }))}
-          watermarkText={`Izdosh · ${user.id.slice(0, 8)}`}
+          watermarkText={user ? `Izdosh · ${user.id.slice(0, 8)}` : undefined}
           prevLessonId={prevLesson?.id}
           nextLessonId={nextLesson?.id}
           nextLocked={nextLocked}
           hasCourseAccess={access.hasCourseAccess}
+          previewOnly={!user}
         />
       )}
 
@@ -175,7 +178,7 @@ export default async function LessonPage({
         </a>
       )}
 
-      {!locked && (
+      {!locked && user && (
         <LessonComments
           comments={comments}
           action={submitLessonComment.bind(

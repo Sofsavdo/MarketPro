@@ -41,10 +41,17 @@ export async function listCompetitorsWithNotes() {
     admin.from("ai_competitors").select("*").order("created_at", { ascending: false }).limit(100),
     admin.from("ai_competitor_notes").select("*").order("retrieved_at", { ascending: false }).limit(150),
   ]);
-  return (competitors ?? []).map((c) => ({
-    ...c,
-    notes: (notes ?? []).filter((n) => n.competitor_id === c.id).slice(0, 2),
-  }));
+  const now = Date.now();
+  const freshnessWindow = 30 * 24 * 60 * 60 * 1000;
+  return (competitors ?? []).map((c) => {
+    const competitorNotes = (notes ?? []).filter((n) => n.competitor_id === c.id).slice(0, 2);
+    const latest = competitorNotes[0];
+    return {
+      ...c,
+      notes: competitorNotes,
+      isFresh: Boolean(latest && now - new Date(latest.retrieved_at).getTime() <= freshnessWindow),
+    };
+  });
 }
 
 export async function listObjections() {
