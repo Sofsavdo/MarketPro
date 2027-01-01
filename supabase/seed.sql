@@ -14,7 +14,7 @@ with course as (
   values (
     'uzum-market',
     'Uzum Market', 'Uzum Market', 'Uzum Market',
-    'Uzum Market’da do‘kon ochishdan savdoni yo‘lga qo‘yishgacha bo‘lgan amaliy darslar: mahsulot tanlash, listing va narx belgilash, buyurtmalarni bajarish, yetkazib berish, ichki reklama va ko‘rsatkichlarni kuzatish. Video darslar, andozalar va Telegram’da admin yordami.',
+    'Qaysi mahsulotni sotish va narxini qanday belgilash kerak? Uzum Market’da do‘kon ochish, mahsulotni joylash va savdoni boshlashni amaliy video darslarda o‘rganing. Darslar modullar va mavzular bo‘yicha quyida jamlangan.',
     'Самостоятельное открытие и управление магазином на Uzum Market: выбор товара, листинг, первые заказы, таргетированная реклама.',
     'Independently launch and run an Uzum Market store: product selection, listing, first orders, targeted ads.',
     1, 1490000, 2490000, 3490000, true, 1

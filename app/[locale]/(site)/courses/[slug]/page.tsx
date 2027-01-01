@@ -226,7 +226,9 @@ export default async function CourseDetailPage({
           </Badge>
         )}
         <h1 className="mt-2 max-w-full break-words text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:max-w-3xl sm:text-4xl lg:text-5xl">
-          {localizedField(course, "title", locale)}
+          {course.slug === COURSE_READINESS_BYPASS_SLUG
+            ? "Uzum Market’da savdoni noldan o‘rganing"
+            : localizedField(course, "title", locale)}
         </h1>
         <p className="mt-4 max-w-full break-words text-base leading-7 text-slate-600 sm:max-w-2xl sm:text-lg">
           {localizedField(course, "description", locale)}
@@ -403,6 +405,27 @@ export default async function CourseDetailPage({
               );
             })}
           </Accordion>
+
+          {course.slug === COURSE_READINESS_BYPASS_SLUG && (
+            <section className="mt-8 rounded-2xl border border-amber-200 bg-white p-5 sm:p-6" aria-labelledby="course-format-heading">
+              <h2 id="course-format-heading" className="text-xl font-bold text-slate-950">O‘qish tartibi</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
+                Video darslarni telefon yoki kompyuterdan o‘zingizga qulay vaqtda ko‘ring. Amaliy andozalardan foydalaning, savollaringizni esa Telegram guruhida adminga yuboring.
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {[
+                  ["O‘z vaqtingizda", "Darslarni istalgan payt davom ettiring."],
+                  ["Tayyor andozalar", "Amaliy materiallarni kurs ichidan oling."],
+                  ["Admin yordami", "Savollarni Telegram guruhida bering."],
+                ].map(([title, description]) => (
+                  <div key={title} className="rounded-xl border border-amber-100 bg-amber-50/60 p-4">
+                    <h3 className="text-sm font-semibold text-slate-950">{title}</h3>
+                    <p className="mt-1 text-xs leading-5 text-slate-600">{description}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {(reviews.length > 0 || canReview) && (
             <CourseReviews
