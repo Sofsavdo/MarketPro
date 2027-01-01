@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, BookOpen, ChevronDown, ImageOff, PlayCircle, ShieldCheck, TrendingUp } from "lucide-react";
-import { getCourseModulesWithLessons, getPublishedCourses, localizedField } from "@/lib/courses";
+import { getCourseModulesWithLessons, getPublishedCourses, localizedCourseDescription, localizedField } from "@/lib/courses";
 import { OPERATOR_SUPPORT_PHONE } from "@/lib/constants";
 import type { Locale } from "@/i18n/routing";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
@@ -338,7 +338,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                         {localizedField(course, "title", locale)}
                       </h3>
                       <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">
-                        {localizedField(course, "description", locale)}
+                        {localizedCourseDescription(course, locale)}
                       </p>
                       <div className="mt-5 flex items-center justify-between border-t border-slate-200 pt-4">
                         <p className="font-semibold text-slate-950">{course.price_start.toLocaleString("uz-UZ")} so‘m</p>

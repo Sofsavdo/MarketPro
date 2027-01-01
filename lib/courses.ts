@@ -91,3 +91,13 @@ export function localizedField<T extends Record<string, unknown>>(
 ) {
   return (row[`${field}_${locale}`] ?? row[`${field}_uz`]) as string;
 }
+
+export function localizedCourseDescription<T extends Record<string, unknown> & { slug?: string }>(
+  course: T,
+  locale: Locale,
+) {
+  if (locale === "uz" && course.slug === "uzum-market") {
+    return "Qaysi mahsulotni sotish va narxini qanday belgilash kerak? Uzum Market’da do‘kon ochish, mahsulotni joylash va savdoni boshlashni amaliy video darslarda o‘rganing. Darslar modullar va mavzular bo‘yicha quyida jamlangan.";
+  }
+  return localizedField(course, "description", locale);
+}

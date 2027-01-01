@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Lock, PlayCircle, Clock, Layers, BookOpen, ShoppingBag, ArrowDown } from "lucide-react";
-import { getCourseBySlug, getCourseModulesWithLessons, localizedField } from "@/lib/courses";
+import { getCourseBySlug, getCourseModulesWithLessons, localizedCourseDescription, localizedField } from "@/lib/courses";
 import { getLessonAccess, getLessonLockStates, isFreePreview } from "@/lib/lms/access";
 import { getAcademyLaunchSettings } from "@/lib/academy/launch-settings";
 import { isCourseReadyForSale } from "@/lib/lms/course-readiness";
@@ -29,7 +29,7 @@ export async function generateMetadata({
   if (!course) return {};
 
   const title = localizedField(course, "title", locale);
-  const description = localizedField(course, "description", locale);
+  const description = localizedCourseDescription(course, locale);
 
   return {
     title,
@@ -72,7 +72,7 @@ function CourseJsonLd({
     "@context": "https://schema.org",
     "@type": "Course",
     name: localizedField(course, "title", locale),
-    description: localizedField(course, "description", locale),
+    description: localizedCourseDescription(course, locale),
     url: `${siteUrl}/${locale}/courses/${slug}`,
     image: course.cover_url ?? undefined,
     provider: {
@@ -231,7 +231,7 @@ export default async function CourseDetailPage({
             : localizedField(course, "title", locale)}
         </h1>
         <p className="mt-4 max-w-full break-words text-base leading-7 text-slate-600 sm:max-w-2xl sm:text-lg">
-          {localizedField(course, "description", locale)}
+          {localizedCourseDescription(course, locale)}
         </p>
 
         {course.instructor_name && (

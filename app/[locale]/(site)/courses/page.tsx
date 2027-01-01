@@ -3,7 +3,7 @@ import { getTranslations, getLocale, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import { ArrowRight, ImageOff } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { getPublishedCourses, localizedField } from "@/lib/courses";
+import { getPublishedCourses, localizedCourseDescription, localizedField } from "@/lib/courses";
 import type { Locale } from "@/i18n/routing";
 
 export const revalidate = 300;
@@ -93,7 +93,7 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
                   {localizedField(course, "title", locale)}
                 </h2>
                 <p className={`mt-3 line-clamp-4 break-words text-sm leading-6 text-slate-600 ${courses.length === 1 ? "sm:text-base sm:leading-7" : ""}`}>
-                  {localizedField(course, "description", locale)}
+                  {localizedCourseDescription(course, locale)}
                 </p>
                 {course.instructor_name && (
                   <p className="mt-3 text-xs text-slate-500">
